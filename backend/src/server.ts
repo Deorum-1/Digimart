@@ -2,6 +2,7 @@ import addressRoutes from "./routes/address.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import productRoutes from './routes/product.routes.js';
 import authRoutes from './routes/auth.routes.js';
+import cartRoutes from "./routes/cart.routes.js";
 import { db } from './prisma/db.js';
 import 'dotenv/config';
 import express from 'express';
@@ -17,6 +18,7 @@ app.use('/api/products', productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use('/api/auth', authRoutes);
 app.use("/api/addresses", addressRoutes);
+app.use("/api/cart", cartRoutes);
 
 // Welcome route
 app.get('/', (_req, res) => {
