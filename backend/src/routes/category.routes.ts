@@ -1,4 +1,4 @@
-
+import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import { Router } from "express";
 import { db } from "../prisma/db.js";
 
@@ -30,7 +30,7 @@ router.get("/", async (_req, res) => {
 
 
 // POST create a new category
-router.post("/", async (req, res) => {
+router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
     const { name, slug, description, imageUrl, isActive } = req.body;
 
@@ -115,7 +115,7 @@ router.get("/:id", async (req, res) => {
 
 
 // PUT update an existing category
-router.put("/:id", async (req, res) => {
+router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
     // Validate category ID
     if (
@@ -188,7 +188,7 @@ router.put("/:id", async (req, res) => {
 
 
 // DELETE (soft delete) a category
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
     // Validate category ID
     if (

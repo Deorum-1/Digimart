@@ -1,8 +1,7 @@
 import categoryRoutes from "./routes/category.routes.js";
 import productRoutes from './routes/product.routes.js';
-
+import authRoutes from './routes/auth.routes.js';
 import { db } from './prisma/db.js';
-
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
@@ -15,6 +14,7 @@ app.use(cors());
 app.use(express.json());
 app.use('/api/products', productRoutes);
 app.use("/api/categories", categoryRoutes);
+app.use('/api/auth', authRoutes);
 
 // Welcome route
 app.get('/', (_req, res) => {
@@ -31,7 +31,6 @@ app.get('/api/health', (_req, res) => {
     message: 'DigiMart API is running',
   });
 });
-
 
 // Database connection test
 app.get('/api/db-test', async (_req, res) => {

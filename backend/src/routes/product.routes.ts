@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { db } from "../prisma/db.js";
+import { authenticate, authorize } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
@@ -27,7 +28,7 @@ router.get("/", async (_req, res) => {
 });
 
 // POST create a new product
-router.post("/", async (req, res) => {
+router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
   
     const {
@@ -105,7 +106,7 @@ router.post("/", async (req, res) => {
 
 
 // PUT update an existing product
-router.put("/:id", async (req, res) => {
+router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
     // Validate product ID
     if (
@@ -210,7 +211,7 @@ router.put("/:id", async (req, res) => {
 
 
 // DELETE (soft delete) a product
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
     // Validate product ID
     if (
