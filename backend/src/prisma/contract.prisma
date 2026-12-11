@@ -1,0 +1,178 @@
+
+// use prisma-8
+
+model User {
+  id           Uuid      @id @onCreate(uuid(7))
+  email        String    @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  phone        String?
+  role         String    @default("CUSTOMER")
+  isActive     Boolean   @default(true)
+
+  addresses    Address[]
+  cart         Cart?
+  orders       Order[]
+  reviews      Review[]
+
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+}
+
+model Address {
+  id          Uuid      @id @onCreate(uuid(7))
+  userId      Uuid
+  fullName    String
+  phone       String
+  street      String
+  city        String
+  state       String
+  postalCode  String?
+  country     String    @default("Nigeria")
+  isDefault   Boolean   @default(false)
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+}
+
+model Category {
+  id          Uuid      @id @onCreate(uuid(7))
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+
+  products    Product[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+}
+
+model Product {
+  id          Uuid      @id @onCreate(uuid(7))
+  categoryId  Uuid
+  name        String
+  slug        String    @unique
+  sku         String    @unique
+  brand       String
+  description String?
+  price       Decimal
+  stock       Int       @default(0)
+  imageUrl    String?
+  isActive    Boolean   @default(true)
+
+  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  reviews     Review[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([categoryId])
+  @@index([brand])
+}
+
+model Cart {
+  id          Uuid      @id @onCreate(uuid(7))
+  userId      Uuid      @unique
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       CartItem[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+}
+
+model CartItem {
+  id          Uuid      @id @onCreate(uuid(7))
+  cartId      Uuid
+  productId   Uuid
+  quantity    Int       @default(1)
+
+  cart        Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id                Uuid      @id @onCreate(uuid(7))
+  userId            Uuid
+  orderNumber       String    @unique
+  status            String    @default("PENDING")
+  totalAmount       Decimal
+  shippingFullName  String
+  shippingPhone     String
+  shippingAddress   String
+  shippingCity      String
+  shippingState     String
+  shippingCountry   String    @default("Nigeria")
+
+  user              User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items             OrderItem[]
+  payment           Payment?
+
+  createdAt         temporal.CreatedAt
+  updatedAt         temporal.UpdatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model OrderItem {
+  id          Uuid      @id @onCreate(uuid(7))
+  orderId     Uuid
+  productId   Uuid
+  productName String
+  quantity    Int
+  unitPrice   Decimal
+  subtotal    Decimal
+
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id              Uuid      @id @onCreate(uuid(7))
+  orderId         Uuid      @unique
+  amount          Decimal
+  provider        String
+  reference       String    @unique
+  status          String    @default("PENDING")
+  paidAt          DateTime?
+
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  createdAt       temporal.CreatedAt
+  updatedAt       temporal.UpdatedAt
+}
+
+model Review {
+  id          Uuid      @id @onCreate(uuid(7))
+  userId      Uuid
+  productId   Uuid
+  rating      Int
+  comment     String?
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([userId, productId])
+  @@index([productId])
+}
