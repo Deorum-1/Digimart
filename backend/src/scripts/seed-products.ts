@@ -18,7 +18,7 @@ async function seedProduct() {
         sku: 'SAM-S24-001',
         brand: 'Samsung',
         description: 'Samsung Galaxy S24 smartphone.',
-        price: 850000,
+        price: "850000",
         stock: 10,
         isActive: true,
       });
