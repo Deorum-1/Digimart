@@ -326,6 +326,21 @@ test("payment webhooks, admin reconciliation, and idempotent refunds", async () 
       ["PAYMENT_SUCCEEDED", "RECONCILE"],
     );
 
+    const invalidRefund = await fetch(
+      `${baseUrl}/admin/${refundPayment.id}/refunds`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${adminToken}`,
+          "content-type": "application/json",
+          "idempotency-key": `refund-${suffix}-invalid`,
+        },
+        body: JSON.stringify({ amount: 0 }),
+      },
+    );
+    assert.equal(invalidRefund.status, 400);
+    assert.equal(fetchCallCount, 1);
+
     const refundResponse = await fetch(
       `${baseUrl}/admin/${refundPayment.id}/refunds`,
       {
