@@ -26,6 +26,62 @@ class CheckoutError extends Error {
   }
 }
 
+// GET /api/orders/track?number=DM-... (public order tracking)
+router.get("/track", async (req, res) => {
+  try {
+    const number = String(req.query.number ?? "").trim();
+    if (!number) {
+      res.status(400).json({ success: false, message: "Order number is required" });
+      return;
+    }
+
+    const matches = await db.orm.public.Order
+      .where({ orderNumber: number })
+      .limit(1)
+      .all();
+    const order = matches[0];
+
+    if (!order) {
+      res.status(404).json({ success: false, message: "No order found with that number" });
+      return;
+    }
+
+    const [items, shipments] = await Promise.all([
+      db.orm.public.OrderItem.where({ orderId: order.id }).limit(100).all(),
+      db.orm.public.Shipment.where({ orderId: order.id }).limit(10).all(),
+    ]);
+
+    res.json({
+      success: true,
+      message: "Order tracking fetched",
+      data: {
+        orderNumber: order.orderNumber,
+        status: order.status,
+        totalAmount: order.totalAmount,
+        createdAt: order.createdAt,
+        shippingCity: order.shippingCity,
+        shippingState: order.shippingState,
+        shippingCountry: order.shippingCountry,
+        items: items.map((item) => ({
+          productName: item.productName,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        })),
+        shipments: shipments.map((shipment) => ({
+          status: shipment.status,
+          carrier: shipment.carrier,
+          trackingNumber: shipment.trackingNumber,
+          shippedAt: shipment.shippedAt,
+          deliveredAt: shipment.deliveredAt,
+        })),
+      },
+    });
+  } catch (error) {
+    console.error("Track order error:", error);
+    res.status(500).json({ success: false, message: "Failed to track order" });
+  }
+});
+
 // GET /api/orders
 router.get("/", authenticate, async (req, res) => {
   try {

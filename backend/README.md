@@ -21,7 +21,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | Phase | Backend workstream | Status |
 |---|---|---|
 | 1 | Backend foundation and administration | **VERIFIED: foundation and integration/unit suites passing** |
-| 2 | Customer and business account systems | **In progress: core accounts, addresses, invitations, verification, deletion requests and preferences are implemented** |
+| 2 | Customer and business account systems | **In progress: accounts, addresses, invitations, verification, deletion requests, preferences, business profiles, membership permissions, tenant isolation, activity trail and notification APIs are implemented and covered by integration tests. Remaining: business document uploads, email delivery abstraction, templates and retry logging** |
 | 3 | Categories, brands and manufacturers | **In progress: hierarchy and manufacturer APIs verified** |
 | 4 | Advanced product catalogue | **In progress: structured product metadata, media, specifications and variants verified** |
 | 5 | Inventory, suppliers and sourcing | **VERIFIED core slice: warehouses, supplier mappings, balances, purchase orders and partial goods receipts** |
@@ -167,46 +167,46 @@ Still outstanding in Phase 1:
 - [ ] Validate Nigerian and international address fields.
 
 ### 2.3 Business accounts
-- [ ] Business registration.
-- [ ] Legal name, trading name and registration details.
-- [ ] Industry, company size and business type.
-- [ ] Official email, phone and website.
-- [ ] Registered and operational addresses.
-- [ ] Business profile read/update.
-- [ ] Business status lifecycle.
+- [x] **VERIFIED** Business registration with owner membership creation in one transaction.
+- [x] **VERIFIED** Legal name, trading name and registration details.
+- [x] **VERIFIED** Industry, company size and business type.
+- [x] **VERIFIED** Official email, phone and website.
+- [x] **VERIFIED** Registered and operational addresses.
+- [x] **VERIFIED** Business profile read/update with owner-only authorization and field validation.
+- [x] **VERIFIED** Business status lifecycle with admin status changes and audit logging.
 - [x] **VERIFIED** Business verification submission and review.
 - [ ] Private document upload, storage and access controls.
-- [ ] Admin approval, rejection and request-for-more-information workflows.
+- [x] **VERIFIED** Admin approval, rejection and request-for-more-information workflows.
 
 ### 2.4 Business membership and permissions
-- [ ] Business owner membership.
+- [x] **VERIFIED** Business owner membership.
 - [x] **VERIFIED** Employee invitations.
 - [x] **VERIFIED** Invitation expiry and one-time acceptance.
-- [ ] Multiple users per business.
+- [x] **VERIFIED** Multiple users per business.
 - [ ] One user may belong to multiple businesses.
-- [ ] Roles scoped to each business, not stored as global user roles.
+- [x] **VERIFIED** Roles scoped to each business, not stored as global user roles.
 - [x] **VERIFIED** Membership activation, suspension and removal.
-- [ ] Permission checks and tenant isolation.
-- [ ] Prevent unauthorized access across businesses.
-- [ ] Business activity audit trail.
+- [x] **VERIFIED** Permission checks and tenant isolation.
+- [x] **VERIFIED** Prevent unauthorized access across businesses.
+- [x] **VERIFIED** Business activity audit trail (business actions recorded in `AdminActivityLog` with `resourceType: BUSINESS`).
 
 ### 2.5 Notifications and verification
-- [ ] Notification data model and APIs.
-- [ ] Read/unread state.
+- [x] **VERIFIED** Notification data model and APIs (list, mark read, unread count, mark all read).
+- [x] **VERIFIED** Read/unread state.
 - [ ] Email notification service abstraction.
 - [ ] Templates for verification, invitation and account-security messages.
 - [x] **VERIFIED** Notification preferences.
 - [ ] Retry and failure logging.
 
 ### 2.6 Phase 2 verification
-- [ ] Customer registration/login tests.
-- [ ] Password reset and email-verification tests.
+- [x] **VERIFIED** Customer registration/login tests (`test/account-security.integration.test.ts`).
+- [x] **VERIFIED** Password reset and email-verification tests (`test/account-security.integration.test.ts`).
 - [ ] Address ownership tests.
-- [ ] Business registration and verification tests.
-- [ ] Invitation expiry and acceptance tests.
-- [ ] Business-role authorization tests.
-- [ ] Cross-tenant access-denial tests.
-- [ ] Admin business-management tests.
+- [x] **VERIFIED** Business registration and verification tests (`test/business-accounts.integration.test.ts`).
+- [x] **VERIFIED** Invitation expiry and acceptance tests (`test/business-accounts.integration.test.ts`).
+- [x] **VERIFIED** Business-role authorization tests (`test/business-accounts.integration.test.ts`).
+- [x] **VERIFIED** Cross-tenant access-denial tests (`test/business-accounts.integration.test.ts`).
+- [x] **VERIFIED** Admin business-management tests (`test/business-accounts.integration.test.ts`).
 
 ## Phase 3: Categories, brands and manufacturers
 
@@ -616,7 +616,7 @@ The backend must support shared catalogue and inventory data while applying diff
 - [ ] Track supplier order acknowledgements, partial deliveries, backorders and supplier returns.
 - [ ] Support drop-shipping or direct fulfilment only through an explicit fulfilment model and reliable supplier status updates.
 - [ ] Keep supplier cost and commercial terms restricted to authorized staff.
-- [ ] Add stock reconciliation reports and inventory valuation inputs.
+- [ ] Add stock reconciliation reports and inventory valuation inputs. 
 
 ### Phase 6: Pricing, tax and promotions additions
 

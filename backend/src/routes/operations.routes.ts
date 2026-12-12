@@ -26,6 +26,49 @@ router.get("/notifications", authenticate, async (req, res) => {
   }
 });
 
+router.get("/notifications/unread-count", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const notifications = await db.orm.public.Notification
+      .where({ userId: authReq.user!.userId })
+      .limit(1000)
+      .all();
+    res.json({
+      success: true,
+      message: "Unread notification count fetched",
+      data: { unreadCount: notifications.filter((n) => !n.readAt).length },
+    });
+  } catch (error) {
+    console.error("Fetch unread notification count error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch unread count" });
+  }
+});
+
+router.patch("/notifications/read-all", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const unread = await db.orm.public.Notification
+      .where({ userId: authReq.user!.userId })
+      .limit(1000)
+      .all();
+    const now = new Date();
+    for (const notification of unread) {
+      if (!notification.readAt) {
+        await db.orm.public.Notification
+          .where({ id: notification.id })
+          .update({ readAt: now });
+      }
+    }
+    res.json({
+      success: true,
+      message: "All notifications marked as read",
+    });
+  } catch (error) {
+    console.error("Mark all notifications read error:", error);
+    res.status(500).json({ success: false, message: "Failed to mark notifications read" });
+  }
+});
+
 router.patch("/notifications/:id/read", authenticate, async (req, res) => {
   try {
     const authReq = req as AuthRequest;

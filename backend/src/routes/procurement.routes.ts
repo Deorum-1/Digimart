@@ -5,6 +5,7 @@ import {
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
 import { db } from "../prisma/db.js";
+import { logAdminActivity } from "../utils/admin-activity-log.js";
 import { createHash, randomBytes } from "node:crypto";
 
 const router = Router();
@@ -13,6 +14,36 @@ const getBusinessForUser = async (businessId: string, userId: string) =>
   db.orm.public.BusinessMember
     .where({ businessId, userId, status: "ACTIVE" })
     .first();
+
+const notifyUser = async (userId: string, type: string, title: string, body: string) => {
+  try {
+    await db.orm.public.Notification.create({ userId, type, title, body });
+  } catch (error) {
+    console.error("Create notification error:", error);
+  }
+};
+
+const getBusinessOwnerIds = async (businessId: string) => {
+  const owners = await db.orm.public.BusinessMember
+    .where({ businessId, role: "OWNER", status: "ACTIVE" })
+    .all();
+  return owners.map((owner) => owner.userId);
+};
+
+const logBusinessActivity = async (
+  actingUserId: string | null,
+  action: string,
+  businessId: string,
+  description: string,
+) => {
+  await logAdminActivity({
+    adminId: actingUserId,
+    action,
+    resourceType: "BUSINESS",
+    resourceId: businessId,
+    description,
+  });
+};
 
 router.post("/businesses", authenticate, async (req, res) => {
   try {
@@ -140,6 +171,20 @@ router.post("/businesses/:businessId/verification", authenticate, async (req, re
         verificationReviewedAt: null,
         verificationNote: null,
       });
+    for (const ownerId of await getBusinessOwnerIds(business.id)) {
+      await notifyUser(
+        ownerId,
+        "BUSINESS_VERIFICATION",
+        "Verification submitted",
+        "Your business verification application has been submitted for review.",
+      );
+    }
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_VERIFICATION_SUBMITTED",
+      business.id,
+      "Business verification submitted for review",
+    );
     res.status(200).json({
       success: true,
       message: "Business verification submitted",
@@ -179,6 +224,23 @@ router.patch("/businesses/:businessId/verification/review", authenticate, author
         verificationNote: typeof note === "string" ? note.trim() : null,
         status: status === "VERIFIED" ? "VERIFIED" : business.status,
       });
+    const authReq = req as AuthRequest;
+    for (const ownerId of await getBusinessOwnerIds(business.id)) {
+      await notifyUser(
+        ownerId,
+        "BUSINESS_VERIFICATION",
+        `Verification ${status === "VERIFIED" ? "approved" : status === "REJECTED" ? "rejected" : "update"}`,
+        typeof note === "string" && note.trim()
+          ? `Your business verification was reviewed: ${status}. Note: ${note.trim()}`
+          : `Your business verification was reviewed: ${status}.`,
+      );
+    }
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_VERIFICATION_REVIEWED",
+      business.id,
+      `Business verification reviewed with outcome ${status}`,
+    );
     res.json({
       success: true,
       message: "Business verification reviewed",
@@ -227,6 +289,23 @@ router.post("/businesses/:businessId/invitations", authenticate, async (req, res
       tokenHash: createHash("sha256").update(token).digest("hex"),
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
+    const invitee = await db.orm.public.User
+      .where({ email: email.trim().toLowerCase() })
+      .first();
+    if (invitee) {
+      await notifyUser(
+        invitee.id,
+        "BUSINESS_INVITATION",
+        "New business invitation",
+        `You have been invited to join a business as ${role}.`,
+      );
+    }
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_INVITATION_CREATED",
+      req.params.businessId,
+      `Invitation created for ${email.trim().toLowerCase()} with role ${role}`,
+    );
     res.status(201).json({
       success: true,
       message: "Business invitation created",
@@ -293,6 +372,20 @@ router.post("/invitations/:token/accept", authenticate, async (req, res) => {
     await db.orm.public.BusinessInvitation
       .where({ id: invitation.id })
       .update({ acceptedAt: new Date() });
+    for (const ownerId of await getBusinessOwnerIds(invitation.businessId)) {
+      await notifyUser(
+        ownerId,
+        "BUSINESS_INVITATION",
+        "Invitation accepted",
+        `${user.email} accepted an invitation to join your business as ${invitation.role}.`,
+      );
+    }
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_INVITATION_ACCEPTED",
+      invitation.businessId,
+      `Invitation accepted by ${user.email} with role ${invitation.role}`,
+    );
     res.json({
       success: true,
       message: "Business invitation accepted",
@@ -519,6 +612,18 @@ router.patch("/businesses/:businessId/members/:memberId/status", authenticate, a
         ...(typeof role === "string" &&
           ["EMPLOYEE", "APPROVER", "BUYER"].includes(role) && { role }),
       });
+    await notifyUser(
+      member.userId,
+      "BUSINESS_MEMBERSHIP",
+      "Membership updated",
+      `Your membership status was changed to ${status}.`,
+    );
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_MEMBER_UPDATED",
+      req.params.businessId,
+      `Membership for member ${member.id} updated to status ${status}`,
+    );
     res.json({
       success: true,
       message: "Business membership updated",
@@ -768,6 +873,366 @@ router.patch("/quotes/:id/status", authenticate, async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to update quote",
+    });
+  }
+});
+
+router.get("/businesses/:businessId", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership && authReq.user!.role !== "ADMIN") {
+      res.status(403).json({
+        success: false,
+        message: "You cannot access this business",
+      });
+      return;
+    }
+    const business = await db.orm.public.Business
+      .where({ id: req.params.businessId })
+      .first();
+    if (!business) {
+      res.status(404).json({ success: false, message: "Business not found" });
+      return;
+    }
+    res.json({
+      success: true,
+      message: "Business profile fetched",
+      data: { ...business, membershipRole: membership?.role ?? null },
+    });
+  } catch (error) {
+    console.error("Fetch business profile error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch business profile",
+    });
+  }
+});
+
+router.patch("/businesses/:businessId", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership || membership.role !== "OWNER") {
+      res.status(403).json({
+        success: false,
+        message: "Only the business owner can update the business profile",
+      });
+      return;
+    }
+    const business = await db.orm.public.Business
+      .where({ id: req.params.businessId })
+      .first();
+    if (!business) {
+      res.status(404).json({ success: false, message: "Business not found" });
+      return;
+    }
+
+    const updates: Record<string, string | null> = {};
+    const textFields: Array<[string, number]> = [
+      ["tradingName", 160],
+      ["industry", 120],
+      ["companySize", 60],
+      ["businessType", 60],
+      ["phone", 40],
+      ["website", 255],
+      ["registeredAddress", 500],
+      ["operationalAddress", 500],
+    ];
+    for (const [field, maxLength] of textFields) {
+      const value = (req.body as Record<string, unknown>)[field];
+      if (value === undefined) {
+        continue;
+      }
+      if (value === null) {
+        updates[field] = null;
+        continue;
+      }
+      if (typeof value !== "string") {
+        res.status(400).json({
+          success: false,
+          message: `${field} must be a string`,
+        });
+        return;
+      }
+      const trimmed = value.trim();
+      if (trimmed.length > maxLength) {
+        res.status(400).json({
+          success: false,
+          message: `${field} must be at most ${maxLength} characters`,
+        });
+        return;
+      }
+      updates[field] = trimmed || null;
+    }
+    if (Object.keys(updates).length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "No supported profile fields were provided",
+      });
+      return;
+    }
+
+    const updated = await db.orm.public.Business
+      .where({ id: business.id })
+      .update(updates);
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_PROFILE_UPDATED",
+      business.id,
+      `Business profile updated with fields ${Object.keys(updates).join(", ")}`,
+    );
+    res.json({
+      success: true,
+      message: "Business profile updated",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("Update business profile error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to update business profile",
+    });
+  }
+});
+
+router.get("/businesses/:businessId/members", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership && authReq.user!.role !== "ADMIN") {
+      res.status(403).json({
+        success: false,
+        message: "You cannot access this business",
+      });
+      return;
+    }
+    const members = await db.orm.public.BusinessMember
+      .where({ businessId: req.params.businessId })
+      .all();
+    const membersWithUsers = [];
+    for (const member of members) {
+      const user = await db.orm.public.User
+        .where({ id: member.userId })
+        .first();
+      membersWithUsers.push({
+        id: member.id,
+        userId: member.userId,
+        role: member.role,
+        status: member.status,
+        createdAt: member.createdAt,
+        email: user?.email ?? null,
+        firstName: user?.firstName ?? null,
+        lastName: user?.lastName ?? null,
+      });
+    }
+    res.json({
+      success: true,
+      message: "Business members fetched",
+      data: membersWithUsers,
+    });
+  } catch (error) {
+    console.error("Fetch business members error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch business members",
+    });
+  }
+});
+
+router.get("/businesses/:businessId/invitations", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership || !["OWNER", "APPROVER"].includes(membership.role)) {
+      res.status(403).json({
+        success: false,
+        message: "Only owners or approvers can view invitations",
+      });
+      return;
+    }
+    const invitations = await db.orm.public.BusinessInvitation
+      .where({ businessId: req.params.businessId })
+      .all();
+    res.json({
+      success: true,
+      message: "Business invitations fetched",
+      data: invitations.map(({ tokenHash: _tokenHash, ...invitation }) => invitation),
+    });
+  } catch (error) {
+    console.error("Fetch business invitations error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch business invitations",
+    });
+  }
+});
+
+router.post("/businesses/:businessId/invitations/:id/resend", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership || !["OWNER", "APPROVER"].includes(membership.role)) {
+      res.status(403).json({
+        success: false,
+        message: "Only owners or approvers can resend invitations",
+      });
+      return;
+    }
+    const invitation = await db.orm.public.BusinessInvitation
+      .where({ id: req.params.id, businessId: req.params.businessId })
+      .first();
+    if (!invitation) {
+      res.status(404).json({ success: false, message: "Invitation not found" });
+      return;
+    }
+    if (invitation.acceptedAt) {
+      res.status(409).json({
+        success: false,
+        message: "Accepted invitations cannot be resent",
+      });
+      return;
+    }
+    await db.orm.public.BusinessInvitation
+      .where({ id: invitation.id })
+      .update({ revokedAt: new Date() });
+
+    const token = randomBytes(48).toString("hex");
+    const replacement = await db.orm.public.BusinessInvitation.create({
+      businessId: invitation.businessId,
+      email: invitation.email,
+      role: invitation.role,
+      tokenHash: createHash("sha256").update(token).digest("hex"),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    });
+    const invitee = await db.orm.public.User
+      .where({ email: invitation.email })
+      .first();
+    if (invitee) {
+      await notifyUser(
+        invitee.id,
+        "BUSINESS_INVITATION",
+        "New business invitation",
+        `You have a new invitation to join a business as ${invitation.role}.`,
+      );
+    }
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_INVITATION_RESENT",
+      invitation.businessId,
+      `Invitation ${invitation.id} superseded with a new token for ${invitation.email}`,
+    );
+    res.status(201).json({
+      success: true,
+      message: "Business invitation resent",
+      data:
+        ["development", "test"].includes(process.env.NODE_ENV ?? "")
+          ? { invitationId: replacement.id, invitationToken: token }
+          : { invitationId: replacement.id },
+    });
+  } catch (error) {
+    console.error("Resend business invitation error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to resend business invitation",
+    });
+  }
+});
+
+router.delete("/businesses/:businessId/invitations/:id", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership || !["OWNER", "APPROVER"].includes(membership.role)) {
+      res.status(403).json({
+        success: false,
+        message: "Only owners or approvers can revoke invitations",
+      });
+      return;
+    }
+    const invitation = await db.orm.public.BusinessInvitation
+      .where({ id: req.params.id, businessId: req.params.businessId })
+      .first();
+    if (!invitation) {
+      res.status(404).json({ success: false, message: "Invitation not found" });
+      return;
+    }
+    if (invitation.acceptedAt) {
+      res.status(409).json({
+        success: false,
+        message: "Accepted invitations cannot be revoked",
+      });
+      return;
+    }
+    const updated = await db.orm.public.BusinessInvitation
+      .where({ id: invitation.id })
+      .update({ revokedAt: new Date() });
+    await logBusinessActivity(
+      authReq.user!.userId,
+      "BUSINESS_INVITATION_REVOKED",
+      invitation.businessId,
+      `Invitation ${invitation.id} for ${invitation.email} revoked`,
+    );
+    res.json({
+      success: true,
+      message: "Business invitation revoked",
+      data: updated,
+    });
+  } catch (error) {
+    console.error("Revoke business invitation error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to revoke business invitation",
+    });
+  }
+});
+
+router.get("/businesses/:businessId/activity", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership || !["OWNER", "APPROVER"].includes(membership.role)) {
+      res.status(403).json({
+        success: false,
+        message: "Only owners or approvers can view business activity",
+      });
+      return;
+    }
+    const activity = await db.orm.public.AdminActivityLog
+      .where({ resourceType: "BUSINESS", resourceId: req.params.businessId })
+      .all();
+    activity.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    res.json({
+      success: true,
+      message: "Business activity fetched",
+      data: activity.slice(0, 100),
+    });
+  } catch (error) {
+    console.error("Fetch business activity error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch business activity",
     });
   }
 });

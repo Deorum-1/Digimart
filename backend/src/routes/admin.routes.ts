@@ -1,4 +1,5 @@
 import { logAdminActivity } from "../utils/admin-activity-log.js";
+import { db } from "../prisma/db.js";
 import bcrypt from "bcryptjs";
 import { Router } from "express";
 import { Pool } from "pg";
@@ -1119,6 +1120,256 @@ router.get(
       res.status(500).json({
         success: false,
         message: "Failed to fetch activity log",
+      });
+    }
+  }
+);
+
+// GET /api/admin/businesses
+router.get(
+  "/businesses",
+  authenticate,
+  authorize("ADMIN"),
+  async (req, res) => {
+    try {
+      const search = String(req.query.search ?? "").trim();
+      const status = String(req.query.status ?? "").trim();
+      const verificationStatus = String(req.query.verificationStatus ?? "").trim();
+
+      const parsedLimit = Number(req.query.limit);
+      const limit = Number.isInteger(parsedLimit) && parsedLimit > 0
+        ? Math.min(parsedLimit, 100)
+        : 20;
+      const parsedPage = Number(req.query.page);
+      const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+      const offset = (page - 1) * limit;
+
+      const conditions: string[] = [];
+      const params: unknown[] = [];
+      if (search) {
+        params.push(`%${search}%`);
+        const searchIndex = params.length;
+        conditions.push(
+          `("legalName" ILIKE $${searchIndex} OR "tradingName" ILIKE $${searchIndex} OR email ILIKE $${searchIndex} OR "registrationNumber" ILIKE $${searchIndex})`,
+        );
+      }
+      if (status) {
+        params.push(status);
+        conditions.push(`status = $${params.length}`);
+      }
+      if (verificationStatus) {
+        params.push(verificationStatus);
+        conditions.push(`"verificationStatus" = $${params.length}`);
+      }
+      const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+      const totalResult = await pool.query(
+        `SELECT COUNT(*)::int AS total FROM "Business" ${whereClause}`,
+        params,
+      );
+      params.push(limit, offset);
+      const result = await pool.query(
+        `
+          SELECT
+            id,
+            "legalName",
+            "tradingName",
+            "registrationNumber",
+            industry,
+            "businessType",
+            email,
+            phone,
+            status,
+            "verificationStatus",
+            "verificationSubmittedAt",
+            "verificationReviewedAt",
+            "createdAt",
+            "updatedAt",
+            (SELECT COUNT(*)::int FROM "BusinessMember" m WHERE m."businessId" = b.id) AS "memberCount"
+          FROM "Business" b
+          ${whereClause}
+          ORDER BY "createdAt" DESC
+          LIMIT $${params.length - 1} OFFSET $${params.length}
+        `,
+        params,
+      );
+
+      res.json({
+        success: true,
+        message: "Businesses fetched successfully",
+        data: {
+          businesses: result.rows,
+          pagination: {
+            page,
+            limit,
+            total: totalResult.rows[0].total,
+            totalPages: Math.max(1, Math.ceil(totalResult.rows[0].total / limit)),
+          },
+        },
+      });
+    } catch (error) {
+      console.error("List businesses error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch businesses",
+      });
+    }
+  }
+);
+
+// GET /api/admin/businesses/:id
+router.get(
+  "/businesses/:id",
+  authenticate,
+  authorize("ADMIN"),
+  async (req, res) => {
+    try {
+      const businessId = String(req.params.id);
+
+      const businessResult = await pool.query(
+        `SELECT * FROM "Business" WHERE id = $1`,
+        [businessId],
+      );
+      if (businessResult.rows.length === 0) {
+        res.status(404).json({
+          success: false,
+          message: "Business not found",
+        });
+        return;
+      }
+
+      const membersResult = await pool.query(
+        `
+          SELECT
+            m.id,
+            m."userId",
+            m.role,
+            m.status,
+            m."createdAt",
+            u.email,
+            u."firstName",
+            u."lastName"
+          FROM "BusinessMember" m
+          JOIN "User" u ON u.id = m."userId"
+          WHERE m."businessId" = $1
+          ORDER BY m."createdAt" ASC
+        `,
+        [businessId],
+      );
+
+      res.json({
+        success: true,
+        message: "Business fetched successfully",
+        data: {
+          ...businessResult.rows[0],
+          members: membersResult.rows,
+        },
+      });
+    } catch (error) {
+      console.error("Fetch business error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch business",
+      });
+    }
+  }
+);
+
+// PATCH /api/admin/businesses/:id/status
+router.patch(
+  "/businesses/:id/status",
+  authenticate,
+  authorize("ADMIN"),
+  async (req, res) => {
+    try {
+      const businessId = String(req.params.id);
+      const { status, reason } = req.body;
+
+      const allowedStatuses = [
+        "PENDING",
+        "UNDER_REVIEW",
+        "VERIFIED",
+        "REJECTED",
+        "SUSPENDED",
+        "INACTIVE",
+      ];
+      if (typeof status !== "string" || !allowedStatuses.includes(status)) {
+        res.status(400).json({
+          success: false,
+          message: "A valid business status is required",
+        });
+        return;
+      }
+
+      const currentResult = await pool.query(
+        `SELECT id, "legalName", status FROM "Business" WHERE id = $1`,
+        [businessId],
+      );
+      if (currentResult.rows.length === 0) {
+        res.status(404).json({
+          success: false,
+          message: "Business not found",
+        });
+        return;
+      }
+      const business = currentResult.rows[0];
+      if (business.status === status) {
+        res.status(409).json({
+          success: false,
+          message: "Business is already in this status",
+        });
+        return;
+      }
+
+      const result = await pool.query(
+        `
+          UPDATE "Business"
+          SET status = $1,
+              "updatedAt" = NOW()
+          WHERE id = $2
+          RETURNING id, "legalName", status, "verificationStatus", "updatedAt"
+        `,
+        [status, businessId],
+      );
+
+      const adminId = (req as any).user?.userId;
+      if (adminId) {
+        await logAdminActivity({
+          adminId,
+          action: "BUSINESS_STATUS_CHANGE",
+          resourceType: "BUSINESS",
+          resourceId: businessId,
+          description: `Changed business status from ${business.status} to ${status}${reason ? `: ${reason}` : ""}`,
+          ipAddress: req.ip,
+          userAgent: req.get("user-agent") ?? null,
+        });
+
+        const ownerMemberships = await db.orm.public.BusinessMember
+          .where({ businessId, role: "OWNER", status: "ACTIVE" })
+          .all();
+        for (const owner of ownerMemberships) {
+          await db.orm.public.Notification.create({
+            userId: owner.userId,
+            type: "BUSINESS_STATUS",
+            title: "Business account status updated",
+            body: `Your business account status changed from ${business.status} to ${status}.`,
+          });
+        }
+      }
+
+      res.json({
+        success: true,
+        message: "Business status updated successfully",
+        data: result.rows[0],
+      });
+    } catch (error) {
+      console.error("Update business status error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to update business status",
       });
     }
   }

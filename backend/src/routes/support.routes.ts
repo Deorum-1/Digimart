@@ -222,6 +222,48 @@ router.post("/:id/messages", authenticate, async (req, res) => {
   }
 });
 
+router.get("/:id/messages", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const ticket = await db.orm.public.SupportTicket
+      .where({ id: req.params.id })
+      .first();
+    if (!ticket) {
+      res.status(404).json({
+        success: false,
+        message: "Support ticket not found",
+      });
+      return;
+    }
+    if (
+      authReq.user!.role !== "ADMIN" &&
+      ticket.customerId !== authReq.user!.userId
+    ) {
+      res.status(403).json({
+        success: false,
+        message: "You cannot access this support ticket",
+      });
+      return;
+    }
+
+    const messages = await db.orm.public.SupportTicketMessage
+      .where({ ticketId: ticket.id })
+      .all();
+    messages.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    res.json({
+      success: true,
+      message: "Support messages fetched",
+      data: messages,
+    });
+  } catch (error) {
+    console.error("Fetch support messages error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch support messages",
+    });
+  }
+});
+
 router.post(
   "/:id/attachments",
   authenticate,
