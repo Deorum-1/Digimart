@@ -6875,6 +6875,13 @@
           },
           "SupportTicketAttachment": {
             "fields": {
+              "checksumSha256": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -6907,6 +6914,20 @@
                 }
               },
               "mimeType": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "scanResult": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "scanStatus": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
@@ -6962,6 +6983,9 @@
             },
             "storage": {
               "fields": {
+                "checksumSha256": {
+                  "column": "checksumSha256"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -6976,6 +7000,12 @@
                 },
                 "mimeType": {
                   "column": "mimeType"
+                },
+                "scanResult": {
+                  "column": "scanResult"
+                },
+                "scanStatus": {
+                  "column": "scanStatus"
                 },
                 "sizeBytes": {
                   "column": "sizeBytes"
@@ -13225,6 +13255,11 @@
             },
             "SupportTicketAttachment": {
               "columns": {
+                "checksumSha256": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -13255,6 +13290,20 @@
                 "mimeType": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "scanResult": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "scanStatus": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
                   "nullable": false
                 },
                 "sizeBytes": {
@@ -13723,7 +13772,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0653f1777a166814d43446f83d28fdf102ba660dc0d777735d65542479c3a84d"
+    "storageHash": "903495930a149303961b64d9b61fb6fcb8fd2a96b91dd1735cb28878c96f637b"
   },
   "execution": {
     "executionHash": "8423d9ae4d874ee67077c005f9af61c21ff14cc520482b051b5dd2a9eb13d556",

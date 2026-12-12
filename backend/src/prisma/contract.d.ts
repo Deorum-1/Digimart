@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0653f1777a166814d43446f83d28fdf102ba660dc0d777735d65542479c3a84d'>;
+  StorageHashBase<'903495930a149303961b64d9b61fb6fcb8fd2a96b91dd1735cb28878c96f637b'>;
 export type ExecutionHash =
   ExecutionHashBase<'8423d9ae4d874ee67077c005f9af61c21ff14cc520482b051b5dd2a9eb13d556'>;
 export type ProfileHash =
@@ -992,11 +992,14 @@ export namespace Models {
     readonly [RelationKeys]?: 'assignedAdmin' | 'attachments' | 'customer' | 'messages';
   };
   export type public_SupportTicketAttachment = {
+    checksumSha256: FieldOutputTypes['public']['SupportTicketAttachment']['checksumSha256'];
     createdAt: FieldOutputTypes['public']['SupportTicketAttachment']['createdAt'];
     fileName: FieldOutputTypes['public']['SupportTicketAttachment']['fileName'];
     id: FieldOutputTypes['public']['SupportTicketAttachment']['id'];
     isPrivate: FieldOutputTypes['public']['SupportTicketAttachment']['isPrivate'];
     mimeType: FieldOutputTypes['public']['SupportTicketAttachment']['mimeType'];
+    scanResult: FieldOutputTypes['public']['SupportTicketAttachment']['scanResult'];
+    scanStatus: FieldOutputTypes['public']['SupportTicketAttachment']['scanStatus'];
     sizeBytes: FieldOutputTypes['public']['SupportTicketAttachment']['sizeBytes'];
     storageUrl: FieldOutputTypes['public']['SupportTicketAttachment']['storageUrl'];
     ticketId: FieldOutputTypes['public']['SupportTicketAttachment']['ticketId'];
@@ -5887,6 +5890,12 @@ type ContractBase = Omit<
             };
             readonly SupportTicketAttachment: {
               columns: {
+                readonly checksumSha256: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -5920,6 +5929,22 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly scanResult: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly scanStatus: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'PENDING'>;
+                  };
                   readonly many: false;
                 };
                 readonly sizeBytes: {
@@ -10643,6 +10668,10 @@ type ContractBase = Omit<
           };
           readonly SupportTicketAttachment: {
             readonly fields: {
+              readonly checksumSha256: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -10664,6 +10693,14 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly mimeType: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly scanResult: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly scanStatus: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -10702,11 +10739,14 @@ type ContractBase = Omit<
               readonly table: 'SupportTicketAttachment';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly checksumSha256: { readonly column: 'checksumSha256' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly fileName: { readonly column: 'fileName' };
                 readonly id: { readonly column: 'id' };
                 readonly isPrivate: { readonly column: 'isPrivate' };
                 readonly mimeType: { readonly column: 'mimeType' };
+                readonly scanResult: { readonly column: 'scanResult' };
+                readonly scanStatus: { readonly column: 'scanStatus' };
                 readonly sizeBytes: { readonly column: 'sizeBytes' };
                 readonly storageUrl: { readonly column: 'storageUrl' };
                 readonly ticketId: { readonly column: 'ticketId' };

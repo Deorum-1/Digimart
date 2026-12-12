@@ -8,6 +8,7 @@ import type { AddressInfo } from "node:net";
 import express from "express";
 import jwt from "jsonwebtoken";
 import { test } from "node:test";
+import { privateFileStorage } from "../src/services/file-storage.js";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 if (!testDatabaseUrl) {
@@ -127,23 +128,54 @@ test("account refresh, logout, verification and password reset lifecycle", async
       data: { id: string };
     };
 
+    const attachmentForm = new FormData();
+    attachmentForm.append(
+      "file",
+      new Blob(["private support evidence"], { type: "text/plain" }),
+      "evidence.txt",
+    );
     const attachmentCreate = await fetch(
       `http://127.0.0.1:${address.port}/api/support/${supportBody.data.id}/attachments`,
       {
         method: "POST",
         headers: {
           authorization: `Bearer ${loginBody.data.token}`,
-          "content-type": "application/json",
         },
-        body: JSON.stringify({
-          fileName: "evidence.txt",
-          mimeType: "text/plain",
-          sizeBytes: 512,
-          storageUrl: "https://example.test/private/evidence.txt",
-        }),
+        body: attachmentForm,
       },
     );
     assert.equal(attachmentCreate.status, 201);
+    const attachmentBody = await attachmentCreate.json() as {
+      data: { id: string; scanStatus: string };
+    };
+    assert.equal(attachmentBody.data.scanStatus, "CLEAN");
+
+    const attachmentDownload = await fetch(
+      `http://127.0.0.1:${address.port}/api/support/attachments/${attachmentBody.data.id}/download`,
+      { headers: { authorization: `Bearer ${loginBody.data.token}` } },
+    );
+    assert.equal(attachmentDownload.status, 200);
+    assert.equal(await attachmentDownload.text(), "private support evidence");
+
+    const infectedForm = new FormData();
+    infectedForm.append(
+      "file",
+      new Blob([
+        "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*",
+      ], { type: "text/plain" }),
+      "infected.txt",
+    );
+    const infectedUpload = await fetch(
+      `http://127.0.0.1:${address.port}/api/support/${supportBody.data.id}/attachments`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+        },
+        body: infectedForm,
+      },
+    );
+    assert.equal(infectedUpload.status, 422);
 
     const enquiryCreate = await fetch(
       `http://127.0.0.1:${address.port}/api/operations/enquiries`,
@@ -306,6 +338,9 @@ test("account refresh, logout, verification and password reset lifecycle", async
         .where({ ticketId: ticket.id })
         .all();
       for (const attachment of attachments) {
+        const storageKey = attachment.storageUrl
+          .replace("/api/support/attachments/", "");
+        await privateFileStorage.delete(storageKey);
         await db.orm.public.SupportTicketAttachment
           .where({ id: attachment.id })
           .delete();

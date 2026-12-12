@@ -1,0 +1,192 @@
+[
+  {
+    "id": "column.public.SupportTicketAttachment.checksumSha256",
+    "label": "Add column \"checksumSha256\" to \"SupportTicketAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "checksumSha256",
+        "table": "SupportTicketAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"checksumSha256\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "checksumSha256"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"checksumSha256\" on \"SupportTicketAttachment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"checksumSha256\"",
+        "sql": "ALTER TABLE \"public\".\"SupportTicketAttachment\" ADD COLUMN \"checksumSha256\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"checksumSha256\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "checksumSha256"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"checksumSha256\" on \"SupportTicketAttachment\""
+        }
+      },
+      {
+        "description": "verify column \"checksumSha256\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "checksumSha256",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SupportTicketAttachment.scanResult",
+    "label": "Add column \"scanResult\" to \"SupportTicketAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "scanResult",
+        "table": "SupportTicketAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"scanResult\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "scanResult"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"scanResult\" on \"SupportTicketAttachment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"scanResult\"",
+        "sql": "ALTER TABLE \"public\".\"SupportTicketAttachment\" ADD COLUMN \"scanResult\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"scanResult\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "scanResult"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"scanResult\" on \"SupportTicketAttachment\""
+        }
+      },
+      {
+        "description": "verify column \"scanResult\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "scanResult",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.SupportTicketAttachment.scanStatus",
+    "label": "Add column \"scanStatus\" to \"SupportTicketAttachment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "scanStatus",
+        "table": "SupportTicketAttachment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"scanStatus\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "scanStatus"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"scanStatus\" on \"SupportTicketAttachment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"scanStatus\"",
+        "sql": "ALTER TABLE \"public\".\"SupportTicketAttachment\" ADD COLUMN \"scanStatus\" text DEFAULT 'PENDING' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"scanStatus\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "scanStatus"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"scanStatus\" on \"SupportTicketAttachment\""
+        }
+      },
+      {
+        "description": "verify column \"scanStatus\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "scanStatus",
+          "text"
+        ]
+      },
+      {
+        "description": "verify column \"scanStatus\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "SupportTicketAttachment",
+          "scanStatus",
+          "NO"
+        ]
+      }
+    ]
+  }
+]

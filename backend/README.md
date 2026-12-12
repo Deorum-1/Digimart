@@ -497,7 +497,7 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** CORS, security headers and safe cookie configuration where used.
 - [ ] CSRF protection where cookie-based authentication requires it.
 - [x] **VERIFIED** SQL injection protection through safe parameterized access.
-- [ ] File upload type, size, malware and access controls.
+- [x] **VERIFIED** File upload type, size, malware and access controls.
 - [x] **VERIFIED** Secrets stored outside source control.
 - [ ] Personal-data minimization and retention rules.
 - [x] **VERIFIED** Admin audit logging for sensitive operations.

@@ -5,8 +5,30 @@ import {
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
 import { db } from "../prisma/db.js";
+import multer from "multer";
+import { createHash } from "node:crypto";
+import { privateFileStorage } from "../services/file-storage.js";
+import { scanForMalware } from "../services/malware-scanner.js";
 
 const router = Router();
+const attachmentUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    const allowedTypes = new Set([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "application/pdf",
+      "text/plain",
+    ]);
+    if (allowedTypes.has(file.mimetype)) {
+      callback(null, true);
+    } else {
+      callback(null, false);
+    }
+  },
+});
 
 router.post("/", authenticate, async (req, res) => {
   try {
@@ -200,7 +222,11 @@ router.post("/:id/messages", authenticate, async (req, res) => {
   }
 });
 
-router.post("/:id/attachments", authenticate, async (req, res) => {
+router.post(
+  "/:id/attachments",
+  authenticate,
+  attachmentUpload.single("file"),
+  async (req, res) => {
   try {
     const authReq = req as AuthRequest;
     const ticket = await db.orm.public.SupportTicket
@@ -221,54 +247,82 @@ router.post("/:id/attachments", authenticate, async (req, res) => {
       return;
     }
 
-    const { fileName, mimeType, sizeBytes, storageUrl } = req.body;
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "application/pdf",
-      "text/plain",
-    ];
-    if (
-      typeof fileName !== "string" ||
-      !fileName.trim() ||
-      typeof mimeType !== "string" ||
-      !allowedTypes.includes(mimeType) ||
-      !Number.isInteger(sizeBytes) ||
-      sizeBytes <= 0 ||
-      sizeBytes > 10 * 1024 * 1024 ||
-      typeof storageUrl !== "string" ||
-      !/^https?:\/\//i.test(storageUrl)
-    ) {
+    const file = req.file;
+    if (!file) {
       res.status(400).json({
         success: false,
-        message: "Attachment must be an allowed 10 MB-or-smaller file with HTTPS/HTTP storage URL",
+        message: "A file attachment is required",
       });
       return;
     }
 
+    const checksum = createHash("sha256").update(file.buffer).digest("hex");
+    let scanStatus = "CLEAN";
+    let scanResult = "CLEAN";
+    try {
+      const scan = await scanForMalware(file.buffer);
+      scanStatus = scan.clean ? "CLEAN" : "INFECTED";
+      scanResult = scan.result;
+    } catch (error) {
+      scanStatus = "SCAN_FAILED";
+      scanResult =
+        error instanceof Error ? error.message : "MALWARE_SCAN_FAILED";
+    }
+
+    if (scanStatus !== "CLEAN") {
+      res.status(scanStatus === "INFECTED" ? 422 : 503).json({
+        success: false,
+        code: "ATTACHMENT_SCAN_REJECTED",
+        message:
+          scanStatus === "INFECTED"
+            ? "Attachment failed malware scanning"
+            : "Malware scanner unavailable",
+      });
+      return;
+    }
+
+    const stored = await privateFileStorage.store(
+      ticket.id,
+      file.originalname,
+      file.mimetype,
+      file.buffer,
+    );
     const attachment = await db.orm.public.SupportTicketAttachment.create({
       ticketId: ticket.id,
       uploaderId: authReq.user!.userId,
-      fileName: fileName.trim(),
-      mimeType,
-      sizeBytes,
-      storageUrl,
+      fileName: file.originalname,
+      mimeType: file.mimetype,
+      sizeBytes: file.size,
+      storageUrl: stored.storageUrl,
       isPrivate: true,
+      checksumSha256: checksum,
+      scanStatus,
+      scanResult,
     });
     res.status(201).json({
       success: true,
-      message: "Support attachment registered",
+      message: "Support attachment uploaded and scanned",
       data: attachment,
     });
   } catch (error) {
-    console.error("Register support attachment error:", error);
+    const multerError = error as Error;
+    if (
+      multerError.message === "UNSUPPORTED_ATTACHMENT_TYPE"
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Attachment type is not allowed",
+      });
+      return;
+    }
+    console.error("Upload support attachment error:", error);
     res.status(500).json({
       success: false,
-      message: "Failed to register support attachment",
+      message: "Failed to upload support attachment",
     });
   }
-});
+  },
+);
 
 router.get("/:id/attachments", authenticate, async (req, res) => {
   try {
@@ -303,6 +357,57 @@ router.get("/:id/attachments", authenticate, async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch support attachments",
+    });
+  }
+});
+
+router.get("/attachments/:attachmentId/download", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const attachment = await db.orm.public.SupportTicketAttachment
+      .where({ id: req.params.attachmentId })
+      .first();
+    if (!attachment) {
+      res.status(404).json({ success: false, message: "Attachment not found" });
+      return;
+    }
+    if (attachment.scanStatus !== "CLEAN") {
+      res.status(409).json({
+        success: false,
+        message: "Attachment is not available for download",
+      });
+      return;
+    }
+    const ticket = await db.orm.public.SupportTicket
+      .where({ id: attachment.ticketId })
+      .first();
+    if (
+      !ticket ||
+      (authReq.user!.role !== "ADMIN" &&
+        ticket.customerId !== authReq.user!.userId)
+    ) {
+      res.status(403).json({
+        success: false,
+        message: "You cannot download this attachment",
+      });
+      return;
+    }
+
+    const storageKey = attachment.storageUrl
+      .replace("/api/support/attachments/", "");
+    const buffer = await privateFileStorage.read(storageKey);
+    res.setHeader("Content-Type", attachment.mimeType);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${attachment.fileName.replace(/["\r\n]/g, "_")}"`,
+    );
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.send(buffer);
+  } catch (error) {
+    console.error("Download attachment error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to download attachment",
     });
   }
 });

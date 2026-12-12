@@ -924,6 +924,9 @@ model SupportTicketAttachment {
   sizeBytes Int
   storageUrl String
   isPrivate Boolean @default(true)
+  checksumSha256 String?
+  scanStatus String @default("PENDING")
+  scanResult String?
 
   ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 

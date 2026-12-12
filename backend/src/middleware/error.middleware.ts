@@ -19,6 +19,23 @@ export const notFoundHandler: RequestHandler = (req, res) => {
 
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   const apiError = error as ApiError;
+  if (
+    apiError.name === "MulterError" ||
+    apiError.message === "UNSUPPORTED_ATTACHMENT_TYPE"
+  ) {
+    res.status(400).json({
+      success: false,
+      code:
+        apiError.message === "UNSUPPORTED_ATTACHMENT_TYPE"
+          ? "ATTACHMENT_TYPE_NOT_ALLOWED"
+          : "INVALID_MULTIPART_UPLOAD",
+      message:
+        apiError.message === "UNSUPPORTED_ATTACHMENT_TYPE"
+          ? "Attachment type is not allowed"
+          : "Invalid or oversized multipart upload",
+    });
+    return;
+  }
   const statusCode =
     typeof apiError.statusCode === "number"
       ? apiError.statusCode
