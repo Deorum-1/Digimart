@@ -172,6 +172,155 @@ router.get("/:id", authenticate, async (req, res) => {
 });
 
 
+// PATCH /api/orders/:id/cancel
+router.patch("/:id/cancel", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const userId = authReq.user!.userId;
+    const orderId = String(req.params.id);
+
+    const result = await db.transaction(async (tx) => {
+      // 1. Find and lock the customer's order
+      const orders = await tx.orm.public.Order
+        .where({ id: orderId, userId })
+        .forUpdate()
+        .limit(1)
+        .all();
+
+      if (orders.length === 0) {
+        throw new CheckoutError("Order not found", 404);
+      }
+
+      const order = orders[0];
+
+      // 2. Only pending orders can be cancelled this way
+      if (order.status !== "PENDING") {
+        throw new CheckoutError(
+          "Only pending orders can be cancelled",
+          400,
+        );
+      }
+
+      // 3. Find and lock the payment
+      const payments = await tx.orm.public.Payment
+        .where({ orderId: order.id })
+        .forUpdate()
+        .limit(1)
+        .all();
+
+      if (payments.length === 0) {
+        throw new CheckoutError("Payment record not found", 404);
+      }
+
+      const payment = payments[0];
+
+      if (payment.status !== "PENDING") {
+        throw new CheckoutError(
+          "Only unpaid orders can be cancelled. Paid orders require a refund.",
+          400,
+        );
+      }
+
+      // 4. Fetch and lock order items
+      const items = await tx.orm.public.OrderItem
+        .where({ orderId: order.id })
+        .forUpdate()
+        .limit(100)
+        .all();
+
+      if (items.length === 0) {
+        throw new CheckoutError("Order has no items", 400);
+      }
+
+      // 5. Restore product stock
+      for (const item of items) {
+        const products = await tx.orm.public.Product
+          .where({ id: item.productId })
+          .forUpdate()
+          .limit(1)
+          .all();
+
+        if (products.length === 0) {
+          throw new CheckoutError(
+            `Product ${item.productName} could not be found`,
+            409,
+          );
+        }
+
+        const product = products[0];
+
+        await tx.orm.public.Product
+          .where({ id: product.id })
+          .update({
+            stock: product.stock + item.quantity,
+          });
+      }
+
+      // 6. Mark payment as cancelled
+      const updatedPayment = await tx.orm.public.Payment
+        .where({
+          id: payment.id,
+          status: "PENDING",
+        })
+        .update({
+          status: "CANCELLED",
+        });
+
+      if (!updatedPayment) {
+        throw new CheckoutError(
+          "Payment status changed. Please try again.",
+          409,
+        );
+      }
+
+      // 7. Mark order as cancelled
+      const updatedOrder = await tx.orm.public.Order
+        .where({
+          id: order.id,
+          status: "PENDING",
+        })
+        .update({
+          status: "CANCELLED",
+        });
+
+      if (!updatedOrder) {
+        throw new CheckoutError(
+          "Order status changed. Please try again.",
+          409,
+        );
+      }
+
+      return {
+        order: updatedOrder,
+        payment: updatedPayment,
+        restoredItems: items.length,
+      };
+    });
+
+    res.json({
+      success: true,
+      message: "Order cancelled and product stock restored successfully",
+      data: result,
+    });
+  } catch (error) {
+    if (error instanceof CheckoutError) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+      });
+      return;
+    }
+
+    console.error("Cancel order error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to cancel order",
+    });
+  }
+});
+
+
 // PATCH /api/orders/:id/status
 router.patch(
   "/:id/status",
