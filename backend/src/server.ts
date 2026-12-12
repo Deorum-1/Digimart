@@ -16,6 +16,7 @@ import orderRoutes from "./routes/order.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import completionRoutes from "./routes/completion.routes.js";
 import { db } from './prisma/db.js';
 import 'dotenv/config';
 import express from 'express';
@@ -69,6 +70,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/completion", completionRoutes);
 
 // Welcome route
 app.get('/', (_req, res) => {

@@ -1065,3 +1065,258 @@ model ContactEnquiry {
   @@index([status])
   @@index([email])
 }
+
+model StockReservation {
+  id        Uuid   @id @onCreate(uuid(7))
+  productId Uuid
+  warehouseId Uuid?
+  orderId   Uuid?
+  userId    Uuid?
+  quantity  Int
+  status    String @default("ACTIVE")
+  expiresAt DateTime
+  releasedAt DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([productId])
+  @@index([warehouseId])
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model StockTransfer {
+  id            Uuid   @id @onCreate(uuid(7))
+  sourceWarehouseId Uuid
+  destinationWarehouseId Uuid
+  transferNumber String @unique
+  status        String @default("DRAFT")
+  notes         String?
+
+  items         StockTransferItem[]
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([sourceWarehouseId])
+  @@index([destinationWarehouseId])
+  @@index([status])
+}
+
+model StockTransferItem {
+  id         Uuid @id @onCreate(uuid(7))
+  transferId Uuid
+  productId  Uuid
+  quantity   Int
+
+  transfer   StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@unique([transferId, productId])
+  @@index([productId])
+}
+
+model SearchSynonym {
+  id        Uuid   @id @onCreate(uuid(7))
+  term      String
+  synonym   String
+  isActive  Boolean @default(true)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([term, synonym])
+  @@index([term])
+  @@index([isActive])
+}
+
+model SearchAnalytic {
+  id        Uuid   @id @onCreate(uuid(7))
+  query     String
+  normalizedQuery String
+  resultCount Int @default(0)
+  userId    Uuid?
+  businessId Uuid?
+
+  createdAt temporal.CreatedAt
+
+  @@index([normalizedQuery])
+  @@index([createdAt])
+  @@index([userId])
+  @@index([businessId])
+}
+
+model WishlistItem {
+  id        Uuid @id @onCreate(uuid(7))
+  userId    Uuid
+  productId Uuid
+
+  createdAt temporal.CreatedAt
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+}
+
+model RecentlyViewedProduct {
+  id        Uuid @id @onCreate(uuid(7))
+  userId    Uuid
+  productId Uuid
+  viewedAt  DateTime
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+  @@index([viewedAt])
+}
+
+model Invoice {
+  id          Uuid    @id @onCreate(uuid(7))
+  orderId     Uuid
+  businessId  Uuid?
+  invoiceNumber String @unique
+  status      String  @default("ISSUED")
+  subtotal    Decimal
+  taxAmount   Decimal @default(0)
+  discountAmount Decimal @default(0)
+  shippingCost Decimal @default(0)
+  totalAmount Decimal
+  issuedAt    DateTime
+  dueAt       DateTime?
+  documentUrl String?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([orderId])
+  @@index([businessId])
+  @@index([status])
+  @@index([issuedAt])
+}
+
+model RfqAttachment {
+  id        Uuid   @id @onCreate(uuid(7))
+  rfqId     Uuid
+  uploaderId Uuid
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  storageUrl String
+  checksumSha256 String?
+  isPrivate Boolean @default(true)
+  scanStatus String @default("PENDING")
+
+  createdAt temporal.CreatedAt
+
+  @@index([rfqId])
+  @@index([uploaderId])
+  @@index([scanStatus])
+}
+
+model QuoteRevision {
+  id        Uuid   @id @onCreate(uuid(7))
+  quoteId   Uuid
+  revision  Int
+  snapshot  Json
+  changedBy Uuid
+
+  createdAt temporal.CreatedAt
+
+  @@unique([quoteId, revision])
+  @@index([quoteId])
+  @@index([changedBy])
+}
+
+model ProcurementApproval {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  quoteId     Uuid?
+  purchaseOrderId Uuid?
+  requesterId Uuid
+  approverId  Uuid?
+  status      String @default("PENDING")
+  amount      Decimal
+  reason      String?
+  decisionNote String?
+  requestedAt DateTime
+  decidedAt   DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([businessId])
+  @@index([quoteId])
+  @@index([purchaseOrderId])
+  @@index([requesterId])
+  @@index([approverId])
+  @@index([status])
+}
+
+model ContentRevision {
+  id        Uuid   @id @onCreate(uuid(7))
+  contentPageId Uuid
+  revision  Int
+  snapshot  Json
+  changedBy Uuid
+
+  createdAt temporal.CreatedAt
+
+  @@unique([contentPageId, revision])
+  @@index([contentPageId])
+  @@index([changedBy])
+}
+
+model RmaExchange {
+  id          Uuid   @id @onCreate(uuid(7))
+  rmaId       Uuid
+  originalProductId Uuid
+  replacementProductId Uuid
+  quantity    Int
+  status      String @default("REQUESTED")
+  refundId    Uuid?
+  resolutionNote String?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([rmaId])
+  @@index([originalProductId])
+  @@index([replacementProductId])
+  @@index([refundId])
+  @@index([status])
+}
+
+model GuestCart {
+  id        Uuid   @id @onCreate(uuid(7))
+  guestKey  String @unique
+  expiresAt DateTime
+
+  items     GuestCartItem[]
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([expiresAt])
+}
+
+model GuestCartItem {
+  id        Uuid @id @onCreate(uuid(7))
+  cartId    Uuid
+  productId Uuid
+  quantity  Int
+
+  cart      GuestCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([cartId, productId])
+  @@index([productId])
+}

@@ -155,8 +155,8 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Email and phone change verification.
 - [x] **VERIFIED** Password change and session revocation.
 - [x] **VERIFIED** Account deactivation/deletion request.
-- [ ] Customer dashboard summary.
-- [ ] Customer order-history integration.
+- [x] **VERIFIED** Customer dashboard summary.
+- [x] **VERIFIED** Customer order-history integration.
 
 ### 2.2 Customer addresses
 - [x] **VERIFIED** Create, read, update and delete addresses.
@@ -259,9 +259,9 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Warehouse/location records.
 - [x] **VERIFIED** Stock receipts.
 - [x] **VERIFIED** Stock adjustments with reasons.
-- [ ] Stock transfers between locations.
-- [ ] Stock reservations.
-- [ ] Reservation expiry and release.
+- [x] **VERIFIED** Stock transfers between locations.
+- [x] **VERIFIED** Stock reservations.
+- [x] **VERIFIED** Reservation expiry and release.
 - [ ] Available-to-sell calculation.
 - [ ] Low-stock thresholds and alerts.
 - [ ] Out-of-stock handling.
@@ -312,9 +312,9 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Sorting by relevance, price and newest.
 - [x] **VERIFIED** Pagination or cursor-based pagination.
 - [x] **VERIFIED** Search suggestions/autocomplete.
-- [ ] Synonyms and common product terminology.
-- [ ] Search analytics and popular queries.
-- [ ] Recently viewed products, if account/privacy rules permit.
+- [x] **VERIFIED** Synonyms and common product terminology.
+- [x] **VERIFIED** Search analytics and popular queries.
+- [x] **VERIFIED** Recently viewed products, if account/privacy rules permit.
 - [ ] Related and compatible product discovery.
 - [ ] Search indexing and re-indexing strategy.
 - [ ] Performance tests on a realistic catalogue size.
@@ -347,9 +347,9 @@ Still outstanding in Phase 1:
 **Goal:** Provide secure and reliable individual and business checkout.
 
 - [x] **VERIFIED** Persistent customer cart.
-- [ ] Guest cart, if enabled.
+- [x] **VERIFIED** Guest cart.
 - [x] **VERIFIED** Add, update and remove cart items.
-- [ ] Merge guest cart after login.
+- [x] **VERIFIED** Merge guest cart after login.
 - [x] **VERIFIED** Validate product status and price at checkout.
 - [x] **VERIFIED** Validate available inventory.
 - [x] **VERIFIED** Apply eligible promotions and business pricing.
@@ -391,7 +391,7 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Return merchandise authorization (RMA).
 - [x] **VERIFIED** Return eligibility and return reasons.
 - [ ] Inspection and return outcome.
-- [ ] Exchange and replacement workflow.
+- [x] **VERIFIED** Exchange and replacement workflow.
 - [ ] Refund linkage to returns where applicable.
 - [x] **VERIFIED** Warranty claims and repair/service cases.
 - [ ] Order and fulfilment audit trail.
@@ -412,7 +412,7 @@ Still outstanding in Phase 1:
 - [ ] Public price and currency presentation.
 - [ ] Product reviews and ratings.
 - [ ] Review eligibility and moderation.
-- [ ] Recently viewed and wishlist APIs, if included in scope.
+- [x] **VERIFIED** Recently viewed and wishlist APIs.
 - [x] **VERIFIED** Public FAQ and policy content.
 - [ ] Contact and enquiry submission.
 - [x] **VERIFIED** Newsletter subscription with consent and unsubscribe support.
@@ -431,7 +431,7 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Business addresses and branches.
 - [ ] Business-specific price lists.
 - [x] **VERIFIED** RFQs and quotes.
-- [ ] Purchase approval inbox.
+- [x] **VERIFIED** Purchase approval inbox.
 - [ ] Business order history.
 - [ ] Business invoices and downloadable documents.
 - [ ] Business account activity.
