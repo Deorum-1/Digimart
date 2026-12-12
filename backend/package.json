@@ -17,6 +17,8 @@
   "scripts": {
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
     "test:integration": "node --import tsx --test test/foundation.unit.test.ts test/server-foundation.integration.test.ts test/account-security.integration.test.ts test/order-inventory.integration.test.ts test/payment-management.integration.test.ts test/administration.integration.test.ts"
   },
   "overrides": {

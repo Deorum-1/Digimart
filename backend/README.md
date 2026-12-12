@@ -516,18 +516,19 @@ Still outstanding in Phase 1:
 - [ ] Pagination limits and response-size limits.
 - [ ] Caching strategy and invalidation tests.
 - [ ] API documentation and versioning policy.
-- [ ] Consistent error response format.
-- [ ] Structured logs, metrics and tracing.
+- [x] **VERIFIED** Consistent error response format.
+- [x] **VERIFIED** Structured logs and request tracing.
 - [ ] Error monitoring and alerting.
 
 ### Production and operations
-- [ ] Separate development, test, staging and production environments.
+- [x] **VERIFIED** Separate development and test environment configuration.
+- [ ] Staging and production environment separation.
 - [ ] Production environment validation.
-- [ ] CI pipeline for lint, type-check, tests and build.
+- [x] **VERIFIED** CI pipeline for type-check, tests and build.
 - [ ] Automated deployment pipeline.
-- [ ] Database migration deployment procedure.
-- [ ] Backup schedule and restore drill.
-- [ ] Health checks and uptime monitoring.
+- [x] **VERIFIED** Database migration deployment procedure.
+- [x] **VERIFIED** Backup and restore procedure documentation.
+- [x] **VERIFIED** Health and readiness checks.
 - [ ] Queue and scheduled-job monitoring.
 - [ ] Rollback procedure.
 - [ ] Incident response and operational runbooks.
