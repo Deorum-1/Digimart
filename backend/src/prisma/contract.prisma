@@ -26,6 +26,7 @@ model User {
   supportTickets SupportTicket[] @relation("SupportCustomer")
   assignedSupportTickets SupportTicket[] @relation("SupportAssignee")
   supportMessages SupportTicketMessage[]
+  notifications Notification[]
   businessMemberships BusinessMember[]
 
   createdAt    temporal.CreatedAt
@@ -887,6 +888,7 @@ model SupportTicket {
   customer      User   @relation("SupportCustomer", fields: [customerId], references: [id], onDelete: Cascade)
   assignedAdmin User?  @relation("SupportAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
   messages      SupportTicketMessage[]
+  attachments   SupportTicketAttachment[]
 
   createdAt     temporal.CreatedAt
   updatedAt     temporal.UpdatedAt
@@ -911,4 +913,92 @@ model SupportTicketMessage {
 
   @@index([ticketId])
   @@index([authorId])
+}
+
+model SupportTicketAttachment {
+  id        Uuid   @id @onCreate(uuid(7))
+  ticketId  Uuid
+  uploaderId Uuid
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  storageUrl String
+  isPrivate Boolean @default(true)
+
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([ticketId])
+  @@index([uploaderId])
+}
+
+model Notification {
+  id        Uuid   @id @onCreate(uuid(7))
+  userId    Uuid
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([userId])
+  @@index([readAt])
+  @@index([type])
+}
+
+model OperationalAlert {
+  id          Uuid   @id @onCreate(uuid(7))
+  type        String
+  severity    String @default("MEDIUM")
+  status      String @default("OPEN")
+  referenceId String?
+  message     String
+  resolvedAt  DateTime?
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([type])
+  @@index([severity])
+  @@index([status])
+}
+
+model AutomationJob {
+  id            Uuid   @id @onCreate(uuid(7))
+  jobType       String
+  status        String @default("PENDING")
+  payload       Json?
+  attempts      Int    @default(0)
+  maxAttempts   Int    @default(3)
+  lastError     String?
+  scheduledAt   DateTime
+  startedAt     DateTime?
+  completedAt   DateTime?
+
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  @@index([jobType])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model ContactEnquiry {
+  id        Uuid   @id @onCreate(uuid(7))
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  status    String @default("NEW")
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([status])
+  @@index([email])
 }

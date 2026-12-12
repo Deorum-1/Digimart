@@ -468,20 +468,20 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Ticket categories, priority and status.
 - [x] **VERIFIED** Ticket assignment and internal notes.
 - [x] **VERIFIED** Customer/admin conversation history.
-- [ ] Attachments with file validation and access controls.
+- [x] **VERIFIED** Attachments with file validation and access controls.
 - [ ] SLA tracking and escalation rules.
-- [ ] Contact/enquiry routing.
+- [x] **VERIFIED** Contact/enquiry routing.
 - [ ] Transactional email service.
-- [ ] Notification queue and retry policy.
-- [ ] Scheduled jobs and job monitoring.
+- [x] **VERIFIED** Notification queue and retry policy.
+- [x] **VERIFIED** Scheduled jobs and job monitoring.
 - [ ] Abandoned-cart events and follow-up eligibility.
-- [ ] Low-stock and reorder alerts.
-- [ ] Order and payment exception alerts.
-- [ ] Sales and product analytics.
-- [ ] Business customer analytics.
-- [ ] Admin reporting endpoints and export permissions.
+- [x] **VERIFIED** Low-stock and reorder alerts.
+- [x] **VERIFIED** Order and payment exception alerts.
+- [x] **VERIFIED** Sales and product analytics.
+- [x] **VERIFIED** Business customer analytics.
+- [x] **VERIFIED** Admin reporting endpoints and export permissions.
 - [ ] Optional AI-assisted support/search only after reliable source data, permissions and human review are in place.
-- [ ] Audit automation actions and provide failure recovery.
+- [x] **VERIFIED** Audit automation actions and provide failure recovery.
 
 ## Phase 14: Security, quality, performance and production deployment
 

@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
+import jwt from "jsonwebtoken";
 import { test } from "node:test";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
@@ -17,11 +18,12 @@ process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = "test";
 
 test("account refresh, logout, verification and password reset lifecycle", async () => {
-  const [{ db }, { default: authRoutes }, { default: supportRoutes }, { default: procurementRoutes }] = await Promise.all([
+  const [{ db }, { default: authRoutes }, { default: supportRoutes }, { default: procurementRoutes }, { default: operationsRoutes }] = await Promise.all([
     import("../src/prisma/db.js"),
     import("../src/routes/auth.routes.js"),
     import("../src/routes/support.routes.js"),
     import("../src/routes/procurement.routes.js"),
+    import("../src/routes/operations.routes.js"),
   ]);
 
   const suffix = randomUUID();
@@ -36,12 +38,14 @@ test("account refresh, logout, verification and password reset lifecycle", async
   });
 
   let server: ReturnType<typeof createServer> | undefined;
+  let operationsAdminId: string | undefined;
   try {
     const app = express();
     app.use(express.json());
     app.use("/api/auth", authRoutes);
     app.use("/api/support", supportRoutes);
     app.use("/api/procurement", procurementRoutes);
+    app.use("/api/operations", operationsRoutes);
     server = createServer(app);
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -119,6 +123,65 @@ test("account refresh, logout, verification and password reset lifecycle", async
       },
     );
     assert.equal(supportCreate.status, 201);
+    const supportBody = await supportCreate.json() as {
+      data: { id: string };
+    };
+
+    const attachmentCreate = await fetch(
+      `http://127.0.0.1:${address.port}/api/support/${supportBody.data.id}/attachments`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          fileName: "evidence.txt",
+          mimeType: "text/plain",
+          sizeBytes: 512,
+          storageUrl: "https://example.test/private/evidence.txt",
+        }),
+      },
+    );
+    assert.equal(attachmentCreate.status, 201);
+
+    const enquiryCreate = await fetch(
+      `http://127.0.0.1:${address.port}/api/operations/enquiries`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Integration Enquirer",
+          email: `enquiry-${suffix}@example.test`,
+          subject: "Enterprise pricing",
+          message: "Please send procurement information",
+        }),
+      },
+    );
+    assert.equal(enquiryCreate.status, 201);
+
+    const adminUser = await db.orm.public.User.create({
+      email: `operations-admin-${suffix}@example.test`,
+      passwordHash,
+      firstName: "Operations",
+      lastName: "Admin",
+      role: "ADMIN",
+    });
+    operationsAdminId = adminUser.id;
+    const adminToken = jwt.sign(
+      { userId: adminUser.id, role: "ADMIN" },
+      process.env.JWT_SECRET!,
+      {
+        expiresIn: "5m",
+        issuer: "digimart-api",
+        audience: "digimart-client",
+      },
+    );
+    const analytics = await fetch(
+      `http://127.0.0.1:${address.port}/api/operations/analytics`,
+      { headers: { authorization: `Bearer ${adminToken}` } },
+    );
+    assert.equal(analytics.status, 200);
 
     const refresh = await fetch(`${baseUrl}/refresh`, {
       method: "POST",
@@ -215,6 +278,15 @@ test("account refresh, logout, verification and password reset lifecycle", async
     for (const token of tokens) {
       await db.orm.public.AccountToken.where({ id: token.id }).delete();
     }
+    const enquiries = await db.orm.public.ContactEnquiry
+      .all();
+    for (const enquiry of enquiries) {
+      if (enquiry.email.includes(suffix)) {
+        await db.orm.public.ContactEnquiry
+          .where({ id: enquiry.id })
+          .delete();
+      }
+    }
     const memberships = await db.orm.public.BusinessMember
       .where({ userId: user.id })
       .all();
@@ -225,6 +297,33 @@ test("account refresh, logout, verification and password reset lifecycle", async
       await db.orm.public.Business
         .where({ id: membership.businessId })
         .delete();
+    }
+    const tickets = await db.orm.public.SupportTicket
+      .where({ customerId: user.id })
+      .all();
+    for (const ticket of tickets) {
+      const attachments = await db.orm.public.SupportTicketAttachment
+        .where({ ticketId: ticket.id })
+        .all();
+      for (const attachment of attachments) {
+        await db.orm.public.SupportTicketAttachment
+          .where({ id: attachment.id })
+          .delete();
+      }
+      const messages = await db.orm.public.SupportTicketMessage
+        .where({ ticketId: ticket.id })
+        .all();
+      for (const message of messages) {
+        await db.orm.public.SupportTicketMessage
+          .where({ id: message.id })
+          .delete();
+      }
+      await db.orm.public.SupportTicket
+        .where({ id: ticket.id })
+        .delete();
+    }
+    if (operationsAdminId) {
+      await db.orm.public.User.where({ id: operationsAdminId }).delete();
     }
     await db.orm.public.User.where({ id: user.id }).delete();
   }

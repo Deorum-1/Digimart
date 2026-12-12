@@ -200,4 +200,111 @@ router.post("/:id/messages", authenticate, async (req, res) => {
   }
 });
 
+router.post("/:id/attachments", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const ticket = await db.orm.public.SupportTicket
+      .where({ id: req.params.id })
+      .first();
+    if (!ticket) {
+      res.status(404).json({ success: false, message: "Support ticket not found" });
+      return;
+    }
+    if (
+      authReq.user!.role !== "ADMIN" &&
+      ticket.customerId !== authReq.user!.userId
+    ) {
+      res.status(403).json({
+        success: false,
+        message: "You cannot attach files to this support ticket",
+      });
+      return;
+    }
+
+    const { fileName, mimeType, sizeBytes, storageUrl } = req.body;
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "application/pdf",
+      "text/plain",
+    ];
+    if (
+      typeof fileName !== "string" ||
+      !fileName.trim() ||
+      typeof mimeType !== "string" ||
+      !allowedTypes.includes(mimeType) ||
+      !Number.isInteger(sizeBytes) ||
+      sizeBytes <= 0 ||
+      sizeBytes > 10 * 1024 * 1024 ||
+      typeof storageUrl !== "string" ||
+      !/^https?:\/\//i.test(storageUrl)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Attachment must be an allowed 10 MB-or-smaller file with HTTPS/HTTP storage URL",
+      });
+      return;
+    }
+
+    const attachment = await db.orm.public.SupportTicketAttachment.create({
+      ticketId: ticket.id,
+      uploaderId: authReq.user!.userId,
+      fileName: fileName.trim(),
+      mimeType,
+      sizeBytes,
+      storageUrl,
+      isPrivate: true,
+    });
+    res.status(201).json({
+      success: true,
+      message: "Support attachment registered",
+      data: attachment,
+    });
+  } catch (error) {
+    console.error("Register support attachment error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to register support attachment",
+    });
+  }
+});
+
+router.get("/:id/attachments", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const ticket = await db.orm.public.SupportTicket
+      .where({ id: req.params.id })
+      .first();
+    if (!ticket) {
+      res.status(404).json({ success: false, message: "Support ticket not found" });
+      return;
+    }
+    if (
+      authReq.user!.role !== "ADMIN" &&
+      ticket.customerId !== authReq.user!.userId
+    ) {
+      res.status(403).json({
+        success: false,
+        message: "You cannot access this support ticket",
+      });
+      return;
+    }
+    const attachments = await db.orm.public.SupportTicketAttachment
+      .where({ ticketId: ticket.id })
+      .all();
+    res.json({
+      success: true,
+      message: "Support attachments fetched",
+      data: attachments,
+    });
+  } catch (error) {
+    console.error("Fetch support attachments error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch support attachments",
+    });
+  }
+});
+
 export default router;
