@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" role="img" aria-label="Digital Mart NG — Your Digital Store">
+  <defs>
+    <linearGradient id="dmBlueW" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2aa7ff"/>
+      <stop offset="1" stop-color="#0a2f9e"/>
+    </linearGradient>
+    <linearGradient id="dmOrangeW" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9d2e"/>
+      <stop offset="1" stop-color="#ff6a00"/>
+    </linearGradient>
+    <linearGradient id="dmSwooshW" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffc63f"/>
+      <stop offset="1" stop-color="#ff7300"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(6,28) scale(0.86)">
+    <path d="M 150 92 L 150 420 L 418 256 Z" fill="url(#dmBlueW)" stroke="url(#dmBlueW)" stroke-width="62" stroke-linejoin="round"/>
+    <path d="M 442 300 C 410 372 320 428 148 462" fill="none" stroke="url(#dmSwooshW)" stroke-width="54" stroke-linecap="round"/>
+    <path d="M 205 175 L 205 340 L 340 257 Z" fill="#ffffff" stroke="#ffffff" stroke-width="48" stroke-linejoin="round"/>
+    <path d="M 238 215 L 238 300 L 312 257 Z" fill="url(#dmOrangeW)" stroke="url(#dmOrangeW)" stroke-width="26" stroke-linejoin="round"/>
+  </g>
+  <text x="400" y="152" font-family="'Segoe UI', Arial, sans-serif" font-size="112" font-weight="800" fill="#ffffff">Digital</text>
+  <text x="400" y="266" font-family="'Segoe UI', Arial, sans-serif" font-size="112" font-weight="800" fill="#ffffff">Mart <tspan fill="#ff9d2e">NG</tspan></text>
+  <text x="403" y="340" font-family="'Segoe UI', Arial, sans-serif" font-size="48" font-style="italic" font-weight="600" fill="#ffffff">Your Digital Store</text>
+</svg>

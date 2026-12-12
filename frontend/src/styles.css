@@ -17,6 +17,8 @@ button, input { font: inherit; }
 .nav-inner { height: 78px; display: grid; grid-template-columns: 220px 1fr 180px; align-items: center; gap: 24px; }
 .brand { display: flex; align-items: center; gap: 10px; color: #071a33; font-size: 24px; font-weight: 800; }
 .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 8px; background: #1377df; color: white; font-size: 14px; }
+.brand-logo { height: 56px; width: auto; display: block; }
+.footer-brand .brand-logo { height: 46px; }
 .search { display: grid; grid-template-columns: 1fr 94px; border: 1px solid #bfcad8; border-radius: 7px; overflow: hidden; }
 .search input { height: 44px; border: 0; padding: 0 16px; outline: none; }
 .search button { border: 0; background: #1377df; color: white; cursor: pointer; }

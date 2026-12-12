@@ -50,9 +50,8 @@ function App() {
 
       <nav className="main-nav">
         <div className="container nav-inner">
-          <a className="brand" href="#" aria-label="DigiMart home">
-            <span className="brand-mark">DM</span>
-            <span>DigiMart</span>
+          <a className="brand" href="#" aria-label="Digital Mart NG home">
+            <img className="brand-logo" src="/digimart-logo.svg" alt="Digital Mart NG — Your Digital Store" />
           </a>
           <form className="search" onSubmit={runSearch}>
             <input
@@ -165,7 +164,9 @@ function App() {
       <footer id="support">
         <div className="container footer-grid">
           <div>
-            <a className="brand footer-brand" href="#"><span className="brand-mark">DM</span><span>DigiMart</span></a>
+            <a className="brand footer-brand" href="#" aria-label="Digital Mart NG home">
+              <img className="brand-logo footer-logo" src="/digimart-logo-white.svg" alt="Digital Mart NG — Your Digital Store" />
+            </a>
             <p>Enterprise IT hardware, procurement and support.</p>
           </div>
           <div>
