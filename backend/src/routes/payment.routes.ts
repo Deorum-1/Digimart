@@ -1,6 +1,7 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
+import { Pool } from "pg";
 import { db } from "../prisma/db.js";
 import {
   authenticate,
@@ -10,6 +11,9 @@ import {
 import { logAdminActivity } from "../utils/admin-activity-log.js";
 
 const router = Router();
+const pool = new Pool({
+  connectionString: process.env["DATABASE_URL"],
+});
 
 type PaystackInitializeResponse = {
   status: boolean;
@@ -1367,43 +1371,52 @@ router.get(
         );
       }
 
-      const paymentsWithDetails = [];
+      const paymentDetails = await pool.query<{
+        id: string;
+        order: Record<string, unknown> | null;
+        customer: {
+          id: string;
+          firstName: string;
+          lastName: string;
+          email: string;
+          phone: string | null;
+        } | null;
+      }>(
+        `
+          SELECT
+            payment.id,
+            to_jsonb(customer_order) AS "order",
+            CASE
+              WHEN customer.id IS NULL THEN NULL
+              ELSE jsonb_build_object(
+                'id', customer.id,
+                'firstName', customer."firstName",
+                'lastName', customer."lastName",
+                'email', customer.email,
+                'phone', customer.phone
+              )
+            END AS customer
+          FROM "Payment" AS payment
+          LEFT JOIN "Order" AS customer_order
+            ON customer_order.id = payment."orderId"
+          LEFT JOIN "User" AS customer
+            ON customer.id = customer_order."userId"
+          WHERE payment.id = ANY($1::uuid[])
+        `,
+        [payments.map((payment) => payment.id)],
+      );
+      const detailsByPaymentId = new Map(
+        paymentDetails.rows.map((details) => [details.id, details]),
+      );
+      const paymentsWithDetails = payments.map((payment) => {
+        const details = detailsByPaymentId.get(payment.id);
 
-      for (const payment of payments) {
-        const orders = await db.orm.public.Order.where({
-          id: payment.orderId,
-        })
-          .limit(1)
-          .all();
-
-        const order = orders[0] ?? null;
-
-        let customer = null;
-
-        if (order) {
-          const users = await db.orm.public.User.where({
-            id: order.userId,
-          })
-            .limit(1)
-            .all();
-
-          if (users[0]) {
-            customer = {
-              id: users[0].id,
-              firstName: users[0].firstName,
-              lastName: users[0].lastName,
-              email: users[0].email,
-              phone: users[0].phone,
-            };
-          }
-        }
-
-        paymentsWithDetails.push({
+        return {
           ...payment,
-          order,
-          customer,
-        });
-      }
+          order: details?.order ?? null,
+          customer: details?.customer ?? null,
+        };
+      });
 
       res.json({
         success: true,
