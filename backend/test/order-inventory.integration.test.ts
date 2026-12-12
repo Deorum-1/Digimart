@@ -130,7 +130,7 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
     const address = server.address() as AddressInfo;
     const baseUrl = `http://127.0.0.1:${address.port}/api/orders`;
 
-    const sendOrder = async (index: number) => {
+    const sendOrder = async (index: number, idempotencyKey: string) => {
       const token = jwt.sign(
         { userId: users[index].id, role: "CUSTOMER" },
         jwtSecret,
@@ -146,6 +146,7 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
         headers: {
           authorization: `Bearer ${token}`,
           "content-type": "application/json",
+          "Idempotency-Key": idempotencyKey,
         },
         body: JSON.stringify({ addressId: addresses[index].id }),
       });
@@ -157,7 +158,14 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
       };
     };
 
-    const checkoutResults = await Promise.all([sendOrder(0), sendOrder(1)]);
+    const checkoutIdempotencyKeys = [
+      `checkout-${suffix}-1`,
+      `checkout-${suffix}-2`,
+    ];
+    const checkoutResults = await Promise.all([
+      sendOrder(0, checkoutIdempotencyKeys[0]),
+      sendOrder(1, checkoutIdempotencyKeys[1]),
+    ]);
     assert.deepEqual(
       checkoutResults.map((result) => result.status).sort(),
       [201, 400],
@@ -169,6 +177,22 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
     assert.ok(successfulCheckout?.body.data?.order);
     const order = successfulCheckout.body.data.order;
     orderIds.push(order.id);
+
+    const successfulIndex = checkoutResults.indexOf(successfulCheckout);
+    const idempotencyKey = checkoutIdempotencyKeys[successfulIndex];
+    const retryResponse = await fetch(baseUrl, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${successfulCheckout.token}`,
+        "content-type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({ addressId: addresses[successfulIndex].id }),
+    });
+    assert.equal(retryResponse.status, 201);
+
+    const retryBody = await retryResponse.json() as OrderResponse;
+    assert.equal(retryBody.data?.order?.id, order.id);
 
     const cancelOrder = () =>
       fetch(`${baseUrl}/${order.id}/cancel`, {

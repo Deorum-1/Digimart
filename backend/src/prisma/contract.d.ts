@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'9f4eb31f89c3b371f3a71b6061fd60700d9a8efa30fd08a98abfca2fd554f840'>;
+  StorageHashBase<'db868bbc10bf7f04dc0fdd6a31d0ed2ec20aeae0d942637b5967e2cb8f090928'>;
 export type ExecutionHash =
   ExecutionHashBase<'35df020ed38bdad1049c1ffaa556a4fec3c507d8ad5ace8059c5adbac0f117a3'>;
 export type ProfileHash =
@@ -480,15 +480,20 @@ export namespace Models {
   };
   export type public_Order = {
     createdAt: FieldOutputTypes['public']['Order']['createdAt'];
+    discountAmount: FieldOutputTypes['public']['Order']['discountAmount'];
     id: FieldOutputTypes['public']['Order']['id'];
+    idempotencyKey: FieldOutputTypes['public']['Order']['idempotencyKey'];
     orderNumber: FieldOutputTypes['public']['Order']['orderNumber'];
+    promotionCode: FieldOutputTypes['public']['Order']['promotionCode'];
     shippingAddress: FieldOutputTypes['public']['Order']['shippingAddress'];
     shippingCity: FieldOutputTypes['public']['Order']['shippingCity'];
+    shippingCost: FieldOutputTypes['public']['Order']['shippingCost'];
     shippingCountry: FieldOutputTypes['public']['Order']['shippingCountry'];
     shippingFullName: FieldOutputTypes['public']['Order']['shippingFullName'];
     shippingPhone: FieldOutputTypes['public']['Order']['shippingPhone'];
     shippingState: FieldOutputTypes['public']['Order']['shippingState'];
     status: FieldOutputTypes['public']['Order']['status'];
+    taxAmount: FieldOutputTypes['public']['Order']['taxAmount'];
     totalAmount: FieldOutputTypes['public']['Order']['totalAmount'];
     updatedAt: FieldOutputTypes['public']['Order']['updatedAt'];
     userId: FieldOutputTypes['public']['Order']['userId'];
@@ -2218,16 +2223,38 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly discountAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/numeric@1', '0'>;
+                  };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly idempotencyKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly orderNumber: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly promotionCode: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly shippingAddress: {
@@ -2240,6 +2267,16 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly shippingCost: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/numeric@1', '0'>;
+                  };
                   readonly many: false;
                 };
                 readonly shippingCountry: {
@@ -2280,6 +2317,16 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly taxAmount: {
+                  readonly dataType: 'pg/numeric';
+                  readonly codecId: 'pg/numeric@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/numeric@1', '0'>;
+                  };
+                  readonly many: false;
+                };
                 readonly totalAmount: {
                   readonly dataType: 'pg/numeric';
                   readonly codecId: 'pg/numeric@1';
@@ -2301,7 +2348,10 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['orderNumber'] }];
+              uniques: readonly [
+                { readonly columns: readonly ['idempotencyKey'] },
+                { readonly columns: readonly ['orderNumber'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'Order_status_idx_e98638ab';
@@ -6033,12 +6083,24 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly discountAmount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly idempotencyKey: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly orderNumber: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly promotionCode: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly shippingAddress: {
@@ -6048,6 +6110,10 @@ type ContractBase = Omit<
               readonly shippingCity: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly shippingCost: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
               };
               readonly shippingCountry: {
                 readonly nullable: false;
@@ -6068,6 +6134,10 @@ type ContractBase = Omit<
               readonly status: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly taxAmount: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
               };
               readonly totalAmount: {
                 readonly nullable: false;
@@ -6125,15 +6195,20 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly discountAmount: { readonly column: 'discountAmount' };
                 readonly id: { readonly column: 'id' };
+                readonly idempotencyKey: { readonly column: 'idempotencyKey' };
                 readonly orderNumber: { readonly column: 'orderNumber' };
+                readonly promotionCode: { readonly column: 'promotionCode' };
                 readonly shippingAddress: { readonly column: 'shippingAddress' };
                 readonly shippingCity: { readonly column: 'shippingCity' };
+                readonly shippingCost: { readonly column: 'shippingCost' };
                 readonly shippingCountry: { readonly column: 'shippingCountry' };
                 readonly shippingFullName: { readonly column: 'shippingFullName' };
                 readonly shippingPhone: { readonly column: 'shippingPhone' };
                 readonly shippingState: { readonly column: 'shippingState' };
                 readonly status: { readonly column: 'status' };
+                readonly taxAmount: { readonly column: 'taxAmount' };
                 readonly totalAmount: { readonly column: 'totalAmount' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };

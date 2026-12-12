@@ -516,7 +516,44 @@ router.post("/", authenticate, async (req, res) => {
   try {
     const authReq = req as AuthRequest;
     const userId = authReq.user!.userId;
-    const { addressId } = req.body;
+    const { addressId, promotionCode, shippingCost, taxAmount } = req.body;
+    const idempotencyKey = req.get("Idempotency-Key")?.trim();
+
+    if (
+      idempotencyKey &&
+      (idempotencyKey.length > 128 ||
+        !/^[A-Za-z0-9._:-]+$/.test(idempotencyKey))
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid Idempotency-Key header",
+      });
+      return;
+    }
+
+    if (idempotencyKey) {
+      const existingOrder = await db.orm.public.Order
+        .where({ idempotencyKey, userId })
+        .first();
+      if (existingOrder) {
+        const existingPayment = await db.orm.public.Payment
+          .where({ orderId: existingOrder.id })
+          .first();
+        const existingItems = await db.orm.public.OrderItem
+          .where({ orderId: existingOrder.id })
+          .all();
+        res.status(201).json({
+          success: true,
+          message: "Existing order returned for idempotency key",
+          data: {
+            order: existingOrder,
+            items: existingItems,
+            payment: existingPayment,
+          },
+        });
+        return;
+      }
+    }
 
     if (!addressId) {
       res.status(400).json({
@@ -594,18 +631,73 @@ router.post("/", authenticate, async (req, res) => {
         });
       }
 
-      const totalAmount = orderProducts.reduce(
+      const subtotalAmount = orderProducts.reduce(
         (total, entry) =>
-          total + Number(entry.product.price) * entry.item.quantity,
+          total +
+          Number(entry.product.salePrice ?? entry.product.price) *
+            entry.item.quantity,
         0,
       );
+
+      let discountAmount = 0;
+      let normalizedPromotionCode: string | null = null;
+      if (
+        typeof promotionCode === "string" &&
+        promotionCode.trim()
+      ) {
+        normalizedPromotionCode = promotionCode.trim().toUpperCase();
+        const promotion = await tx.orm.public.Promotion
+          .where({ code: normalizedPromotionCode })
+          .first();
+        const now = Date.now();
+        if (
+          !promotion ||
+          !promotion.isActive ||
+          (promotion.startAt && promotion.startAt.getTime() > now) ||
+          (promotion.endAt && promotion.endAt.getTime() < now) ||
+          (promotion.usageLimit !== null &&
+            promotion.usedCount >= promotion.usageLimit) ||
+          (promotion.minimumAmount !== null &&
+            subtotalAmount < Number(promotion.minimumAmount))
+        ) {
+          throw new CheckoutError("Promotion is unavailable", 409);
+        }
+        discountAmount =
+          promotion.type === "PERCENTAGE"
+            ? subtotalAmount * (Number(promotion.value) / 100)
+            : Number(promotion.value);
+        discountAmount = Math.min(discountAmount, subtotalAmount);
+        await tx.orm.public.Promotion
+          .where({ id: promotion.id })
+          .update({ usedCount: promotion.usedCount + 1 });
+      }
+
+      const deliveryCost =
+        shippingCost === undefined
+          ? 0
+          : Number(shippingCost);
+      if (!Number.isFinite(deliveryCost) || deliveryCost < 0) {
+        throw new CheckoutError("Delivery cost must be valid", 400);
+      }
+      const tax =
+        taxAmount === undefined ? 0 : Number(taxAmount);
+      if (!Number.isFinite(tax) || tax < 0) {
+        throw new CheckoutError("Tax amount must be valid", 400);
+      }
+      const totalAmount =
+        subtotalAmount - discountAmount + deliveryCost + tax;
 
       const orderNumber = `DM-${Date.now()}-${randomUUID().slice(0, 8).toUpperCase()}`;
 
       const order = await tx.orm.public.Order.create({
         userId,
         orderNumber,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
         totalAmount: totalAmount.toFixed(2),
+        discountAmount: discountAmount.toFixed(2),
+        shippingCost: deliveryCost.toFixed(2),
+        taxAmount: tax.toFixed(2),
+        promotionCode: normalizedPromotionCode,
         shippingFullName: address.fullName,
         shippingPhone: address.phone,
         shippingAddress: address.street,
@@ -617,7 +709,7 @@ router.post("/", authenticate, async (req, res) => {
       const createdItems = [];
 
       for (const entry of orderProducts) {
-        const unitPrice = Number(entry.product.price);
+        const unitPrice = Number(entry.product.salePrice ?? entry.product.price);
         const subtotal = unitPrice * entry.item.quantity;
 
         const orderItem = await tx.orm.public.OrderItem.create({

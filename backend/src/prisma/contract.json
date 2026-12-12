@@ -1877,6 +1877,13 @@
                   }
                 }
               },
+              "discountAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1884,8 +1891,22 @@
                   "kind": "scalar"
                 }
               },
+              "idempotencyKey": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "orderNumber": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "promotionCode": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -1902,6 +1923,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "shippingCost": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
                   "kind": "scalar"
                 }
               },
@@ -1937,6 +1965,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "taxAmount": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/numeric@1",
                   "kind": "scalar"
                 }
               },
@@ -2019,17 +2054,29 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "discountAmount": {
+                  "column": "discountAmount"
+                },
                 "id": {
                   "column": "id"
                 },
+                "idempotencyKey": {
+                  "column": "idempotencyKey"
+                },
                 "orderNumber": {
                   "column": "orderNumber"
+                },
+                "promotionCode": {
+                  "column": "promotionCode"
                 },
                 "shippingAddress": {
                   "column": "shippingAddress"
                 },
                 "shippingCity": {
                   "column": "shippingCity"
+                },
+                "shippingCost": {
+                  "column": "shippingCost"
                 },
                 "shippingCountry": {
                   "column": "shippingCountry"
@@ -2045,6 +2092,9 @@
                 },
                 "status": {
                   "column": "status"
+                },
+                "taxAmount": {
+                  "column": "taxAmount"
                 },
                 "totalAmount": {
                   "column": "totalAmount"
@@ -7422,15 +7472,34 @@
                     "precision": 3
                   }
                 },
+                "discountAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0"
+                  },
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "idempotencyKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "orderNumber": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "promotionCode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "shippingAddress": {
                   "codecId": "pg/text@1",
@@ -7440,6 +7509,15 @@
                 "shippingCity": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": false
+                },
+                "shippingCost": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0"
+                  },
                   "nullable": false
                 },
                 "shippingCountry": {
@@ -7472,6 +7550,15 @@
                   "default": {
                     "kind": "literal",
                     "value": "PENDING"
+                  },
+                  "nullable": false
+                },
+                "taxAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "default": {
+                    "kind": "literal",
+                    "value": "0"
                   },
                   "nullable": false
                 },
@@ -7540,6 +7627,11 @@
                 ]
               },
               "uniques": [
+                {
+                  "columns": [
+                    "idempotencyKey"
+                  ]
+                },
                 {
                   "columns": [
                     "orderNumber"
@@ -10538,7 +10630,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9f4eb31f89c3b371f3a71b6061fd60700d9a8efa30fd08a98abfca2fd554f840"
+    "storageHash": "db868bbc10bf7f04dc0fdd6a31d0ed2ec20aeae0d942637b5967e2cb8f090928"
   },
   "execution": {
     "executionHash": "35df020ed38bdad1049c1ffaa556a4fec3c507d8ad5ace8059c5adbac0f117a3",

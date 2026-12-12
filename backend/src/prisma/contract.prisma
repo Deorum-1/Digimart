@@ -145,8 +145,13 @@ model Order {
   id                Uuid      @id @onCreate(uuid(7))
   userId            Uuid
   orderNumber       String    @unique
+  idempotencyKey    String?   @unique
   status            String    @default("PENDING")
   totalAmount       Decimal
+  discountAmount    Decimal   @default(0)
+  shippingCost      Decimal   @default(0)
+  taxAmount         Decimal   @default(0)
+  promotionCode     String?
   shippingFullName  String
   shippingPhone     String
   shippingAddress   String

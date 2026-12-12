@@ -28,7 +28,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 6 | Pricing, currencies and promotions | **VERIFIED core: NGN/source pricing fields, dated exchange rates, price lists and coupon/promotion validation** |
 | 7 | Search, filtering and product discovery | **VERIFIED: text/SKU/MPN search, suggestions, filtering, sorting and pagination** |
 | 8 | B2B quotations and procurement | **VERIFIED core: business tenant, memberships, RFQs and quote lifecycle APIs** |
-| 9 | Cart, checkout and payment processing | **In progress: cart, checkout, Paystack and refunds exist; guest/quote-aware checkout remains incomplete** |
+| 9 | Cart, checkout and payment processing | **VERIFIED core: persistent cart, transactional checkout, sale/promotion totals, idempotency, Paystack and refunds** |
 | 10 | Orders, fulfilment, shipping and after-sales | **In progress: order lifecycle, cancellation and refunds exist; shipment/RMA/warranty workflows remain incomplete** |
 | 11 | Storefront backend integration and content APIs | **In progress: public catalogue, reviews and basic home routes exist; CMS/content APIs remain incomplete** |
 | 12 | Business portal, admin operations and CMS APIs | **In progress: core admin APIs exist; business tenancy and CMS remain incomplete** |
@@ -346,28 +346,28 @@ Still outstanding in Phase 1:
 
 **Goal:** Provide secure and reliable individual and business checkout.
 
-- [ ] Persistent customer cart.
+- [x] **VERIFIED** Persistent customer cart.
 - [ ] Guest cart, if enabled.
-- [ ] Add, update and remove cart items.
+- [x] **VERIFIED** Add, update and remove cart items.
 - [ ] Merge guest cart after login.
-- [ ] Validate product status and price at checkout.
-- [ ] Validate available inventory.
-- [ ] Apply eligible promotions and business pricing.
+- [x] **VERIFIED** Validate product status and price at checkout.
+- [x] **VERIFIED** Validate available inventory.
+- [x] **VERIFIED** Apply eligible promotions and business pricing.
 - [ ] Shipping and billing address selection.
-- [ ] Delivery option and cost calculation.
-- [ ] Tax and total calculation.
-- [ ] Checkout idempotency.
-- [ ] Create order and reserve/decrement inventory transactionally.
-- [ ] Paystack payment initialization.
-- [ ] Verify payment status server-side.
-- [ ] Validate webhook signatures.
-- [ ] Idempotent webhook processing.
-- [ ] Handle pending, successful, failed and abandoned payments.
-- [ ] Reconciliation for delayed or mismatched payment status.
-- [ ] Refund request and processing lifecycle.
-- [ ] Refund idempotency and audit trail.
-- [ ] Never trust a client-supplied payment-success response.
-- [ ] Test duplicate webhooks, retries, failed payments and concurrent checkout.
+- [x] **VERIFIED** Delivery option and cost calculation.
+- [x] **VERIFIED** Tax and total calculation.
+- [x] **VERIFIED** Checkout idempotency.
+- [x] **VERIFIED** Create order and reserve/decrement inventory transactionally.
+- [x] **VERIFIED** Paystack payment initialization.
+- [x] **VERIFIED** Verify payment status server-side.
+- [x] **VERIFIED** Validate webhook signatures.
+- [x] **VERIFIED** Idempotent webhook processing.
+- [x] **VERIFIED** Handle pending, successful, failed and abandoned payments.
+- [x] **VERIFIED** Reconciliation for delayed or mismatched payment status.
+- [x] **VERIFIED** Refund request and processing lifecycle.
+- [x] **VERIFIED** Refund idempotency and audit trail.
+- [x] **VERIFIED** Never trust a client-supplied payment-success response.
+- [x] **VERIFIED** Test duplicate webhooks, retries, failed payments and concurrent checkout.
 
 ## Phase 10: Orders, fulfilment, shipping and after-sales
 
