@@ -92,6 +92,9 @@ model Product {
   orderItems  OrderItem[]
   reviews     Review[]
   inventoryMovements InventoryMovement[]
+  inventoryBalances InventoryBalance[]
+  supplierProducts SupplierProduct[]
+  purchaseOrderItems PurchaseOrderItem[]
   media       ProductMedia[]
   specifications ProductSpecification[]
   variants    ProductVariant[]
@@ -237,9 +240,11 @@ model InventoryMovement {
   newStock     Int
   reason       String?
   reference    String?
+  warehouseId  Uuid?
 
   product      Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
   admin        User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  warehouse    Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
 
   createdAt    temporal.CreatedAt
 
@@ -269,6 +274,136 @@ model Refund {
   @@index([paymentId])
   @@index([adminId])
   @@index([status])
+}
+
+model Warehouse {
+  id        Uuid   @id @onCreate(uuid(7))
+  name      String @unique
+  code      String @unique
+  address   String?
+  city      String?
+  state     String?
+  country   String @default("Nigeria")
+  isActive  Boolean @default(true)
+
+  balances  InventoryBalance[]
+  movements InventoryMovement[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([isActive])
+}
+
+model InventoryBalance {
+  id          Uuid @id @onCreate(uuid(7))
+  warehouseId Uuid
+  productId   Uuid
+  quantity    Int  @default(0)
+  reserved    Int  @default(0)
+  lowStockThreshold Int @default(5)
+
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([warehouseId, productId])
+  @@index([productId])
+}
+
+model Supplier {
+  id           Uuid   @id @onCreate(uuid(7))
+  name         String @unique
+  code         String @unique
+  email        String?
+  phone        String?
+  website      String?
+  address      String?
+  leadTimeDays Int    @default(0)
+  isActive     Boolean @default(true)
+
+  products     SupplierProduct[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  @@index([isActive])
+}
+
+model SupplierProduct {
+  id          Uuid    @id @onCreate(uuid(7))
+  supplierId  Uuid
+  productId   Uuid
+  supplierSku String
+  costPrice   Decimal
+  leadTimeDays Int    @default(0)
+  isPreferred Boolean @default(false)
+
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([supplierId, productId])
+  @@unique([supplierId, supplierSku])
+  @@index([productId])
+}
+
+model PurchaseOrder {
+  id          Uuid   @id @onCreate(uuid(7))
+  supplierId  Uuid
+  warehouseId Uuid
+  poNumber    String @unique
+  status      String @default("DRAFT")
+  notes       String?
+
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  items       PurchaseOrderItem[]
+  receipts    GoodsReceipt[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([supplierId])
+  @@index([warehouseId])
+  @@index([status])
+}
+
+model PurchaseOrderItem {
+  id               Uuid    @id @onCreate(uuid(7))
+  purchaseOrderId  Uuid
+  productId        Uuid
+  quantity         Int
+  receivedQuantity Int     @default(0)
+  unitCost         Decimal
+
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product          Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt        temporal.CreatedAt
+  updatedAt        temporal.UpdatedAt
+
+  @@unique([purchaseOrderId, productId])
+  @@index([productId])
+}
+
+model GoodsReceipt {
+  id              Uuid   @id @onCreate(uuid(7))
+  purchaseOrderId Uuid
+  receiptNumber   String @unique
+  notes           String?
+
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+
+  createdAt       temporal.CreatedAt
+
+  @@index([purchaseOrderId])
 }
 
 model RefreshSession {

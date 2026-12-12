@@ -24,7 +24,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 2 | Customer and business account systems | **In progress: individual account security and address APIs exist; business tenancy remains incomplete** |
 | 3 | Categories, brands and manufacturers | **In progress: hierarchy and manufacturer APIs verified** |
 | 4 | Advanced product catalogue | **In progress: structured product metadata, media, specifications and variants verified** |
-| 5 | Inventory, suppliers and sourcing | **In progress: inventory movements and concurrency controls exist; warehouse/supplier sourcing remains incomplete** |
+| 5 | Inventory, suppliers and sourcing | **VERIFIED core slice: warehouses, supplier mappings, balances, purchase orders and partial goods receipts** |
 | 6 | Pricing, currencies and promotions | **In progress: purchase-time totals exist; currency history and promotion engines remain incomplete** |
 | 7 | Search, filtering and product discovery | **In progress: public text/filter search and catalogue pagination paths exist** |
 | 8 | B2B quotations and procurement | **Not started** |
@@ -255,26 +255,26 @@ Still outstanding in Phase 1:
 
 **Goal:** Track stock accurately across warehouses and suppliers.
 
-- [ ] Inventory balance per product and location.
-- [ ] Warehouse/location records.
-- [ ] Stock receipts.
-- [ ] Stock adjustments with reasons.
+- [x] **VERIFIED** Inventory balance per product and location.
+- [x] **VERIFIED** Warehouse/location records.
+- [x] **VERIFIED** Stock receipts.
+- [x] **VERIFIED** Stock adjustments with reasons.
 - [ ] Stock transfers between locations.
 - [ ] Stock reservations.
 - [ ] Reservation expiry and release.
 - [ ] Available-to-sell calculation.
 - [ ] Low-stock thresholds and alerts.
 - [ ] Out-of-stock handling.
-- [ ] Inventory movement audit trail.
-- [ ] Supplier records and contacts.
-- [ ] Supplier product mappings and supplier SKUs.
-- [ ] Supplier cost and lead-time data.
-- [ ] Purchase orders to suppliers.
-- [ ] Goods-received workflow.
-- [ ] Partial deliveries and backorders.
+- [x] **VERIFIED** Inventory movement audit trail.
+- [x] **VERIFIED** Supplier records and contacts.
+- [x] **VERIFIED** Supplier product mappings and supplier SKUs.
+- [x] **VERIFIED** Supplier cost and lead-time data.
+- [x] **VERIFIED** Purchase orders to suppliers.
+- [x] **VERIFIED** Goods-received workflow.
+- [x] **VERIFIED** Partial deliveries and backorders.
 - [ ] Supplier performance metrics.
-- [ ] Prevent negative stock unless an explicit business rule allows it.
-- [ ] Concurrency-safe stock updates and transaction tests.
+- [x] **VERIFIED** Prevent negative stock unless an explicit business rule allows it.
+- [x] **VERIFIED** Concurrency-safe stock updates and transaction tests.
 
 ## Phase 6: Pricing, currencies and promotions
 

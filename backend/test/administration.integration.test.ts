@@ -63,12 +63,13 @@ test("admin, customer, product, and category operations", async () => {
     throw new Error("JWT_SECRET must be configured for administration integration tests");
   }
 
-  const [{ db: testDb }, { default: adminRoutes }, { default: categoryRoutes }, { default: manufacturerRoutes }, { default: productRoutes }] =
+  const [{ db: testDb }, { default: adminRoutes }, { default: categoryRoutes }, { default: manufacturerRoutes }, { default: inventoryRoutes }, { default: productRoutes }] =
     await Promise.all([
       import("../src/prisma/db.js"),
       import("../src/routes/admin.routes.js"),
       import("../src/routes/category.routes.js"),
       import("../src/routes/manufacturer.routes.js"),
+      import("../src/routes/inventory.routes.js"),
       import("../src/routes/product.routes.js"),
     ]);
   db = testDb;
@@ -80,6 +81,9 @@ test("admin, customer, product, and category operations", async () => {
   let categoryId: string | undefined;
   let manufacturerId: string | undefined;
   let productId: string | undefined;
+  let warehouseId: string | undefined;
+  let supplierId: string | undefined;
+  let purchaseOrderId: string | undefined;
   let server: ReturnType<typeof createServer> | undefined;
 
   try {
@@ -88,6 +92,7 @@ test("admin, customer, product, and category operations", async () => {
     app.use("/api/admin", adminRoutes);
     app.use("/api/categories", categoryRoutes);
     app.use("/api/manufacturers", manufacturerRoutes);
+    app.use("/api/inventory", inventoryRoutes);
     app.use("/api/products", productRoutes);
     server = createServer(app);
     server.listen(0, "127.0.0.1");
@@ -209,6 +214,66 @@ test("admin, customer, product, and category operations", async () => {
     productId = productBody.data.id;
     assert.equal(productBody.data.lowStockThreshold, 2);
 
+    const warehouseResponse = await fetch(`${baseUrl}/api/inventory/warehouses`, {
+      method: "POST",
+      headers: { ...adminHeaders, "content-type": "application/json" },
+      body: JSON.stringify({
+        name: `Integration Warehouse ${suffix}`,
+        code: `WH-${suffix}`,
+        city: "Lagos",
+      }),
+    });
+    assert.equal(warehouseResponse.status, 201);
+    const warehouseBody = await warehouseResponse.json() as JsonResponse;
+    assert.ok(warehouseBody.data?.id);
+    warehouseId = warehouseBody.data.id;
+
+    const supplierResponse = await fetch(`${baseUrl}/api/inventory/suppliers`, {
+      method: "POST",
+      headers: { ...adminHeaders, "content-type": "application/json" },
+      body: JSON.stringify({
+        name: `Integration Supplier ${suffix}`,
+        code: `SUP-${suffix}`,
+        email: `supplier-${suffix}@example.test`,
+        leadTimeDays: 7,
+      }),
+    });
+    assert.equal(supplierResponse.status, 201);
+    const supplierBody = await supplierResponse.json() as JsonResponse;
+    assert.ok(supplierBody.data?.id);
+    supplierId = supplierBody.data.id;
+
+    const purchaseOrderResponse = await fetch(
+      `${baseUrl}/api/inventory/purchase-orders`,
+      {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          supplierId,
+          warehouseId,
+          poNumber: `PO-${suffix}`,
+          items: [{ productId, quantity: 5, unitCost: "2.50" }],
+        }),
+      },
+    );
+    assert.equal(purchaseOrderResponse.status, 201);
+    const purchaseOrderBody = await purchaseOrderResponse.json() as JsonResponse;
+    assert.ok(purchaseOrderBody.data?.id);
+    purchaseOrderId = purchaseOrderBody.data.id;
+
+    const receiptResponse = await fetch(
+      `${baseUrl}/api/inventory/purchase-orders/${purchaseOrderId}/receive`,
+      {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          receiptNumber: `GRN-${suffix}`,
+          items: [{ productId, quantity: 2 }],
+        }),
+      },
+    );
+    assert.equal(receiptResponse.status, 201);
+
     const mediaResponse = await fetch(
       `${baseUrl}/api/products/${productId}/media`,
       {
@@ -270,7 +335,7 @@ test("admin, customer, product, and category operations", async () => {
     );
     assert.equal(stockUpdate.status, 200);
     const stockUpdateBody = (await stockUpdate.json()) as JsonResponse;
-    assert.equal(stockUpdateBody.data?.newStock, 2);
+    assert.equal(stockUpdateBody.data?.newStock, 4);
 
     const invalidStockUpdate = await fetch(
       `${baseUrl}/api/products/${productId}/stock`,
@@ -282,7 +347,7 @@ test("admin, customer, product, and category operations", async () => {
         },
         body: JSON.stringify({
           movementType: "OUT",
-          quantity: 3,
+          quantity: 5,
           reason: "Should not overdraw stock",
         }),
       },
@@ -300,7 +365,7 @@ test("admin, customer, product, and category operations", async () => {
       })),
       [
         { movementType: "IN", previousStock: 0, newStock: 3 },
-        { movementType: "OUT", previousStock: 3, newStock: 2 },
+        { movementType: "OUT", previousStock: 5, newStock: 4 },
       ],
     );
 
@@ -454,6 +519,24 @@ test("admin, customer, product, and category operations", async () => {
     }
 
     if (productId) {
+      const balances = await db.orm.public.InventoryBalance
+        .where({ productId })
+        .all();
+      for (const balance of balances) {
+        await db.orm.public.InventoryBalance
+          .where({ id: balance.id })
+          .delete();
+      }
+
+      const supplierProducts = await db.orm.public.SupplierProduct
+        .where({ productId })
+        .all();
+      for (const supplierProduct of supplierProducts) {
+        await db.orm.public.SupplierProduct
+          .where({ id: supplierProduct.id })
+          .delete();
+      }
+
       const movements = await db.orm.public.InventoryMovement
         .where({ productId })
         .all();
@@ -464,7 +547,45 @@ test("admin, customer, product, and category operations", async () => {
           .delete();
       }
 
+    }
+
+    if (purchaseOrderId) {
+      const receiptItems = await db.orm.public.GoodsReceipt
+        .where({ purchaseOrderId })
+        .all();
+      for (const receipt of receiptItems) {
+        await db.orm.public.GoodsReceipt
+          .where({ id: receipt.id })
+          .delete();
+      }
+
+      const poItems = await db.orm.public.PurchaseOrderItem
+        .where({ purchaseOrderId })
+        .all();
+      for (const item of poItems) {
+        await db.orm.public.PurchaseOrderItem
+          .where({ id: item.id })
+          .delete();
+      }
+      await db.orm.public.PurchaseOrder
+        .where({ id: purchaseOrderId })
+        .delete();
+    }
+
+    if (productId) {
       await db.orm.public.Product.where({ id: productId }).delete();
+    }
+
+    if (supplierId) {
+      await db.orm.public.Supplier
+        .where({ id: supplierId })
+        .delete();
+    }
+
+    if (warehouseId) {
+      await db.orm.public.Warehouse
+        .where({ id: warehouseId })
+        .delete();
     }
 
     if (manufacturerId) {
