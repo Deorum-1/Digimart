@@ -110,6 +110,126 @@ router.get("/businesses/mine", authenticate, async (req, res) => {
   }
 });
 
+router.get("/businesses/:businessId/dashboard", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership) {
+      res.status(403).json({
+        success: false,
+        message: "You cannot access this business",
+      });
+      return;
+    }
+
+    const [rfqs, addresses] = await Promise.all([
+      db.orm.public.Rfq
+        .where({ businessId: req.params.businessId })
+        .all(),
+      db.orm.public.BusinessAddress
+        .where({ businessId: req.params.businessId })
+        .all(),
+    ]);
+    const openRfqs = rfqs.filter((rfq) =>
+      ["SUBMITTED", "CLARIFICATION", "QUOTED"].includes(rfq.status),
+    ).length;
+    res.json({
+      success: true,
+      message: "Business dashboard fetched",
+      data: {
+        totalRfqs: rfqs.length,
+        openRfqs,
+        addressCount: addresses.length,
+        membershipRole: membership.role,
+      },
+    });
+  } catch (error) {
+    console.error("Fetch business dashboard error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch business dashboard",
+    });
+  }
+});
+
+router.get("/businesses/:businessId/addresses", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership) {
+      res.status(403).json({ success: false, message: "You cannot access this business" });
+      return;
+    }
+    const addresses = await db.orm.public.BusinessAddress
+      .where({ businessId: req.params.businessId })
+      .all();
+    res.json({
+      success: true,
+      message: "Business addresses fetched",
+      data: addresses,
+    });
+  } catch (error) {
+    console.error("Fetch business addresses error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch business addresses" });
+  }
+});
+
+router.post("/businesses/:businessId/addresses", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const membership = await getBusinessForUser(
+      req.params.businessId,
+      authReq.user!.userId,
+    );
+    if (!membership || !["OWNER", "APPROVER", "BUYER"].includes(membership.role)) {
+      res.status(403).json({ success: false, message: "You cannot manage business addresses" });
+      return;
+    }
+    const { label, fullName, phone, street, city, state, postalCode, country, isDefault } =
+      req.body;
+    if (
+      typeof label !== "string" || !label.trim() ||
+      typeof fullName !== "string" || !fullName.trim() ||
+      typeof phone !== "string" || !phone.trim() ||
+      typeof street !== "string" || !street.trim() ||
+      typeof city !== "string" || !city.trim() ||
+      typeof state !== "string" || !state.trim()
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Address label, contact, street, city and state are required",
+      });
+      return;
+    }
+    const address = await db.orm.public.BusinessAddress.create({
+      businessId: req.params.businessId,
+      label: label.trim(),
+      fullName: fullName.trim(),
+      phone: phone.trim(),
+      street: street.trim(),
+      city: city.trim(),
+      state: state.trim(),
+      postalCode: postalCode ?? null,
+      country: typeof country === "string" ? country.trim() : "Nigeria",
+      isDefault: isDefault === true,
+    });
+    res.status(201).json({
+      success: true,
+      message: "Business address created",
+      data: address,
+    });
+  } catch (error) {
+    console.error("Create business address error:", error);
+    res.status(500).json({ success: false, message: "Failed to create business address" });
+  }
+});
+
 router.post("/businesses/:businessId/members", authenticate, async (req, res) => {
   try {
     const authReq = req as AuthRequest;

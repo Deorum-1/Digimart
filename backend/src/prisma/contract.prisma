@@ -507,6 +507,7 @@ model Business {
 
   members            BusinessMember[]
   rfqs               Rfq[]
+  addresses          BusinessAddress[]
 
   createdAt          temporal.CreatedAt
   updatedAt          temporal.UpdatedAt
@@ -607,6 +608,27 @@ model QuoteItem {
 
   @@unique([quoteId, rfqItemId])
   @@index([rfqItemId])
+}
+
+model BusinessAddress {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  label       String
+  fullName    String
+  phone       String
+  street      String
+  city        String
+  state       String
+  postalCode  String?
+  country     String @default("Nigeria")
+  isDefault   Boolean @default(false)
+
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([businessId])
 }
 
 model Shipment {

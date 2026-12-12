@@ -1,0 +1,151 @@
+[
+  {
+    "id": "table.BusinessAddress",
+    "label": "Create table \"BusinessAddress\"",
+    "summary": "Creates table \"BusinessAddress\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "BusinessAddress"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"BusinessAddress\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessAddress\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"BusinessAddress\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"BusinessAddress\"",
+        "sql": "CREATE TABLE \"public\".\"BusinessAddress\" (\n  \"businessId\" uuid NOT NULL,\n  \"city\" text NOT NULL,\n  \"country\" text DEFAULT 'Nigeria' NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"fullName\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"isDefault\" bool DEFAULT false NOT NULL,\n  \"label\" text NOT NULL,\n  \"phone\" text NOT NULL,\n  \"postalCode\" text,\n  \"state\" text NOT NULL,\n  \"street\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"BusinessAddress\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessAddress\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"BusinessAddress\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.BusinessAddress.BusinessAddress_businessId_idx_ae0ed511",
+    "label": "Create index \"BusinessAddress_businessId_idx_ae0ed511\" on \"BusinessAddress\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BusinessAddress_businessId_idx_ae0ed511",
+        "table": "BusinessAddress"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BusinessAddress_businessId_idx_ae0ed511\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessAddress_businessId_idx_ae0ed511\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BusinessAddress_businessId_idx_ae0ed511\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BusinessAddress_businessId_idx_ae0ed511\"",
+        "sql": "CREATE INDEX \"BusinessAddress_businessId_idx_ae0ed511\" ON \"public\".\"BusinessAddress\" (\"businessId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BusinessAddress_businessId_idx_ae0ed511\" exists on \"BusinessAddress\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessAddress_businessId_idx_ae0ed511\"",
+          "i",
+          "I",
+          "\"public\".\"BusinessAddress\"",
+          "btree",
+          "[\"businessId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BusinessAddress.BusinessAddress_businessId_fkey",
+    "label": "Add foreign key \"BusinessAddress_businessId_fkey\" on \"BusinessAddress\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BusinessAddress_businessId_fkey",
+        "table": "BusinessAddress"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BusinessAddress_businessId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BusinessAddress_businessId_fkey",
+          "public",
+          "\"public\".\"BusinessAddress\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BusinessAddress_businessId_fkey\" on \"BusinessAddress\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BusinessAddress_businessId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BusinessAddress\"\nADD CONSTRAINT \"BusinessAddress_businessId_fkey\"\nFOREIGN KEY (\"businessId\")\nREFERENCES \"public\".\"Business\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BusinessAddress_businessId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BusinessAddress_businessId_fkey",
+          "public",
+          "\"public\".\"BusinessAddress\"",
+          "f",
+          "[\"businessId\"]",
+          "\"public\".\"Business\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

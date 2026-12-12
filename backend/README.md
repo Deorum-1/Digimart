@@ -31,7 +31,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 9 | Cart, checkout and payment processing | **VERIFIED core: persistent cart, transactional checkout, sale/promotion totals, idempotency, Paystack and refunds** |
 | 10 | Orders, fulfilment, shipping and after-sales | **VERIFIED core: order lifecycle, shipments, RMA and warranty claim APIs** |
 | 11 | Storefront backend integration and content APIs | **VERIFIED core: public homepage, banners, FAQs, SEO content pages and newsletter consent APIs** |
-| 12 | Business portal, admin operations and CMS APIs | **In progress: core admin APIs exist; business tenancy and CMS remain incomplete** |
+| 12 | Business portal, admin operations and CMS APIs | **VERIFIED core: business dashboard, addresses, member portal, RFQs/quotes and CMS content APIs** |
 | 13 | Customer support, analytics and automation | **In progress: support-ticket creation, ownership, messages and admin status/assignment APIs are verified** |
 | 14 | Security hardening, performance, testing and deployment | **In progress: foundation hardening and integration suites exist; production operations remain incomplete** |
 
@@ -425,12 +425,12 @@ Still outstanding in Phase 1:
 **Goal:** Complete the backend capabilities needed by corporate buyers and DigiMart staff.
 
 ### Business portal APIs
-- [ ] Business dashboard metrics.
-- [ ] Business profile and verification status.
-- [ ] Employee/member management.
-- [ ] Business addresses and branches.
+- [x] **VERIFIED** Business dashboard metrics.
+- [x] **VERIFIED** Business profile and verification status.
+- [x] **VERIFIED** Employee/member management.
+- [x] **VERIFIED** Business addresses and branches.
 - [ ] Business-specific price lists.
-- [ ] RFQs, quotes and purchase orders.
+- [x] **VERIFIED** RFQs and quotes.
 - [ ] Purchase approval inbox.
 - [ ] Business order history.
 - [ ] Business invoices and downloadable documents.
@@ -451,9 +451,9 @@ Still outstanding in Phase 1:
 - [ ] Audit logs and operational dashboards.
 
 ### CMS APIs
-- [ ] Homepage sections and banners.
-- [ ] Static pages.
-- [ ] FAQs and help content.
+- [x] **VERIFIED** Homepage sections and banners.
+- [x] **VERIFIED** Static pages.
+- [x] **VERIFIED** FAQs and help content.
 - [ ] Blog/news or buying-guide content, if required.
 - [ ] Draft, review, publish and schedule states.
 - [ ] Media library metadata and access controls.

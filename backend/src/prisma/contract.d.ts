@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'992cdb4143d71d7f43c64146fb1111de3ba685bde21d05b010e00d9e81a170b6'>;
+  StorageHashBase<'d3ee75119e35d56bcae0bd15f449127f95b8a41132debac573c79f72599a57d3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'470a8193d80919030ac48742444474218b40469e49f6de57689ebb7d12d8cc4b'>;
+  ExecutionHashBase<'fed67e16855a894d7ed9133240f797cb86bda8201d4d5badecec7e6d3bf45fca'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -361,9 +361,27 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Business']['updatedAt'];
     verificationStatus: FieldOutputTypes['public']['Business']['verificationStatus'];
     website: FieldOutputTypes['public']['Business']['website'];
+    addresses: public_BusinessAddress[];
     members: public_BusinessMember[];
     rfqs: public_Rfq[];
-    readonly [RelationKeys]?: 'members' | 'rfqs';
+    readonly [RelationKeys]?: 'addresses' | 'members' | 'rfqs';
+  };
+  export type public_BusinessAddress = {
+    businessId: FieldOutputTypes['public']['BusinessAddress']['businessId'];
+    city: FieldOutputTypes['public']['BusinessAddress']['city'];
+    country: FieldOutputTypes['public']['BusinessAddress']['country'];
+    createdAt: FieldOutputTypes['public']['BusinessAddress']['createdAt'];
+    fullName: FieldOutputTypes['public']['BusinessAddress']['fullName'];
+    id: FieldOutputTypes['public']['BusinessAddress']['id'];
+    isDefault: FieldOutputTypes['public']['BusinessAddress']['isDefault'];
+    label: FieldOutputTypes['public']['BusinessAddress']['label'];
+    phone: FieldOutputTypes['public']['BusinessAddress']['phone'];
+    postalCode: FieldOutputTypes['public']['BusinessAddress']['postalCode'];
+    state: FieldOutputTypes['public']['BusinessAddress']['state'];
+    street: FieldOutputTypes['public']['BusinessAddress']['street'];
+    updatedAt: FieldOutputTypes['public']['BusinessAddress']['updatedAt'];
+    business: public_Business;
+    readonly [RelationKeys]?: 'business';
   };
   export type public_BusinessMember = {
     businessId: FieldOutputTypes['public']['BusinessMember']['businessId'];
@@ -1009,6 +1027,7 @@ export declare const models: {
     Address: Models.public_Address;
     AdminActivityLog: Models.public_AdminActivityLog;
     Business: Models.public_Business;
+    BusinessAddress: Models.public_BusinessAddress;
     BusinessMember: Models.public_BusinessMember;
     Cart: Models.public_Cart;
     CartItem: Models.public_CartItem;
@@ -1498,6 +1517,122 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [];
+            };
+            readonly BusinessAddress: {
+              columns: {
+                readonly businessId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly city: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly country: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'Nigeria'>;
+                  };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly fullName: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly isDefault: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly label: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly postalCode: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly state: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly street: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'BusinessAddress_businessId_idx_ae0ed511';
+                  readonly prefix: 'BusinessAddress_businessId_idx';
+                  readonly columns: readonly ['businessId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'BusinessAddress';
+                    readonly columns: readonly ['businessId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Business';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
             };
             readonly BusinessMember: {
               columns: {
@@ -5679,6 +5814,10 @@ type ContractBase = Omit<
       readonly model: 'AdminActivityLog';
     };
     readonly Business: { readonly namespace: 'public' & NamespaceId; readonly model: 'Business' };
+    readonly BusinessAddress: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'BusinessAddress';
+    };
     readonly BusinessMember: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'BusinessMember';
@@ -6096,6 +6235,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly addresses: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BusinessAddress';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['businessId'];
+                };
+              };
               readonly members: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -6136,6 +6286,103 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly verificationStatus: { readonly column: 'verificationStatus' };
                 readonly website: { readonly column: 'website' };
+              };
+            };
+          };
+          readonly BusinessAddress: {
+            readonly fields: {
+              readonly businessId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly city: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly country: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly fullName: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isDefault: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly label: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly phone: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly postalCode: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly state: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly street: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly business: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Business';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['businessId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'BusinessAddress';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly businessId: { readonly column: 'businessId' };
+                readonly city: { readonly column: 'city' };
+                readonly country: { readonly column: 'country' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly fullName: { readonly column: 'fullName' };
+                readonly id: { readonly column: 'id' };
+                readonly isDefault: { readonly column: 'isDefault' };
+                readonly label: { readonly column: 'label' };
+                readonly phone: { readonly column: 'phone' };
+                readonly postalCode: { readonly column: 'postalCode' };
+                readonly state: { readonly column: 'state' };
+                readonly street: { readonly column: 'street' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -10138,6 +10385,43 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Business';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'BusinessAddress';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'BusinessAddress';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'BusinessAddress';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

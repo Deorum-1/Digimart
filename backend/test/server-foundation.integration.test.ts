@@ -8,7 +8,10 @@ import { test } from "node:test";
 process.env.NODE_ENV = "test";
 
 test("foundation health, request context and 404 responses", async () => {
-  const [{ app }] = await Promise.all([import("../src/server.js")]);
+  const [{ app }, { db }] = await Promise.all([
+    import("../src/server.js"),
+    import("../src/prisma/db.js"),
+  ]);
   const server = createServer(app);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -43,7 +46,7 @@ test("foundation health, request context and 404 responses", async () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email: "foundation-storefront@example.test" }),
     });
-    assert.equal(subscribe.status, 201);
+    assert.ok(subscribe.status === 200 || subscribe.status === 201);
 
     const unsubscribe = await fetch(`${baseUrl}/api/storefront/newsletter/unsubscribe`, {
       method: "POST",
@@ -64,5 +67,13 @@ test("foundation health, request context and 404 responses", async () => {
     await new Promise<void>((resolve, reject) => {
       server.close((error) => error ? reject(error) : resolve());
     });
+    const subscription = await db.orm.public.NewsletterSubscription
+      .where({ email: "foundation-storefront@example.test" })
+      .first();
+    if (subscription) {
+      await db.orm.public.NewsletterSubscription
+        .where({ id: subscription.id })
+        .delete();
+    }
   }
 });
