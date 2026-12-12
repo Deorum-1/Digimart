@@ -1,8 +1,20 @@
-import { authenticate, authorize } from "../middleware/auth.middleware.js";
+
 import { Router } from "express";
+import {
+  authenticate,
+  authorize,
+  type AuthRequest,
+} from "../middleware/auth.middleware.js";
 import { db } from "../prisma/db.js";
+import { logAdminActivity } from "../utils/admin-activity-log.js";
 
 const router = Router();
+
+const getRequestDetails = (req: AuthRequest) => ({
+  adminId: req.user!.userId,
+  ipAddress: req.ip,
+  userAgent: req.get("user-agent") ?? null,
+});
 
 // GET all active categories
 router.get("/", async (_req, res) => {
@@ -28,13 +40,11 @@ router.get("/", async (_req, res) => {
   }
 });
 
-
 // POST create a new category
 router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
     const { name, slug, description, imageUrl, isActive } = req.body;
 
-    // Validate required fields
     if (!name || !slug) {
       return res.status(400).json({
         success: false,
@@ -48,6 +58,14 @@ router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
       description: description ?? null,
       imageUrl: imageUrl ?? null,
       isActive: isActive ?? true,
+    });
+
+    await logAdminActivity({
+      ...getRequestDetails(req as AuthRequest),
+      action: "CREATE",
+      resourceType: "CATEGORY",
+      resourceId: category.id,
+      description: `Created category: ${category.name} (Slug: ${category.slug})`,
     });
 
     res.status(201).json({
@@ -65,11 +83,9 @@ router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
   }
 });
 
-
 // GET a single category by ID
 router.get("/:id", async (req, res) => {
   try {
-    // Validate category ID
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
         req.params.id,
@@ -113,11 +129,9 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-
 // PUT update an existing category
 router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
-    // Validate category ID
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
         req.params.id,
@@ -138,7 +152,6 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
 
     const { name, slug, description, imageUrl, isActive } = req.body;
 
-    // Build update object using only supplied fields
     const updateData = {
       ...(name !== undefined && { name }),
       ...(slug !== undefined && { slug }),
@@ -154,13 +167,14 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       });
     }
 
-    // Check if category exists
     const categories = await db.orm.public.Category
       .where({ id: req.params.id, isActive: true })
       .limit(1)
       .all();
 
-    if (!categories[0]) {
+    const existingCategory = categories[0];
+
+    if (!existingCategory) {
       return res.status(404).json({
         success: false,
         message: "Category not found",
@@ -170,6 +184,24 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
     const category = await db.orm.public.Category
       .where({ id: req.params.id })
       .update(updateData);
+
+    if (!category) {
+      return res.status(404).json({
+        success: false,
+        message: "Category not found",
+      });
+    }
+
+    await logAdminActivity({
+      ...getRequestDetails(req as AuthRequest),
+      action: isActive === false ? "DEACTIVATE" : "UPDATE",
+      resourceType: "CATEGORY",
+      resourceId: req.params.id,
+      description:
+        isActive === false
+          ? `Deactivated category: ${existingCategory.name}`
+          : `Updated category: ${category.name}`,
+    });
 
     res.json({
       success: true,
@@ -186,11 +218,9 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   }
 });
 
-
 // DELETE (soft delete) a category
 router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
-    // Validate category ID
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
         req.params.id,
@@ -202,20 +232,20 @@ router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       });
     }
 
-    // Find the active category
     const categories = await db.orm.public.Category
       .where({ id: req.params.id, isActive: true })
       .limit(1)
       .all();
 
-    if (!categories[0]) {
+    const category = categories[0];
+
+    if (!category) {
       return res.status(404).json({
         success: false,
         message: "Category not found",
       });
     }
 
-    // Check whether the category has products
     const products = await db.orm.public.Product
       .where({ categoryId: req.params.id })
       .limit(1)
@@ -224,14 +254,22 @@ router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
     if (products.length > 0) {
       return res.status(409).json({
         success: false,
-        message: "Cannot deactivate a category that has products. Move or deactivate its products first.",
+        message:
+          "Cannot deactivate a category that has products. Move or deactivate its products first.",
       });
     }
 
-    // Deactivate the category
     await db.orm.public.Category
       .where({ id: req.params.id })
       .update({ isActive: false });
+
+    await logAdminActivity({
+      ...getRequestDetails(req as AuthRequest),
+      action: "DEACTIVATE",
+      resourceType: "CATEGORY",
+      resourceId: req.params.id,
+      description: `Deactivated category: ${category.name} (Slug: ${category.slug})`,
+    });
 
     res.json({
       success: true,
@@ -247,7 +285,4 @@ router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   }
 });
 
-
-
 export default router;
-

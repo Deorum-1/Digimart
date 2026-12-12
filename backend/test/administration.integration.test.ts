@@ -1,0 +1,390 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import express from "express";
+import jwt from "jsonwebtoken";
+import { test } from "node:test";
+
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+
+if (!testDatabaseUrl) {
+  throw new Error("TEST_DATABASE_URL must point to the dedicated local test database");
+}
+
+const testDatabase = new URL(testDatabaseUrl);
+
+if (
+  !["localhost", "127.0.0.1", "::1"].includes(testDatabase.hostname) ||
+  testDatabase.pathname !== "/digimart_phase1_test"
+) {
+  throw new Error(
+    "Administration integration tests only run against localhost/digimart_phase1_test",
+  );
+}
+
+process.env.DATABASE_URL = testDatabaseUrl;
+
+let db: (typeof import("../src/prisma/db.js"))["db"];
+
+const createUser = (email: string, role: string) =>
+  db.orm.public.User.create({
+    email,
+    passwordHash: "integration-test-hash",
+    firstName: "Integration",
+    lastName: role,
+    role,
+  });
+
+type JsonResponse = {
+  success: boolean;
+  message: string;
+  data?: {
+    id?: string;
+    email?: string;
+    role?: string;
+    isActive?: boolean;
+    lowStockThreshold?: number;
+    newStock?: number;
+    category?: { id: string };
+    customer?: { email: string };
+    summary?: { totalSpent: number };
+    totalRevenue?: number;
+    currency?: string;
+  };
+};
+
+test("admin, customer, product, and category operations", async () => {
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret) {
+    throw new Error("JWT_SECRET must be configured for administration integration tests");
+  }
+
+  const [{ db: testDb }, { default: adminRoutes }, { default: categoryRoutes }, { default: productRoutes }] =
+    await Promise.all([
+      import("../src/prisma/db.js"),
+      import("../src/routes/admin.routes.js"),
+      import("../src/routes/category.routes.js"),
+      import("../src/routes/product.routes.js"),
+    ]);
+  db = testDb;
+
+  const suffix = randomUUID();
+  const admin = await createUser(`admin-${suffix}@example.test`, "ADMIN");
+  const customer = await createUser(`customer-${suffix}@example.test`, "CUSTOMER");
+  let createdAdminId: string | undefined;
+  let categoryId: string | undefined;
+  let productId: string | undefined;
+  let server: ReturnType<typeof createServer> | undefined;
+
+  try {
+    const app = express();
+    app.use(express.json());
+    app.use("/api/admin", adminRoutes);
+    app.use("/api/categories", categoryRoutes);
+    app.use("/api/products", productRoutes);
+    server = createServer(app);
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+
+    const address = server.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+    const adminToken = jwt.sign(
+      { userId: admin.id, role: "ADMIN" },
+      jwtSecret,
+      { expiresIn: "5m" },
+    );
+    const customerToken = jwt.sign(
+      { userId: customer.id, role: "CUSTOMER" },
+      jwtSecret,
+      { expiresIn: "5m" },
+    );
+    const adminHeaders = { authorization: `Bearer ${adminToken}` };
+
+    const deniedDashboard = await fetch(`${baseUrl}/api/admin/dashboard`, {
+      headers: { authorization: `Bearer ${customerToken}` },
+    });
+    assert.equal(deniedDashboard.status, 403);
+
+    const dashboard = await fetch(`${baseUrl}/api/admin/dashboard`, {
+      headers: adminHeaders,
+    });
+    assert.equal(dashboard.status, 200);
+    const dashboardBody = (await dashboard.json()) as JsonResponse;
+    assert.equal(dashboardBody.success, true);
+    assert.equal(dashboardBody.data?.currency, "NGN");
+    assert.equal(typeof dashboardBody.data?.totalRevenue, "number");
+
+    const customers = await fetch(
+      `${baseUrl}/api/admin/customers?search=${encodeURIComponent(customer.email)}`,
+      { headers: adminHeaders },
+    );
+    assert.equal(customers.status, 200);
+    const customersBody = (await customers.json()) as {
+      data: Array<{ id: string; email: string }>;
+      pagination: { total: number };
+    };
+    assert.equal(customersBody.pagination.total, 1);
+    assert.equal(customersBody.data[0].id, customer.id);
+
+    const customerDetails = await fetch(
+      `${baseUrl}/api/admin/customers/${customer.id}`,
+      { headers: adminHeaders },
+    );
+    assert.equal(customerDetails.status, 200);
+    const customerDetailsBody =
+      (await customerDetails.json()) as JsonResponse;
+    assert.equal(customerDetailsBody.data?.customer?.email, customer.email);
+    assert.equal(customerDetailsBody.data?.summary?.totalSpent, 0);
+
+    const categoryResponse = await fetch(`${baseUrl}/api/categories`, {
+      method: "POST",
+      headers: {
+        ...adminHeaders,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        name: `Admin category ${suffix}`,
+        slug: `admin-category-${suffix}`,
+        isActive: true,
+      }),
+    });
+    assert.equal(categoryResponse.status, 201);
+    const categoryBody = (await categoryResponse.json()) as JsonResponse;
+    assert.ok(categoryBody.data?.id);
+    categoryId = categoryBody.data.id;
+
+    const productResponse = await fetch(`${baseUrl}/api/products`, {
+      method: "POST",
+      headers: {
+        ...adminHeaders,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        categoryId,
+        name: `Admin product ${suffix}`,
+        slug: `admin-product-${suffix}`,
+        sku: `ADMIN-TEST-${suffix}`,
+        brand: "Integration",
+        price: 5,
+        stock: 3,
+        lowStockThreshold: 2,
+      }),
+    });
+    assert.equal(productResponse.status, 201);
+    const productBody = (await productResponse.json()) as JsonResponse;
+    assert.ok(productBody.data?.id);
+    productId = productBody.data.id;
+    assert.equal(productBody.data.lowStockThreshold, 2);
+
+    const stockUpdate = await fetch(
+      `${baseUrl}/api/products/${productId}/stock`,
+      {
+        method: "PATCH",
+        headers: {
+          ...adminHeaders,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          movementType: "OUT",
+          quantity: 1,
+          reason: "Administration integration test",
+        }),
+      },
+    );
+    assert.equal(stockUpdate.status, 200);
+    const stockUpdateBody = (await stockUpdate.json()) as JsonResponse;
+    assert.equal(stockUpdateBody.data?.newStock, 2);
+
+    const invalidStockUpdate = await fetch(
+      `${baseUrl}/api/products/${productId}/stock`,
+      {
+        method: "PATCH",
+        headers: {
+          ...adminHeaders,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          movementType: "OUT",
+          quantity: 3,
+          reason: "Should not overdraw stock",
+        }),
+      },
+    );
+    assert.equal(invalidStockUpdate.status, 400);
+
+    const movements = await db.orm.public.InventoryMovement
+      .where({ productId })
+      .all();
+    assert.deepEqual(
+      movements.map((movement) => ({
+        movementType: movement.movementType,
+        previousStock: movement.previousStock,
+        newStock: movement.newStock,
+      })),
+      [
+        { movementType: "IN", previousStock: 0, newStock: 3 },
+        { movementType: "OUT", previousStock: 3, newStock: 2 },
+      ],
+    );
+
+    const categoryUpdate = await fetch(
+      `${baseUrl}/api/categories/${categoryId}`,
+      {
+        method: "PUT",
+        headers: {
+          ...adminHeaders,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ description: "Updated by integration test" }),
+      },
+    );
+    assert.equal(categoryUpdate.status, 200);
+
+    const categoryDelete = await fetch(
+      `${baseUrl}/api/categories/${categoryId}`,
+      {
+        method: "DELETE",
+        headers: adminHeaders,
+      },
+    );
+    assert.equal(categoryDelete.status, 409);
+
+    const customerStatus = await fetch(
+      `${baseUrl}/api/admin/customers/${customer.id}/status`,
+      {
+        method: "PATCH",
+        headers: {
+          ...adminHeaders,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ isActive: false }),
+      },
+    );
+    assert.equal(customerStatus.status, 200);
+    const customerStatusBody = (await customerStatus.json()) as JsonResponse;
+    assert.equal(customerStatusBody.data?.isActive, false);
+
+    const newAdminEmail = `created-admin-${suffix}@example.test`;
+    const createdAdminResponse = await fetch(`${baseUrl}/api/admin/admins`, {
+      method: "POST",
+      headers: {
+        ...adminHeaders,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        firstName: "Created",
+        lastName: "Administrator",
+        email: newAdminEmail,
+        password: "A-strong-test-password",
+      }),
+    });
+    assert.equal(createdAdminResponse.status, 201);
+    const createdAdminBody = (await createdAdminResponse.json()) as JsonResponse;
+    assert.ok(createdAdminBody.data?.id);
+    assert.equal(createdAdminBody.data?.role, "ADMIN");
+    createdAdminId = createdAdminBody.data.id;
+
+    const duplicateAdmin = await fetch(`${baseUrl}/api/admin/admins`, {
+      method: "POST",
+      headers: {
+        ...adminHeaders,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        firstName: "Duplicate",
+        lastName: "Administrator",
+        email: newAdminEmail,
+        password: "A-strong-test-password",
+      }),
+    });
+    assert.equal(duplicateAdmin.status, 409);
+
+    const deactivateAdmin = await fetch(
+      `${baseUrl}/api/admin/admins/${createdAdminId}/status`,
+      {
+        method: "PATCH",
+        headers: {
+          ...adminHeaders,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ isActive: false }),
+      },
+    );
+    assert.equal(deactivateAdmin.status, 200);
+
+    const selfDeactivate = await fetch(
+      `${baseUrl}/api/admin/admins/${admin.id}/status`,
+      {
+        method: "PATCH",
+        headers: {
+          ...adminHeaders,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ isActive: false }),
+      },
+    );
+    assert.equal(selfDeactivate.status, 400);
+
+    const activityLogs = await fetch(
+      `${baseUrl}/api/admin/activity-logs?adminId=${admin.id}&resourceType=PRODUCT`,
+      { headers: adminHeaders },
+    );
+    assert.equal(activityLogs.status, 200);
+    const activityLogsBody = (await activityLogs.json()) as {
+      data: Array<{ resourceId: string }>;
+    };
+    assert.ok(activityLogsBody.data.some((log) => log.resourceId === productId));
+  } finally {
+    if (server) {
+      const listeningServer = server;
+      await new Promise<void>((resolve, reject) => {
+        listeningServer.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+      });
+    }
+
+    if (productId) {
+      const movements = await db.orm.public.InventoryMovement
+        .where({ productId })
+        .all();
+
+      for (const movement of movements) {
+        await db.orm.public.InventoryMovement
+          .where({ id: movement.id })
+          .delete();
+      }
+
+      await db.orm.public.Product.where({ id: productId }).delete();
+    }
+
+    if (categoryId) {
+      await db.orm.public.Category.where({ id: categoryId }).delete();
+    }
+
+    const activityLogs = await db.orm.public.AdminActivityLog
+      .where({ adminId: admin.id })
+      .all();
+
+    for (const activityLog of activityLogs) {
+      await db.orm.public.AdminActivityLog
+        .where({ id: activityLog.id })
+        .delete();
+    }
+
+    if (createdAdminId) {
+      await db.orm.public.User.where({ id: createdAdminId }).delete();
+    }
+
+    await db.orm.public.User.where({ id: customer.id }).delete();
+    await db.orm.public.User.where({ id: admin.id }).delete();
+  }
+});

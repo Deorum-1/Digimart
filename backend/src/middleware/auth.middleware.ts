@@ -1,6 +1,7 @@
 
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { db } from "../prisma/db.js";
 
 export interface AuthRequest extends Request {
   user?: {
@@ -9,7 +10,7 @@ export interface AuthRequest extends Request {
   };
 }
 
-export const authenticate = (
+export const authenticate = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction
@@ -58,10 +59,36 @@ export const authenticate = (
       return;
     }
 
-    // Attach authenticated user to request
+    // Fetch current user from database
+    const users = await db.orm.public.User.where({
+      id: decoded.userId,
+    })
+      .limit(1)
+      .all();
+
+    const user = users[0];
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "User account not found",
+      });
+      return;
+    }
+
+    // Check current account status
+    if (!user.isActive) {
+      res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated",
+      });
+      return;
+    }
+
+    // Use current database role, not the potentially outdated JWT role
     req.user = {
-      userId: decoded.userId,
-      role: decoded.role,
+      userId: user.id,
+      role: user.role,
     };
 
     next();
@@ -82,7 +109,6 @@ export const authenticate = (
     });
   }
 };
-
 
 export const authorize = (...allowedRoles: string[]) => {
   return (req: AuthRequest, res: Response, next: NextFunction) => {
