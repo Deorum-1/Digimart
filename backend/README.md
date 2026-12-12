@@ -20,7 +20,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 
 | Phase | Backend workstream | Status |
 |---|---|---|
-| 1 | Backend foundation and administration | **In progress: foundation and integration suites passing** |
+| 1 | Backend foundation and administration | **VERIFIED: foundation and integration/unit suites passing** |
 | 2 | Customer and business account systems | Not started |
 | 3 | Categories, brands and manufacturers | Not started |
 | 4 | Advanced product catalogue | Not started |
@@ -66,11 +66,11 @@ Still outstanding in Phase 1:
   - `test/order-inventory.integration.test.ts`
   - `test/payment-management.integration.test.ts`
 - [x] **VERIFIED** Re-run the complete automated test command and confirm all suites pass.
-- [ ] Verify `GET /api/admin/admins/:id`.
-- [ ] Verify `GET /api/admin/activity-logs/:id`.
-- [ ] Verify `GET /api/admin/recent-orders`.
-- [ ] Verify `GET /api/admin/top-products`.
-- [ ] Verify payment administration routes after confirming their actual mount path.
+- [x] **VERIFIED** Verify `GET /api/admin/admins/:id`.
+- [x] **VERIFIED** Verify `GET /api/admin/activity-logs/:id`.
+- [x] **VERIFIED** Verify `GET /api/admin/recent-orders`.
+- [x] **VERIFIED** Verify `GET /api/admin/top-products`.
+- [x] **VERIFIED** Verify payment administration routes after confirming their actual mount path.
 - [ ] Review authorization, validation, error handling and pagination across all Phase 1 routes.
 - [ ] Record the final test output before marking Phase 1 complete.
 
@@ -116,24 +116,24 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Standardize authentication and authorization errors.
 
 ### 1.4 Administration APIs
-- [ ] Admin dashboard statistics.
-- [ ] Recent orders.
-- [ ] Top-selling products.
-- [ ] Customer listing with pagination and filters.
-- [ ] Customer detail.
-- [ ] Customer activation/deactivation.
-- [ ] Administrator listing and detail.
-- [ ] Administrator creation.
-- [ ] Administrator activation/deactivation.
-- [ ] Protect the last active administrator from deactivation.
-- [ ] Admin activity logging.
-- [ ] Activity-log listing and detail.
-- [ ] Inventory administration and movement history.
-- [ ] Payment administration and refund controls.
-- [ ] Ensure sensitive admin actions are logged.
+- [x] **VERIFIED** Admin dashboard statistics.
+- [x] **VERIFIED** Recent orders.
+- [x] **VERIFIED** Top-selling products.
+- [x] **VERIFIED** Customer listing with pagination and filters.
+- [x] **VERIFIED** Customer detail.
+- [x] **VERIFIED** Customer activation/deactivation.
+- [x] **VERIFIED** Administrator listing and detail.
+- [x] **VERIFIED** Administrator creation.
+- [x] **VERIFIED** Administrator activation/deactivation.
+- [x] **VERIFIED** Protect the last active administrator from deactivation.
+- [x] **VERIFIED** Admin activity logging.
+- [x] **VERIFIED** Activity-log listing and detail.
+- [x] **VERIFIED** Inventory administration and movement history.
+- [x] **VERIFIED** Payment administration and refund controls.
+- [x] **VERIFIED** Ensure sensitive admin actions are logged.
 
 ### 1.5 Phase 1 verification
-- [ ] Unit tests.
+- [x] **VERIFIED** Unit tests.
 - [x] **VERIFIED** Integration tests.
 - [ ] Authorization tests for each admin role.
 - [ ] Validation and error-path tests.

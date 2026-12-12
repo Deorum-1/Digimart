@@ -296,6 +296,12 @@ test("admin, customer, product, and category operations", async () => {
     assert.equal(createdAdminBody.data?.role, "ADMIN");
     createdAdminId = createdAdminBody.data.id;
 
+    const createdAdminDetails = await fetch(
+      `${baseUrl}/api/admin/admins/${createdAdminId}`,
+      { headers: adminHeaders },
+    );
+    assert.equal(createdAdminDetails.status, 200);
+
     const duplicateAdmin = await fetch(`${baseUrl}/api/admin/admins`, {
       method: "POST",
       headers: {
@@ -343,9 +349,31 @@ test("admin, customer, product, and category operations", async () => {
     );
     assert.equal(activityLogs.status, 200);
     const activityLogsBody = (await activityLogs.json()) as {
-      data: Array<{ resourceId: string }>;
+      data: Array<{ id: string; resourceId: string }>;
     };
     assert.ok(activityLogsBody.data.some((log) => log.resourceId === productId));
+    const productLog = activityLogsBody.data.find(
+      (log) => log.resourceId === productId,
+    );
+    assert.ok(productLog);
+
+    const activityLogDetails = await fetch(
+      `${baseUrl}/api/admin/activity-logs/${productLog.id}`,
+      { headers: adminHeaders },
+    );
+    assert.equal(activityLogDetails.status, 200);
+
+    const recentOrders = await fetch(
+      `${baseUrl}/api/admin/recent-orders?limit=5`,
+      { headers: adminHeaders },
+    );
+    assert.equal(recentOrders.status, 200);
+
+    const topProducts = await fetch(
+      `${baseUrl}/api/admin/top-products?limit=5`,
+      { headers: adminHeaders },
+    );
+    assert.equal(topProducts.status, 200);
   } finally {
     if (server) {
       const listeningServer = server;
