@@ -674,6 +674,68 @@ model WarrantyClaim {
   @@index([status])
 }
 
+model PromotionalBanner {
+  id        Uuid   @id @onCreate(uuid(7))
+  title     String
+  subtitle  String?
+  imageUrl  String
+  linkUrl   String?
+  sortOrder Int    @default(0)
+  isActive  Boolean @default(true)
+  startAt   DateTime?
+  endAt     DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model Faq {
+  id        Uuid   @id @onCreate(uuid(7))
+  question  String
+  answer    String
+  category  String @default("GENERAL")
+  sortOrder Int    @default(0)
+  isPublished Boolean @default(true)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([isPublished])
+  @@index([category])
+}
+
+model ContentPage {
+  id         Uuid   @id @onCreate(uuid(7))
+  slug       String @unique
+  title      String
+  content    String
+  seoTitle   String?
+  seoDescription String?
+  status     String @default("DRAFT")
+  publishedAt DateTime?
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@index([status])
+  @@index([slug])
+}
+
+model NewsletterSubscription {
+  id        Uuid   @id @onCreate(uuid(7))
+  email     String @unique
+  consentAt DateTime
+  unsubscribedAt DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([unsubscribedAt])
+}
+
 model RefreshSession {
   id         Uuid      @id @onCreate(uuid(7))
   userId     Uuid

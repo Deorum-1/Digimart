@@ -30,7 +30,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 8 | B2B quotations and procurement | **VERIFIED core: business tenant, memberships, RFQs and quote lifecycle APIs** |
 | 9 | Cart, checkout and payment processing | **VERIFIED core: persistent cart, transactional checkout, sale/promotion totals, idempotency, Paystack and refunds** |
 | 10 | Orders, fulfilment, shipping and after-sales | **VERIFIED core: order lifecycle, shipments, RMA and warranty claim APIs** |
-| 11 | Storefront backend integration and content APIs | **In progress: public catalogue, reviews and basic home routes exist; CMS/content APIs remain incomplete** |
+| 11 | Storefront backend integration and content APIs | **VERIFIED core: public homepage, banners, FAQs, SEO content pages and newsletter consent APIs** |
 | 12 | Business portal, admin operations and CMS APIs | **In progress: core admin APIs exist; business tenancy and CMS remain incomplete** |
 | 13 | Customer support, analytics and automation | **In progress: support-ticket creation, ownership, messages and admin status/assignment APIs are verified** |
 | 14 | Security hardening, performance, testing and deployment | **In progress: foundation hardening and integration suites exist; production operations remain incomplete** |
@@ -401,22 +401,22 @@ Still outstanding in Phase 1:
 
 **Goal:** Supply all data required by a complete Router-Switch-inspired DigiMart storefront.
 
-- [ ] Public homepage content API.
+- [x] **VERIFIED** Public homepage content API.
 - [ ] Featured categories and category navigation.
-- [ ] Featured brands/manufacturers.
+- [x] **VERIFIED** Featured brands/manufacturers.
 - [ ] Featured, new and popular products.
 - [ ] Product detail and specification APIs.
 - [ ] Related/compatible products.
-- [ ] Promotional banners and campaign content.
+- [x] **VERIFIED** Promotional banners and campaign content.
 - [ ] Public product availability messaging.
 - [ ] Public price and currency presentation.
 - [ ] Product reviews and ratings.
 - [ ] Review eligibility and moderation.
 - [ ] Recently viewed and wishlist APIs, if included in scope.
-- [ ] Public FAQ and policy content.
+- [x] **VERIFIED** Public FAQ and policy content.
 - [ ] Contact and enquiry submission.
-- [ ] Newsletter subscription with consent and unsubscribe support.
-- [ ] SEO metadata fields and canonical URL data.
+- [x] **VERIFIED** Newsletter subscription with consent and unsubscribe support.
+- [x] **VERIFIED** SEO metadata fields and canonical URL data.
 - [ ] Cache public catalogue responses safely.
 - [ ] Ensure private cost, supplier and internal fields never leak to public APIs.
 

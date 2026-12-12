@@ -35,6 +35,23 @@ test("foundation health, request context and 404 responses", async () => {
       "foundation-test-request",
     );
 
+    const storefront = await fetch(`${baseUrl}/api/storefront/home`);
+    assert.equal(storefront.status, 200);
+
+    const subscribe = await fetch(`${baseUrl}/api/storefront/newsletter/subscribe`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "foundation-storefront@example.test" }),
+    });
+    assert.equal(subscribe.status, 201);
+
+    const unsubscribe = await fetch(`${baseUrl}/api/storefront/newsletter/unsubscribe`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "foundation-storefront@example.test" }),
+    });
+    assert.equal(unsubscribe.status, 200);
+
     const missing = await fetch(`${baseUrl}/api/not-a-real-route`);
     assert.equal(missing.status, 404);
     const missingBody = await missing.json() as {
