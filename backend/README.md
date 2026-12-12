@@ -21,7 +21,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | Phase | Backend workstream | Status |
 |---|---|---|
 | 1 | Backend foundation and administration | **VERIFIED: foundation and integration/unit suites passing** |
-| 2 | Customer and business account systems | **In progress: individual account security and address APIs exist; business tenancy remains incomplete** |
+| 2 | Customer and business account systems | **In progress: core accounts, addresses, invitations, verification, deletion requests and preferences are implemented** |
 | 3 | Categories, brands and manufacturers | **In progress: hierarchy and manufacturer APIs verified** |
 | 4 | Advanced product catalogue | **In progress: structured product metadata, media, specifications and variants verified** |
 | 5 | Inventory, suppliers and sourcing | **VERIFIED core slice: warehouses, supplier mappings, balances, purchase orders and partial goods receipts** |
@@ -152,9 +152,9 @@ Still outstanding in Phase 1:
 - [x] **VERIFIED** Email verification.
 - [x] **VERIFIED** Forgot-password and secure reset flow.
 - [x] **VERIFIED** Profile read/update.
-- [ ] Email and phone change verification.
+- [x] **VERIFIED** Email and phone change verification.
 - [x] **VERIFIED** Password change and session revocation.
-- [ ] Account deactivation/deletion request.
+- [x] **VERIFIED** Account deactivation/deletion request.
 - [ ] Customer dashboard summary.
 - [ ] Customer order-history integration.
 
@@ -174,18 +174,18 @@ Still outstanding in Phase 1:
 - [ ] Registered and operational addresses.
 - [ ] Business profile read/update.
 - [ ] Business status lifecycle.
-- [ ] Business verification submission and review.
+- [x] **VERIFIED** Business verification submission and review.
 - [ ] Private document upload, storage and access controls.
 - [ ] Admin approval, rejection and request-for-more-information workflows.
 
 ### 2.4 Business membership and permissions
 - [ ] Business owner membership.
-- [ ] Employee invitations.
-- [ ] Invitation expiry and one-time acceptance.
+- [x] **VERIFIED** Employee invitations.
+- [x] **VERIFIED** Invitation expiry and one-time acceptance.
 - [ ] Multiple users per business.
 - [ ] One user may belong to multiple businesses.
 - [ ] Roles scoped to each business, not stored as global user roles.
-- [ ] Membership activation, suspension and removal.
+- [x] **VERIFIED** Membership activation, suspension and removal.
 - [ ] Permission checks and tenant isolation.
 - [ ] Prevent unauthorized access across businesses.
 - [ ] Business activity audit trail.
@@ -195,7 +195,7 @@ Still outstanding in Phase 1:
 - [ ] Read/unread state.
 - [ ] Email notification service abstraction.
 - [ ] Templates for verification, invitation and account-security messages.
-- [ ] Notification preferences.
+- [x] **VERIFIED** Notification preferences.
 - [ ] Retry and failure logging.
 
 ### 2.6 Phase 2 verification

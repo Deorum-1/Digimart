@@ -612,6 +612,7 @@ router.put("/profile", authenticate, async (req, res) => {
       firstName?: string;
       lastName?: string;
       phone?: string | null;
+      phoneVerifiedAt?: Date | null;
     } = {};
 
     if (firstName !== undefined) {
@@ -624,6 +625,7 @@ router.put("/profile", authenticate, async (req, res) => {
 
     if (phone !== undefined) {
       updateData.phone = phone === null ? null : phone.trim() || null;
+      updateData.phoneVerifiedAt = null;
     }
 
     const users = await db.orm.public.User.where({ id: userId }).limit(1).all();
@@ -674,6 +676,284 @@ router.put("/profile", authenticate, async (req, res) => {
   }
 });
 
+ // POST /api/auth/contact-change/request
+ router.post("/contact-change/request", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     const { type, value } = req.body;
+     if (type !== "EMAIL_CHANGE" && type !== "PHONE_CHANGE") {
+       res.status(400).json({
+         success: false,
+         code: "INVALID_CONTACT_CHANGE_TYPE",
+         message: "Type must be EMAIL_CHANGE or PHONE_CHANGE",
+       });
+       return;
+     }
+     if (typeof value !== "string" || !value.trim()) {
+       res.status(400).json({
+         success: false,
+         code: "CONTACT_VALUE_REQUIRED",
+         message: "The new contact value is required",
+       });
+       return;
+     }
+
+     const targetValue =
+       type === "EMAIL_CHANGE"
+         ? value.trim().toLowerCase()
+         : value.trim();
+     if (
+       type === "EMAIL_CHANGE" &&
+       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetValue)
+     ) {
+       res.status(400).json({
+         success: false,
+         code: "INVALID_EMAIL",
+         message: "A valid email address is required",
+       });
+       return;
+     }
+
+     const token = createOpaqueToken();
+     await db.orm.public.AccountToken.create({
+       userId: authReq.user!.userId,
+       type,
+       targetValue,
+       tokenHash: hashToken(token),
+       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+     });
+
+     res.status(201).json({
+       success: true,
+       message: "Contact change verification requested",
+       data:
+         ["development", "test"].includes(environment.nodeEnv)
+           ? { verificationToken: token }
+           : undefined,
+     });
+   } catch (error) {
+     console.error("Contact change request error:", error);
+     res.status(500).json({
+       success: false,
+       code: "CONTACT_CHANGE_REQUEST_FAILED",
+       message: "Failed to request contact change",
+     });
+   }
+ });
+
+ // POST /api/auth/contact-change/verify
+ router.post("/contact-change/verify", async (req, res) => {
+   try {
+     const token =
+       typeof req.body?.token === "string" ? req.body.token.trim() : "";
+     if (!token) {
+       res.status(400).json({
+         success: false,
+         code: "VERIFICATION_TOKEN_REQUIRED",
+         message: "Verification token is required",
+       });
+       return;
+     }
+     const record = await db.orm.public.AccountToken
+       .where({ tokenHash: hashToken(token) })
+       .first();
+     if (
+       !record ||
+       record.usedAt ||
+       record.expiresAt.getTime() <= Date.now() ||
+       !["EMAIL_CHANGE", "PHONE_CHANGE"].includes(record.type) ||
+       !record.targetValue
+     ) {
+       res.status(400).json({
+         success: false,
+         code: "INVALID_CONTACT_TOKEN",
+         message: "Contact change token is invalid or expired",
+       });
+       return;
+     }
+
+     if (record.type === "EMAIL_CHANGE") {
+       const existing = await db.orm.public.User
+         .where({ email: record.targetValue })
+         .first();
+       if (existing && existing.id !== record.userId) {
+         res.status(409).json({
+           success: false,
+           code: "EMAIL_ALREADY_IN_USE",
+           message: "The requested email is already in use",
+         });
+         return;
+       }
+       await db.orm.public.User
+         .where({ id: record.userId })
+         .update({
+           email: record.targetValue,
+           emailVerifiedAt: new Date(),
+         });
+     } else {
+       await db.orm.public.User
+         .where({ id: record.userId })
+         .update({
+           phone: record.targetValue,
+           phoneVerifiedAt: new Date(),
+         });
+     }
+     await db.orm.public.AccountToken
+       .where({ id: record.id })
+       .update({ usedAt: new Date() });
+
+     res.json({
+       success: true,
+       message: "Contact change verified successfully",
+     });
+   } catch (error) {
+     console.error("Contact change verification error:", error);
+     res.status(500).json({
+       success: false,
+       code: "CONTACT_CHANGE_FAILED",
+       message: "Failed to verify contact change",
+     });
+   }
+ });
+
+ // GET /api/auth/notification-preferences
+ router.get("/notification-preferences", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     let preferences = await db.orm.public.NotificationPreferences
+       .where({ userId: authReq.user!.userId })
+       .first();
+     if (!preferences) {
+       preferences = await db.orm.public.NotificationPreferences.create({
+         userId: authReq.user!.userId,
+         emailEnabled: true,
+         smsEnabled: false,
+         orderUpdates: true,
+         marketing: false,
+         securityAlerts: true,
+       });
+     }
+     res.json({
+       success: true,
+       message: "Notification preferences fetched",
+       data: preferences,
+     });
+   } catch (error) {
+     console.error("Fetch notification preferences error:", error);
+     res.status(500).json({
+       success: false,
+       code: "NOTIFICATION_PREFERENCES_FETCH_FAILED",
+       message: "Failed to fetch notification preferences",
+     });
+   }
+ });
+
+ // PUT /api/auth/notification-preferences
+ router.put("/notification-preferences", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     const allowed = [
+       "emailEnabled",
+       "smsEnabled",
+       "orderUpdates",
+       "marketing",
+       "securityAlerts",
+     ] as const;
+     const updateData: Record<string, boolean> = {};
+     for (const field of allowed) {
+       if (req.body[field] !== undefined) {
+         if (typeof req.body[field] !== "boolean") {
+           res.status(400).json({
+             success: false,
+             code: "INVALID_NOTIFICATION_PREFERENCE",
+             message: `${field} must be a boolean`,
+           });
+           return;
+         }
+         updateData[field] = req.body[field];
+       }
+     }
+     if (Object.keys(updateData).length === 0) {
+       res.status(400).json({
+         success: false,
+         code: "NOTIFICATION_PREFERENCE_REQUIRED",
+         message: "Provide at least one notification preference",
+       });
+       return;
+     }
+
+     let preferences = await db.orm.public.NotificationPreferences
+       .where({ userId: authReq.user!.userId })
+       .first();
+     preferences = preferences
+       ? await db.orm.public.NotificationPreferences
+           .where({ id: preferences.id })
+           .update(updateData)
+       : await db.orm.public.NotificationPreferences.create({
+           userId: authReq.user!.userId,
+           emailEnabled: updateData.emailEnabled ?? true,
+           smsEnabled: updateData.smsEnabled ?? false,
+           orderUpdates: updateData.orderUpdates ?? true,
+           marketing: updateData.marketing ?? false,
+           securityAlerts: updateData.securityAlerts ?? true,
+         });
+     res.json({
+       success: true,
+       message: "Notification preferences updated",
+       data: preferences,
+     });
+   } catch (error) {
+     console.error("Update notification preferences error:", error);
+     res.status(500).json({
+       success: false,
+       code: "NOTIFICATION_PREFERENCES_UPDATE_FAILED",
+       message: "Failed to update notification preferences",
+     });
+   }
+ });
+
+ // POST /api/auth/deletion-request
+ router.post("/deletion-request", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     const existing = await db.orm.public.AccountDeletionRequest
+       .where({ userId: authReq.user!.userId, status: "PENDING" })
+       .first();
+     if (existing) {
+       res.status(409).json({
+         success: false,
+         code: "DELETION_REQUEST_EXISTS",
+         message: "A deletion request is already pending",
+       });
+       return;
+     }
+     const reason =
+       typeof req.body.reason === "string"
+         ? req.body.reason.trim()
+         : null;
+     const request = await db.orm.public.AccountDeletionRequest.create({
+       userId: authReq.user!.userId,
+       reason,
+       status: "PENDING",
+       requestedAt: new Date(),
+     });
+     await db.orm.public.User
+       .where({ id: authReq.user!.userId })
+       .update({ isActive: false });
+     res.status(201).json({
+       success: true,
+       message: "Account deletion request submitted",
+       data: request,
+     });
+   } catch (error) {
+     console.error("Account deletion request error:", error);
+     res.status(500).json({
+       success: false,
+       code: "DELETION_REQUEST_FAILED",
+       message: "Failed to submit deletion request",
+     });
+   }
+ });
 
  // PUT /api/auth/change-password
 router.put("/change-password", authenticate, async (req, res) => {

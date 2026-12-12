@@ -8,6 +8,7 @@ model User {
   firstName    String
   lastName     String
   phone        String?
+  phoneVerifiedAt DateTime?
   emailVerifiedAt DateTime?
   isDeleted    Boolean   @default(false)
   deletedAt    DateTime?
@@ -28,6 +29,8 @@ model User {
   supportMessages SupportTicketMessage[]
   notifications Notification[]
   businessMemberships BusinessMember[]
+  notificationPreferences NotificationPreferences?
+  accountDeletionRequests AccountDeletionRequest[]
 
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
@@ -505,10 +508,14 @@ model Business {
   verificationStatus String @default("NOT_SUBMITTED")
   registeredAddress  String?
   operationalAddress String?
+  verificationSubmittedAt DateTime?
+  verificationReviewedAt DateTime?
+  verificationNote String?
 
   members            BusinessMember[]
   rfqs               Rfq[]
   addresses          BusinessAddress[]
+  invitations        BusinessInvitation[]
 
   createdAt          temporal.CreatedAt
   updatedAt          temporal.UpdatedAt
@@ -782,6 +789,7 @@ model AccountToken {
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
+  targetValue String?
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -951,6 +959,58 @@ model Notification {
   @@index([userId])
   @@index([readAt])
   @@index([type])
+}
+
+model NotificationPreferences {
+  id             Uuid    @id @onCreate(uuid(7))
+  userId         Uuid    @unique
+  emailEnabled   Boolean @default(true)
+  smsEnabled     Boolean @default(false)
+  orderUpdates   Boolean @default(true)
+  marketing      Boolean @default(false)
+  securityAlerts Boolean @default(true)
+
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt      temporal.CreatedAt
+  updatedAt      temporal.UpdatedAt
+}
+
+model AccountDeletionRequest {
+  id          Uuid   @id @onCreate(uuid(7))
+  userId      Uuid
+  reason      String?
+  status      String @default("PENDING")
+  requestedAt DateTime
+  resolvedAt  DateTime?
+
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model BusinessInvitation {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  email       String
+  role        String @default("EMPLOYEE")
+  tokenHash   String @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([businessId])
+  @@index([email])
+  @@index([expiresAt])
 }
 
 model OperationalAlert {

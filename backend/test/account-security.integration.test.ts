@@ -107,6 +107,102 @@ test("account refresh, logout, verification and password reset lifecycle", async
     );
     assert.equal(rfqCreate.status, 201);
 
+    const verificationSubmit = await fetch(
+      `http://127.0.0.1:${address.port}/api/procurement/businesses/${businessBody.data.id}/verification`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({}),
+      },
+    );
+    assert.equal(verificationSubmit.status, 200);
+
+    const invitationCreate = await fetch(
+      `http://127.0.0.1:${address.port}/api/procurement/businesses/${businessBody.data.id}/invitations`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          role: "EMPLOYEE",
+        }),
+      },
+    );
+    assert.equal(invitationCreate.status, 201);
+    const invitationBody = await invitationCreate.json() as {
+      data: { invitationToken: string };
+    };
+    assert.ok(invitationBody.data.invitationToken);
+
+    const invitationAccept = await fetch(
+      `http://127.0.0.1:${address.port}/api/procurement/invitations/${invitationBody.data.invitationToken}/accept`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({}),
+      },
+    );
+    assert.equal(invitationAccept.status, 200);
+
+    const preferencesGet = await fetch(
+      `http://127.0.0.1:${address.port}/api/auth/notification-preferences`,
+      { headers: { authorization: `Bearer ${loginBody.data.token}` } },
+    );
+    assert.equal(preferencesGet.status, 200);
+    const preferencesUpdate = await fetch(
+      `http://127.0.0.1:${address.port}/api/auth/notification-preferences`,
+      {
+        method: "PUT",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          emailEnabled: true,
+          smsEnabled: false,
+          marketing: true,
+        }),
+      },
+    );
+    assert.equal(preferencesUpdate.status, 200);
+
+    const phoneChangeRequest = await fetch(
+      `http://127.0.0.1:${address.port}/api/auth/contact-change/request`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          type: "PHONE_CHANGE",
+          value: "+2348000000000",
+        }),
+      },
+    );
+    assert.equal(phoneChangeRequest.status, 201);
+    const phoneChangeBody = await phoneChangeRequest.json() as {
+      data: { verificationToken: string };
+    };
+    const phoneChangeVerify = await fetch(
+      `http://127.0.0.1:${address.port}/api/auth/contact-change/verify`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: phoneChangeBody.data.verificationToken }),
+      },
+    );
+    assert.equal(phoneChangeVerify.status, 200);
+
     const supportCreate = await fetch(
       `http://127.0.0.1:${address.port}/api/support`,
       {
@@ -215,6 +311,22 @@ test("account refresh, logout, verification and password reset lifecycle", async
     );
     assert.equal(analytics.status, 200);
 
+    const verificationReview = await fetch(
+      `http://127.0.0.1:${address.port}/api/procurement/businesses/${businessBody.data.id}/verification/review`,
+      {
+        method: "PATCH",
+        headers: {
+          authorization: `Bearer ${adminToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          status: "VERIFIED",
+          note: "Integration verification review",
+        }),
+      },
+    );
+    assert.equal(verificationReview.status, 200);
+
     const refresh = await fetch(`${baseUrl}/refresh`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -291,6 +403,19 @@ test("account refresh, logout, verification and password reset lifecycle", async
       body: JSON.stringify({ email, password: "Another-strong-test-password" }),
     });
     assert.equal(resetLogin.status, 200);
+    const resetLoginBody = await resetLogin.json() as {
+      data: { token: string };
+    };
+
+    const deletionRequest = await fetch(`${baseUrl}/deletion-request`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${resetLoginBody.data.token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ reason: "Integration test account closure" }),
+    });
+    assert.equal(deletionRequest.status, 201);
   } finally {
     if (server) {
       await new Promise<void>((resolve, reject) => {
@@ -328,6 +453,22 @@ test("account refresh, logout, verification and password reset lifecycle", async
         .delete();
       await db.orm.public.Business
         .where({ id: membership.businessId })
+        .delete();
+    }
+    const preferences = await db.orm.public.NotificationPreferences
+      .where({ userId: user.id })
+      .first();
+    if (preferences) {
+      await db.orm.public.NotificationPreferences
+        .where({ id: preferences.id })
+        .delete();
+    }
+    const deletionRequests = await db.orm.public.AccountDeletionRequest
+      .where({ userId: user.id })
+      .all();
+    for (const deletionRequest of deletionRequests) {
+      await db.orm.public.AccountDeletionRequest
+        .where({ id: deletionRequest.id })
         .delete();
     }
     const tickets = await db.orm.public.SupportTicket
