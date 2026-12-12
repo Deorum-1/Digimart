@@ -48,13 +48,17 @@ model Address {
 
 model Category {
   id          Uuid      @id @onCreate(uuid(7))
+  parentId    Uuid?
   name        String    @unique
   slug        String    @unique
   description String?
   imageUrl    String?
   isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
 
   products    Product[]
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("CategoryHierarchy")
 
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
@@ -63,6 +67,7 @@ model Category {
 model Product {
   id          Uuid      @id @onCreate(uuid(7))
   categoryId  Uuid
+  manufacturerId Uuid?
   name        String
   slug        String    @unique
   sku         String    @unique
@@ -75,6 +80,7 @@ model Product {
   isActive    Boolean   @default(true)
 
   category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  manufacturer Manufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: Restrict)
   cartItems   CartItem[]
   orderItems  OrderItem[]
   reviews     Review[]
@@ -84,6 +90,7 @@ model Product {
   updatedAt   temporal.UpdatedAt
 
   @@index([categoryId])
+  @@index([manufacturerId])
   @@index([brand])
 }
 
@@ -283,4 +290,23 @@ model AccountToken {
   @@index([userId])
   @@index([type])
   @@index([expiresAt])
+}
+
+model Manufacturer {
+  id           Uuid      @id @onCreate(uuid(7))
+  name         String    @unique
+  slug         String    @unique
+  description  String?
+  logoUrl      String?
+  websiteUrl   String?
+  supportEmail String?
+  supportPhone String?
+  isActive     Boolean   @default(true)
+
+  products     Product[]
+
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  @@index([isActive])
 }

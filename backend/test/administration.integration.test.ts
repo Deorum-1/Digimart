@@ -63,11 +63,12 @@ test("admin, customer, product, and category operations", async () => {
     throw new Error("JWT_SECRET must be configured for administration integration tests");
   }
 
-  const [{ db: testDb }, { default: adminRoutes }, { default: categoryRoutes }, { default: productRoutes }] =
+  const [{ db: testDb }, { default: adminRoutes }, { default: categoryRoutes }, { default: manufacturerRoutes }, { default: productRoutes }] =
     await Promise.all([
       import("../src/prisma/db.js"),
       import("../src/routes/admin.routes.js"),
       import("../src/routes/category.routes.js"),
+      import("../src/routes/manufacturer.routes.js"),
       import("../src/routes/product.routes.js"),
     ]);
   db = testDb;
@@ -77,6 +78,7 @@ test("admin, customer, product, and category operations", async () => {
   const customer = await createUser(`customer-${suffix}@example.test`, "CUSTOMER");
   let createdAdminId: string | undefined;
   let categoryId: string | undefined;
+  let manufacturerId: string | undefined;
   let productId: string | undefined;
   let server: ReturnType<typeof createServer> | undefined;
 
@@ -85,6 +87,7 @@ test("admin, customer, product, and category operations", async () => {
     app.use(express.json());
     app.use("/api/admin", adminRoutes);
     app.use("/api/categories", categoryRoutes);
+    app.use("/api/manufacturers", manufacturerRoutes);
     app.use("/api/products", productRoutes);
     server = createServer(app);
     server.listen(0, "127.0.0.1");
@@ -125,6 +128,23 @@ test("admin, customer, product, and category operations", async () => {
     assert.equal(dashboardBody.success, true);
     assert.equal(dashboardBody.data?.currency, "NGN");
     assert.equal(typeof dashboardBody.data?.totalRevenue, "number");
+
+    const manufacturerResponse = await fetch(`${baseUrl}/api/manufacturers`, {
+      method: "POST",
+      headers: {
+        ...adminHeaders,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        name: `Integration Manufacturer ${suffix}`,
+        slug: `integration-manufacturer-${suffix}`,
+        websiteUrl: "https://example.test",
+      }),
+    });
+    assert.equal(manufacturerResponse.status, 201);
+    const manufacturerBody = await manufacturerResponse.json() as JsonResponse;
+    assert.ok(manufacturerBody.data?.id);
+    manufacturerId = manufacturerBody.data.id;
 
     const customers = await fetch(
       `${baseUrl}/api/admin/customers?search=${encodeURIComponent(customer.email)}`,
@@ -173,6 +193,7 @@ test("admin, customer, product, and category operations", async () => {
       },
       body: JSON.stringify({
         categoryId,
+        manufacturerId,
         name: `Admin product ${suffix}`,
         slug: `admin-product-${suffix}`,
         sku: `ADMIN-TEST-${suffix}`,
@@ -400,6 +421,12 @@ test("admin, customer, product, and category operations", async () => {
       }
 
       await db.orm.public.Product.where({ id: productId }).delete();
+    }
+
+    if (manufacturerId) {
+      await db.orm.public.Manufacturer
+        .where({ id: manufacturerId })
+        .delete();
     }
 
     if (categoryId) {

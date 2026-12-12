@@ -240,6 +240,7 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
   try {
     const {
       categoryId,
+      manufacturerId,
       name,
       slug,
       sku,
@@ -300,6 +301,7 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
     const product = await db.transaction(async (tx) => {
       const createdProduct = await tx.orm.public.Product.create({
         categoryId,
+        ...(manufacturerId !== undefined && { manufacturerId }),
         name,
         slug,
         sku,
@@ -374,6 +376,7 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
 
     const {
       categoryId,
+      manufacturerId,
       name,
       slug,
       sku,
@@ -426,6 +429,7 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
 
     const updateData = {
       ...(categoryId !== undefined && { categoryId }),
+      ...(manufacturerId !== undefined && { manufacturerId }),
       ...(name !== undefined && { name }),
       ...(slug !== undefined && { slug }),
       ...(sku !== undefined && { sku }),

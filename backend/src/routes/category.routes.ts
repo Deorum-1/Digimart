@@ -21,8 +21,12 @@ router.get("/", async (_req, res) => {
   try {
     const categories = await db.orm.public.Category
       .where({ isActive: true })
-      .limit(20)
+      .limit(100)
       .all();
+    categories.sort((a, b) =>
+      a.sortOrder - b.sortOrder ||
+      a.name.localeCompare(b.name),
+    );
 
     res.json({
       success: true,
@@ -43,12 +47,38 @@ router.get("/", async (_req, res) => {
 // POST create a new category
 router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
-    const { name, slug, description, imageUrl, isActive } = req.body;
+    const { name, slug, description, imageUrl, isActive, parentId, sortOrder } = req.body;
 
     if (!name || !slug) {
       return res.status(400).json({
         success: false,
         message: "Category name and slug are required",
+      });
+    }
+
+    if (parentId !== undefined) {
+      if (typeof parentId !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Parent category ID must be a string",
+        });
+      }
+      const parent = await db.orm.public.Category.where({ id: parentId }).first();
+      if (!parent) {
+        return res.status(404).json({
+          success: false,
+          message: "Parent category not found",
+        });
+      }
+    }
+
+    if (
+      sortOrder !== undefined &&
+      (!Number.isInteger(sortOrder) || sortOrder < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Category sort order must be a non-negative integer",
       });
     }
 
@@ -58,6 +88,8 @@ router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
       description: description ?? null,
       imageUrl: imageUrl ?? null,
       isActive: isActive ?? true,
+      parentId: parentId ?? null,
+      sortOrder: sortOrder ?? 0,
     });
 
     await logAdminActivity({
@@ -150,7 +182,57 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       });
     }
 
-    const { name, slug, description, imageUrl, isActive } = req.body;
+    const { name, slug, description, imageUrl, isActive, parentId, sortOrder } = req.body;
+
+    if (parentId === req.params.id) {
+      return res.status(400).json({
+        success: false,
+        message: "A category cannot be its own parent",
+      });
+    }
+
+    if (parentId !== undefined && parentId !== null) {
+      if (typeof parentId !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Parent category ID must be a string",
+        });
+      }
+      const parent = await db.orm.public.Category.where({ id: parentId }).first();
+      if (!parent) {
+        return res.status(404).json({
+          success: false,
+          message: "Parent category not found",
+        });
+      }
+
+      let ancestorId: string | null = parent.parentId;
+      const visited = new Set<string>([parentId]);
+      while (ancestorId) {
+        if (ancestorId === req.params.id) {
+          return res.status(400).json({
+            success: false,
+            message: "Category hierarchy cannot contain a cycle",
+          });
+        }
+        if (visited.has(ancestorId)) break;
+        visited.add(ancestorId);
+        const ancestor = await db.orm.public.Category
+          .where({ id: ancestorId })
+          .first();
+        ancestorId = ancestor?.parentId ?? null;
+      }
+    }
+
+    if (
+      sortOrder !== undefined &&
+      (!Number.isInteger(sortOrder) || sortOrder < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Category sort order must be a non-negative integer",
+      });
+    }
 
     const updateData = {
       ...(name !== undefined && { name }),
@@ -158,6 +240,8 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       ...(description !== undefined && { description }),
       ...(imageUrl !== undefined && { imageUrl }),
       ...(isActive !== undefined && { isActive }),
+      ...(parentId !== undefined && { parentId }),
+      ...(sortOrder !== undefined && { sortOrder }),
     };
 
     if (Object.keys(updateData).length === 0) {
@@ -256,6 +340,17 @@ router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
         success: false,
         message:
           "Cannot deactivate a category that has products. Move or deactivate its products first.",
+      });
+    }
+
+    const children = await db.orm.public.Category
+      .where({ parentId: req.params.id })
+      .limit(1)
+      .all();
+    if (children.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: "Cannot deactivate a category that has child categories",
       });
     }
 

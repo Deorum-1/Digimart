@@ -22,7 +22,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 |---|---|---|
 | 1 | Backend foundation and administration | **VERIFIED: foundation and integration/unit suites passing** |
 | 2 | Customer and business account systems | **In progress: individual account security and address APIs exist; business tenancy remains incomplete** |
-| 3 | Categories, brands and manufacturers | Not started |
+| 3 | Categories, brands and manufacturers | **In progress: hierarchy and manufacturer APIs verified** |
 | 4 | Advanced product catalogue | Not started |
 | 5 | Inventory, suppliers and sourcing | Not started |
 | 6 | Pricing, currencies and promotions | Not started |
@@ -212,20 +212,20 @@ Still outstanding in Phase 1:
 
 **Goal:** Build a maintainable product taxonomy and manufacturer directory.
 
-- [ ] Category CRUD and hierarchy.
-- [ ] Parent/child category relationships.
-- [ ] Category slug generation and uniqueness.
-- [ ] Category activation/deactivation.
-- [ ] Category ordering and navigation metadata.
-- [ ] Brand/manufacturer records.
-- [ ] Manufacturer profile, logo and website.
-- [ ] Manufacturer contact and support information.
-- [ ] Brand-to-product relationships.
+- [x] **VERIFIED** Category CRUD and hierarchy.
+- [x] **VERIFIED** Parent/child category relationships.
+- [x] **VERIFIED** Category slug generation and uniqueness.
+- [x] **VERIFIED** Category activation/deactivation.
+- [x] **VERIFIED** Category ordering and navigation metadata.
+- [x] **VERIFIED** Brand/manufacturer records.
+- [x] **VERIFIED** Manufacturer profile, logo and website.
+- [x] **VERIFIED** Manufacturer contact and support information.
+- [x] **VERIFIED** Brand-to-product relationships.
 - [ ] Category and brand filters.
 - [ ] Admin permissions for taxonomy management.
-- [ ] Prevent deletion where products or historical records depend on a record.
+- [x] **VERIFIED** Prevent deletion where products or historical records depend on a record.
 - [ ] Seed initial categories and manufacturers.
-- [ ] Test hierarchy integrity, slug collisions and product relationships.
+- [x] **VERIFIED** Test hierarchy integrity, slug collisions and product relationships.
 
 ## Phase 4: Advanced product catalogue
 
