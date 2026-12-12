@@ -21,7 +21,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | Phase | Backend workstream | Status |
 |---|---|---|
 | 1 | Backend foundation and administration | **VERIFIED: foundation and integration/unit suites passing** |
-| 2 | Customer and business account systems | Not started |
+| 2 | Customer and business account systems | **In progress: individual account security and address APIs exist; business tenancy remains incomplete** |
 | 3 | Categories, brands and manufacturers | Not started |
 | 4 | Advanced product catalogue | Not started |
 | 5 | Inventory, suppliers and sourcing | Not started |
@@ -146,23 +146,23 @@ Still outstanding in Phase 1:
 **Goal:** Support individual shoppers and organizations with secure accounts and multi-user business membership.
 
 ### 2.1 Individual customer accounts
-- [ ] Customer registration and validation.
-- [ ] Customer login and logout.
-- [ ] Refresh-token/session lifecycle.
-- [ ] Email verification.
-- [ ] Forgot-password and secure reset flow.
-- [ ] Profile read/update.
+- [x] **VERIFIED** Customer registration and validation.
+- [x] **VERIFIED** Customer login and logout.
+- [x] **VERIFIED** Refresh-token/session lifecycle.
+- [x] **VERIFIED** Email verification.
+- [x] **VERIFIED** Forgot-password and secure reset flow.
+- [x] **VERIFIED** Profile read/update.
 - [ ] Email and phone change verification.
-- [ ] Password change and session revocation.
+- [x] **VERIFIED** Password change and session revocation.
 - [ ] Account deactivation/deletion request.
 - [ ] Customer dashboard summary.
 - [ ] Customer order-history integration.
 
 ### 2.2 Customer addresses
-- [ ] Create, read, update and delete addresses.
-- [ ] Shipping and billing address types.
-- [ ] Default shipping and billing address rules.
-- [ ] Address ownership checks on every operation.
+- [x] **VERIFIED** Create, read, update and delete addresses.
+- [x] **VERIFIED** Shipping and billing address types.
+- [x] **VERIFIED** Default shipping and billing address rules.
+- [x] **VERIFIED** Address ownership checks on every operation.
 - [ ] Preserve immutable shipping-address snapshots on orders.
 - [ ] Validate Nigerian and international address fields.
 

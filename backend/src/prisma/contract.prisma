@@ -8,6 +8,9 @@ model User {
   firstName    String
   lastName     String
   phone        String?
+  emailVerifiedAt DateTime?
+  isDeleted    Boolean   @default(false)
+  deletedAt    DateTime?
   role         String    @default("CUSTOMER")
   isActive     Boolean   @default(true)
 
@@ -18,6 +21,8 @@ model User {
   adminActivityLogs AdminActivityLog[]
   inventoryMovements InventoryMovement[]
   refunds     Refund[]
+  refreshSessions RefreshSession[]
+  accountTokens AccountToken[]
 
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
@@ -245,4 +250,37 @@ model Refund {
   @@index([paymentId])
   @@index([adminId])
   @@index([status])
+}
+
+model RefreshSession {
+  id         Uuid      @id @onCreate(uuid(7))
+  userId     Uuid
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AccountToken {
+  id        Uuid      @id @onCreate(uuid(7))
+  userId    Uuid
+  type      String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([userId])
+  @@index([type])
+  @@index([expiresAt])
 }
