@@ -1,8 +1,216 @@
+
 import { Router } from "express";
 import { db } from "../prisma/db.js";
-import { authenticate, authorize } from "../middleware/auth.middleware.js";
+import {
+  authenticate,
+  authorize,
+  type AuthRequest,
+} from "../middleware/auth.middleware.js";
+import { logAdminActivity } from "../utils/admin-activity-log.js";
 
 const router = Router();
+
+const adminHandler = (
+  handler: (req: AuthRequest, res: import("express").Response) => Promise<void>,
+) => {
+  return (req: AuthRequest, res: import("express").Response) =>
+    handler(req, res);
+};
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const getRequestDetails = (req: AuthRequest) => ({
+  adminId: req.user!.userId,
+  ipAddress: req.ip,
+  userAgent: req.get("user-agent") ?? null,
+});
+
+// GET inventory summary (ADMIN only)
+router.get(
+  "/admin/inventory/summary",
+  authenticate,
+  authorize("ADMIN"),
+  async (_req, res) => {
+    try {
+      const products = await db.orm.public.Product.limit(1000).all();
+
+      const totalProducts = products.length;
+      const totalStock = products.reduce(
+        (total, product) => total + product.stock,
+        0,
+      );
+
+      const lowStockProducts = products.filter(
+        (product) =>
+          product.isActive &&
+          product.stock <= product.lowStockThreshold,
+      );
+
+      const outOfStockProducts = products.filter(
+        (product) => product.isActive && product.stock === 0,
+      );
+
+      res.json({
+        success: true,
+        message: "Inventory summary fetched successfully",
+        data: {
+          totalProducts,
+          totalStock,
+          lowStockCount: lowStockProducts.length,
+          outOfStockCount: outOfStockProducts.length,
+          lowStockProducts,
+          outOfStockProducts,
+        },
+      });
+    } catch (error) {
+      console.error("Inventory summary error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch inventory summary",
+      });
+    }
+  },
+);
+
+// GET low-stock products (ADMIN only)
+router.get(
+  "/admin/inventory/low-stock",
+  authenticate,
+  authorize("ADMIN"),
+  async (_req, res) => {
+    try {
+      const products = await db.orm.public.Product.limit(1000).all();
+
+      const lowStockProducts = products.filter(
+        (product) =>
+          product.isActive &&
+          product.stock <= product.lowStockThreshold,
+      );
+
+      res.json({
+        success: true,
+        message: "Low-stock products fetched successfully",
+        count: lowStockProducts.length,
+        data: lowStockProducts,
+      });
+    } catch (error) {
+      console.error("Low-stock products error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch low-stock products",
+      });
+    }
+  },
+);
+
+// GET all inventory movements (ADMIN only)
+router.get(
+  "/admin/inventory/movements",
+  authenticate,
+  authorize("ADMIN"),
+  async (_req, res) => {
+    try {
+      const movements = await db.orm.public.InventoryMovement
+        .limit(100)
+        .all();
+
+      res.json({
+        success: true,
+        message: "Inventory movements fetched successfully",
+        count: movements.length,
+        data: movements,
+      });
+    } catch (error) {
+      console.error("Inventory movements error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch inventory movements",
+      });
+    }
+  },
+);
+
+// GET inventory movement history for a product (ADMIN only)
+router.get(
+  "/admin/:id/inventory-movements",
+  authenticate,
+  authorize("ADMIN"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+
+      if (!id || !UUID_REGEX.test(id)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid product ID",
+        });
+        return;
+      }
+
+      const products = await db.orm.public.Product
+        .where({ id })
+        .limit(1)
+        .all();
+
+      if (!products[0]) {
+        res.status(404).json({
+          success: false,
+          message: "Product not found",
+        });
+        return;
+      }
+
+      const movements = await db.orm.public.InventoryMovement
+        .where({ productId: id })
+        .limit(100)
+        .all();
+
+      res.json({
+        success: true,
+        message: "Product inventory history fetched successfully",
+        count: movements.length,
+        data: movements,
+      });
+    } catch (error) {
+      console.error("Product inventory history error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch product inventory history",
+      });
+    }
+  },
+);
+
+// GET all products (ADMIN only, including inactive products)
+router.get(
+  "/admin/all",
+  authenticate,
+  authorize("ADMIN"),
+  async (_req, res) => {
+    try {
+      const products = await db.orm.public.Product.limit(100).all();
+
+      res.json({
+        success: true,
+        message: "All products fetched successfully",
+        count: products.length,
+        data: products,
+      });
+    } catch (error) {
+      console.error("Admin products error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to fetch all products",
+      });
+    }
+  },
+);
 
 // GET all active products
 router.get("/", async (_req, res) => {
@@ -28,9 +236,8 @@ router.get("/", async (_req, res) => {
 });
 
 // POST create a new product
-router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
+router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res) => {
   try {
-  
     const {
       categoryId,
       name,
@@ -42,9 +249,9 @@ router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
       stock,
       imageUrl,
       isActive,
+      lowStockThreshold,
     } = req.body;
 
-    // Validate required fields
     if (
       !categoryId ||
       !name ||
@@ -54,39 +261,79 @@ router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
       price === undefined ||
       price === null
     ) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: "Please provide all required product fields",
       });
+      return;
     }
 
-    // Validate price
     if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: "Price must be a valid positive number",
       });
+      return;
     }
 
-    // Validate stock
     if (stock !== undefined && (!Number.isInteger(stock) || stock < 0)) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: "Stock must be a non-negative integer",
       });
+      return;
     }
 
-    const product = await db.orm.public.Product.create({
-      categoryId,
-      name,
-      slug,
-      sku,
-      brand,
-      description: description ?? null,
-      price: Number(price).toFixed(2),
-      stock: stock ?? 0,
-      imageUrl: imageUrl ?? null,
-      isActive: isActive ?? true,
+    if (
+      lowStockThreshold !== undefined &&
+      (!Number.isInteger(lowStockThreshold) || lowStockThreshold < 0)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Low-stock threshold must be a non-negative integer",
+      });
+      return;
+    }
+
+    const initialStock = stock ?? 0;
+
+    const product = await db.transaction(async (tx) => {
+      const createdProduct = await tx.orm.public.Product.create({
+        categoryId,
+        name,
+        slug,
+        sku,
+        brand,
+        description: description ?? null,
+        price: Number(price).toFixed(2),
+        stock: initialStock,
+        imageUrl: imageUrl ?? null,
+        isActive: isActive ?? true,
+        lowStockThreshold: lowStockThreshold ?? 5,
+      });
+
+      if (initialStock > 0) {
+        await tx.orm.public.InventoryMovement.create({
+          productId: createdProduct.id,
+          adminId: req.user!.userId,
+          movementType: "IN",
+          quantity: initialStock,
+          previousStock: 0,
+          newStock: initialStock,
+          reason: "Initial product stock",
+          reference: createdProduct.sku,
+        });
+      }
+
+      return createdProduct;
+    });
+
+    await logAdminActivity({
+      ...getRequestDetails(req as AuthRequest),
+      action: "CREATE",
+      resourceType: "PRODUCT",
+      resourceId: product.id,
+      description: `Created product: ${product.name} (SKU: ${product.sku})`,
     });
 
     res.status(201).json({
@@ -102,29 +349,27 @@ router.post("/", authenticate, authorize("ADMIN"), async (req, res) => {
       message: "Failed to create product",
     });
   }
-});
-
+}));
 
 // PUT update an existing product
 router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
-    // Validate product ID
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        req.params.id,
-      )
-    ) {
-      return res.status(400).json({
+    const { id } = req.params;
+
+    if (!id || !UUID_REGEX.test(id)) {
+      res.status(400).json({
         success: false,
         message: "Invalid product ID",
       });
+      return;
     }
 
     if (!req.body || typeof req.body !== "object") {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: "Please provide product details to update",
       });
+      return;
     }
 
     const {
@@ -138,31 +383,47 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       stock,
       imageUrl,
       isActive,
+      lowStockThreshold,
     } = req.body;
 
-    // Validate price if provided
+    if (stock !== undefined) {
+      res.status(400).json({
+        success: false,
+        message: "Use PATCH /:id/stock to update product stock",
+      });
+      return;
+    }
+
     if (
       price !== undefined &&
       (!Number.isFinite(Number(price)) || Number(price) <= 0)
     ) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: "Price must be a valid positive number",
       });
+      return;
     }
 
-    // Validate stock if provided
     if (
-      stock !== undefined &&
-      (!Number.isInteger(stock) || stock < 0)
+      lowStockThreshold !== undefined &&
+      (!Number.isInteger(lowStockThreshold) || lowStockThreshold < 0)
     ) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
-        message: "Stock must be a non-negative integer",
+        message: "Low-stock threshold must be a non-negative integer",
       });
+      return;
     }
 
-    // Build update object using only supplied fields
+    if (isActive !== undefined && typeof isActive !== "boolean") {
+      res.status(400).json({
+        success: false,
+        message: "isActive must be a boolean",
+      });
+      return;
+    }
+
     const updateData = {
       ...(categoryId !== undefined && { categoryId }),
       ...(name !== undefined && { name }),
@@ -170,27 +431,49 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       ...(sku !== undefined && { sku }),
       ...(brand !== undefined && { brand }),
       ...(description !== undefined && { description }),
-      ...(price !== undefined ? { price: Number(price).toFixed(2) } : undefined),
-      ...(stock !== undefined && { stock }),
+      ...(price !== undefined ? { price: Number(price).toFixed(2) } : {}),
       ...(imageUrl !== undefined && { imageUrl }),
       ...(isActive !== undefined && { isActive }),
+      ...(lowStockThreshold !== undefined && { lowStockThreshold }),
     };
 
     if (Object.keys(updateData).length === 0) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: "No product details provided for update",
       });
+      return;
     }
 
     const product = await db.orm.public.Product
-      .where({ id: req.params.id })
+      .where({ id })
       .update(updateData);
 
     if (!product) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         message: "Product not found",
+      });
+      return;
+    }
+
+    const requestDetails = getRequestDetails(req as AuthRequest);
+
+    await logAdminActivity({
+      ...requestDetails,
+      action: "UPDATE",
+      resourceType: "PRODUCT",
+      resourceId: product.id,
+      description: `Updated product: ${product.name} (SKU: ${product.sku})`,
+    });
+
+    if (isActive !== undefined) {
+      await logAdminActivity({
+        ...requestDetails,
+        action: isActive ? "ACTIVATE" : "DEACTIVATE",
+        resourceType: "PRODUCT",
+        resourceId: product.id,
+        description: `${isActive ? "Activated" : "Deactivated"} product: ${product.name}`,
       });
     }
 
@@ -209,41 +492,45 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   }
 });
 
-
 // DELETE (soft delete) a product
 router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
-    // Validate product ID
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        req.params.id,
-      )
-    ) {
-      return res.status(400).json({
+    const { id } = req.params;
+
+    if (!id || !UUID_REGEX.test(id)) {
+      res.status(400).json({
         success: false,
         message: "Invalid product ID",
       });
+      return;
     }
 
-    // Find the product
     const products = await db.orm.public.Product
-      .where({ id: req.params.id, isActive: true })
+      .where({ id, isActive: true })
       .limit(1)
       .all();
 
     const product = products[0];
 
     if (!product) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         message: "Product not found",
       });
+      return;
     }
 
-    // Deactivate the product instead of permanently deleting it
     await db.orm.public.Product
-      .where({ id: req.params.id })
+      .where({ id })
       .update({ isActive: false });
+
+    await logAdminActivity({
+      ...getRequestDetails(req as AuthRequest),
+      action: "DEACTIVATE",
+      resourceType: "PRODUCT",
+      resourceId: product.id,
+      description: `Deactivated product: ${product.name} (SKU: ${product.sku})`,
+    });
 
     res.json({
       success: true,
@@ -259,22 +546,185 @@ router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   }
 });
 
+// PATCH adjust product stock (ADMIN only)
+router.patch(
+  "/:id/stock",
+  authenticate,
+  authorize("ADMIN"),
+  adminHandler(async (req, res) => {
+    try {
+      const id = String(req.params.id);
+      const { movementType, quantity, stock, reason, reference } = req.body;
+
+      if (!id || !UUID_REGEX.test(id)) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid product ID",
+        });
+        return;
+      }
+
+      if (!["IN", "OUT", "ADJUSTMENT"].includes(movementType)) {
+        res.status(400).json({
+          success: false,
+          message: "Movement type must be IN, OUT, or ADJUSTMENT",
+        });
+        return;
+      }
+
+      if (typeof reason !== "string" || !reason.trim()) {
+        res.status(400).json({
+          success: false,
+          message: "Please provide a reason for this stock adjustment",
+        });
+        return;
+      }
+
+      if (
+        movementType === "ADJUSTMENT" &&
+        (!Number.isInteger(stock) || stock < 0)
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "For ADJUSTMENT, provide a non-negative target stock",
+        });
+        return;
+      }
+
+      if (
+        movementType !== "ADJUSTMENT" &&
+        (!Number.isInteger(quantity) || quantity <= 0)
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "Quantity must be a positive integer",
+        });
+        return;
+      }
+
+      const result = await db.transaction(async (tx) => {
+        const products = await tx.orm.public.Product
+          .where({ id })
+          .forUpdate()
+          .limit(1)
+          .all();
+
+        const product = products[0];
+
+        if (!product) {
+          return { notFound: true as const };
+        }
+
+        const previousStock = product.stock;
+
+        let newStock: number;
+
+        if (movementType === "IN") {
+          newStock = previousStock + quantity;
+        } else if (movementType === "OUT") {
+          newStock = previousStock - quantity;
+        } else {
+          newStock = stock;
+        }
+
+        if (newStock < 0) {
+          return {
+            insufficientStock: true as const,
+            availableStock: previousStock,
+          };
+        }
+
+        const updatedProduct = await tx.orm.public.Product
+          .where({ id })
+          .update({ stock: newStock });
+
+        if (!updatedProduct) {
+          return { notFound: true as const };
+        }
+
+        await tx.orm.public.InventoryMovement.create({
+          productId: id,
+          adminId: req.user!.userId,
+          movementType,
+          quantity:
+            movementType === "ADJUSTMENT"
+              ? Math.abs(newStock - previousStock)
+              : quantity,
+          previousStock,
+          newStock,
+          reason: reason.trim(),
+          reference: reference ?? null,
+        });
+
+        return {
+          product: updatedProduct,
+          previousStock,
+          newStock,
+        };
+      });
+
+      if ("notFound" in result) {
+        res.status(404).json({
+          success: false,
+          message: "Product not found",
+        });
+        return;
+      }
+
+      if ("insufficientStock" in result) {
+        res.status(400).json({
+          success: false,
+          message: "Insufficient stock for this operation",
+          availableStock: result.availableStock,
+        });
+        return;
+      }
+
+      await logAdminActivity({
+        ...getRequestDetails(req as AuthRequest),
+        action: "UPDATE_STOCK",
+        resourceType: "PRODUCT",
+        resourceId: result.product.id,
+        description: `${movementType}: ${result.previousStock} → ${result.newStock}. Reason: ${reason.trim()}`,
+      });
+
+      res.json({
+        success: true,
+        message: "Product stock adjusted successfully",
+        data: {
+          id: result.product.id,
+          name: result.product.name,
+          movementType,
+          previousStock: result.previousStock,
+          newStock: result.newStock,
+        },
+      });
+    } catch (error) {
+      console.error("Update stock error:", error);
+
+      res.status(500).json({
+        success: false,
+        message: "Failed to adjust product stock",
+      });
+    }
+  }),
+);
 
 // GET a single active product by ID
 router.get("/:id", async (req, res) => {
   try {
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        req.params.id,
-      )
-    ) {
-      return res.status(400).json({
+    const { id } = req.params;
+
+    if (!id || !UUID_REGEX.test(id)) {
+      res.status(400).json({
         success: false,
         message: "Invalid product ID",
       });
+      return;
     }
+
     const products = await db.orm.public.Product.where({
-      id: req.params.id,
+      id,
       isActive: true,
     })
       .limit(1)
@@ -283,10 +733,11 @@ router.get("/:id", async (req, res) => {
     const product = products[0];
 
     if (!product) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         message: "Product not found",
       });
+      return;
     }
 
     res.json({

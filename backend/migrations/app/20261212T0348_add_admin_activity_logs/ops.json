@@ -1,0 +1,295 @@
+[
+  {
+    "id": "table.AdminActivityLog",
+    "label": "Create table \"AdminActivityLog\"",
+    "summary": "Creates table \"AdminActivityLog\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AdminActivityLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AdminActivityLog\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AdminActivityLog\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AdminActivityLog\"",
+        "sql": "CREATE TABLE \"public\".\"AdminActivityLog\" (\n  \"action\" text NOT NULL,\n  \"adminId\" uuid,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"description\" text,\n  \"id\" uuid NOT NULL,\n  \"ipAddress\" text,\n  \"resourceId\" text,\n  \"resourceType\" text NOT NULL,\n  \"userAgent\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AdminActivityLog\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AdminActivityLog\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.AdminActivityLog.AdminActivityLog_action_idx_cd0d2116",
+    "label": "Create index \"AdminActivityLog_action_idx_cd0d2116\" on \"AdminActivityLog\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AdminActivityLog_action_idx_cd0d2116",
+        "table": "AdminActivityLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AdminActivityLog_action_idx_cd0d2116\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_action_idx_cd0d2116\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AdminActivityLog_action_idx_cd0d2116\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AdminActivityLog_action_idx_cd0d2116\"",
+        "sql": "CREATE INDEX \"AdminActivityLog_action_idx_cd0d2116\" ON \"public\".\"AdminActivityLog\" (\"action\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AdminActivityLog_action_idx_cd0d2116\" exists on \"AdminActivityLog\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_action_idx_cd0d2116\"",
+          "i",
+          "I",
+          "\"public\".\"AdminActivityLog\"",
+          "btree",
+          "[\"action\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AdminActivityLog.AdminActivityLog_adminId_idx_530179db",
+    "label": "Create index \"AdminActivityLog_adminId_idx_530179db\" on \"AdminActivityLog\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AdminActivityLog_adminId_idx_530179db",
+        "table": "AdminActivityLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AdminActivityLog_adminId_idx_530179db\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_adminId_idx_530179db\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AdminActivityLog_adminId_idx_530179db\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AdminActivityLog_adminId_idx_530179db\"",
+        "sql": "CREATE INDEX \"AdminActivityLog_adminId_idx_530179db\" ON \"public\".\"AdminActivityLog\" (\"adminId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AdminActivityLog_adminId_idx_530179db\" exists on \"AdminActivityLog\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_adminId_idx_530179db\"",
+          "i",
+          "I",
+          "\"public\".\"AdminActivityLog\"",
+          "btree",
+          "[\"adminId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AdminActivityLog.AdminActivityLog_createdAt_idx_9575dbd7",
+    "label": "Create index \"AdminActivityLog_createdAt_idx_9575dbd7\" on \"AdminActivityLog\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AdminActivityLog_createdAt_idx_9575dbd7",
+        "table": "AdminActivityLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AdminActivityLog_createdAt_idx_9575dbd7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_createdAt_idx_9575dbd7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AdminActivityLog_createdAt_idx_9575dbd7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AdminActivityLog_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"AdminActivityLog_createdAt_idx_9575dbd7\" ON \"public\".\"AdminActivityLog\" (\"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AdminActivityLog_createdAt_idx_9575dbd7\" exists on \"AdminActivityLog\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_createdAt_idx_9575dbd7\"",
+          "i",
+          "I",
+          "\"public\".\"AdminActivityLog\"",
+          "btree",
+          "[\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AdminActivityLog.AdminActivityLog_resourceType_idx_f51b99bd",
+    "label": "Create index \"AdminActivityLog_resourceType_idx_f51b99bd\" on \"AdminActivityLog\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AdminActivityLog_resourceType_idx_f51b99bd",
+        "table": "AdminActivityLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AdminActivityLog_resourceType_idx_f51b99bd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_resourceType_idx_f51b99bd\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AdminActivityLog_resourceType_idx_f51b99bd\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AdminActivityLog_resourceType_idx_f51b99bd\"",
+        "sql": "CREATE INDEX \"AdminActivityLog_resourceType_idx_f51b99bd\" ON \"public\".\"AdminActivityLog\" (\"resourceType\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AdminActivityLog_resourceType_idx_f51b99bd\" exists on \"AdminActivityLog\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AdminActivityLog_resourceType_idx_f51b99bd\"",
+          "i",
+          "I",
+          "\"public\".\"AdminActivityLog\"",
+          "btree",
+          "[\"resourceType\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AdminActivityLog.AdminActivityLog_adminId_fkey",
+    "label": "Add foreign key \"AdminActivityLog_adminId_fkey\" on \"AdminActivityLog\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AdminActivityLog_adminId_fkey",
+        "table": "AdminActivityLog"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AdminActivityLog_adminId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AdminActivityLog_adminId_fkey",
+          "public",
+          "\"public\".\"AdminActivityLog\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AdminActivityLog_adminId_fkey\" on \"AdminActivityLog\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AdminActivityLog_adminId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AdminActivityLog\"\nADD CONSTRAINT \"AdminActivityLog_adminId_fkey\"\nFOREIGN KEY (\"adminId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AdminActivityLog_adminId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AdminActivityLog_adminId_fkey",
+          "public",
+          "\"public\".\"AdminActivityLog\"",
+          "f",
+          "[\"adminId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

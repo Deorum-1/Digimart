@@ -15,6 +15,8 @@ model User {
   cart         Cart?
   orders       Order[]
   reviews      Review[]
+  adminActivityLogs AdminActivityLog[]
+  inventoryMovements InventoryMovement[]
 
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
@@ -62,6 +64,7 @@ model Product {
   description String?
   price       Decimal
   stock       Int       @default(0)
+  lowStockThreshold Int @default(5)
   imageUrl    String?
   isActive    Boolean   @default(true)
 
@@ -69,6 +72,7 @@ model Product {
   cartItems   CartItem[]
   orderItems  OrderItem[]
   reviews     Review[]
+  inventoryMovements InventoryMovement[]
 
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
@@ -175,4 +179,46 @@ model Review {
 
   @@unique([userId, productId])
   @@index([productId])
+}
+
+model AdminActivityLog {
+  id           Uuid      @id @onCreate(uuid(7))
+  adminId      Uuid?
+  action       String
+  resourceType String
+  resourceId   String?
+  description  String?
+  ipAddress    String?
+  userAgent    String?
+
+  admin        User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  createdAt    temporal.CreatedAt
+
+  @@index([adminId])
+  @@index([action])
+  @@index([resourceType])
+  @@index([createdAt])
+}
+
+model InventoryMovement {
+  id           Uuid      @id @onCreate(uuid(7))
+  productId    Uuid
+  adminId      Uuid?
+  movementType String
+  quantity     Int
+  previousStock Int
+  newStock     Int
+  reason       String?
+  reference    String?
+
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  admin        User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  createdAt    temporal.CreatedAt
+
+  @@index([productId])
+  @@index([adminId])
+  @@index([movementType])
+  @@index([createdAt])
 }
