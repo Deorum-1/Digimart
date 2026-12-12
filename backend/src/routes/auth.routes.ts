@@ -6,8 +6,13 @@ import {
   authenticate,
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
+import { environment } from "../config/environment.js";
+import { createInMemoryRateLimit } from "../middleware/rate-limit.middleware.js";
 
 const router = Router();
+const authRateLimit = createInMemoryRateLimit(15 * 60 * 1000, 20);
+
+router.use(authRateLimit);
 
 // POST /api/auth/register
 router.post("/register", async (req, res) => {
@@ -145,21 +150,18 @@ router.post("/login", async (req, res) => {
       return;
     }
 
-    // Check JWT secret
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new Error("JWT_SECRET is not configured");
-    }
-
     // Generate access token
     const token = jwt.sign(
       {
         userId: user.id,
         role: user.role,
       },
-      jwtSecret,
-      { expiresIn: "1h" },
+      environment.jwtSecret,
+      {
+        expiresIn: "1h",
+        issuer: environment.jwtIssuer,
+        audience: environment.jwtAudience,
+      },
     );
 
     res.json({

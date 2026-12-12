@@ -2,6 +2,7 @@
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { db } from "../prisma/db.js";
+import { environment } from "../config/environment.js";
 
 export interface AuthRequest extends Request {
   user?: {
@@ -38,14 +39,11 @@ export const authenticate = async (
     }
 
     // Get JWT secret
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new Error("JWT_SECRET is not configured");
-    }
-
     // Verify token
-    const decoded = jwt.verify(token, jwtSecret);
+    const decoded = jwt.verify(token, environment.jwtSecret, {
+      issuer: environment.jwtIssuer,
+      audience: environment.jwtAudience,
+    });
 
     if (
       typeof decoded === "string" ||

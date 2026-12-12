@@ -134,7 +134,11 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
       const token = jwt.sign(
         { userId: users[index].id, role: "CUSTOMER" },
         jwtSecret,
-        { expiresIn: "5m" },
+        {
+          expiresIn: "5m",
+          issuer: "digimart-api",
+          audience: "digimart-client",
+        },
       );
 
       const response = await fetch(baseUrl, {

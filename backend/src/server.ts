@@ -11,18 +11,37 @@ import { db } from './prisma/db.js';
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import { environment } from "./config/environment.js";
+import { requestContext } from "./middleware/request.middleware.js";
+import {
+  errorHandler,
+  notFoundHandler,
+} from "./middleware/error.middleware.js";
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = environment.port;
 
 // Middleware
-app.use(cors());
+app.use(requestContext);
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || environment.corsOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error("Origin is not allowed by CORS"));
+    },
+    credentials: true,
+  }),
+);
 app.use(
   "/api/payments/webhook",
   express.raw({ type: "application/json" })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use('/api/products', productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use('/api/auth', authRoutes);
@@ -46,7 +65,33 @@ app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
     message: 'DigiMart API is running',
+    data: { status: "ok" },
   });
+});
+
+app.get('/api/ready', async (_req, res) => {
+  try {
+    const query = db.raw.sql`
+      SELECT 1 AS ready
+    `
+      .returnsRow({
+        ready: 'pg/int4@1',
+      })
+      .build();
+    await db.query(query);
+    res.json({
+      success: true,
+      message: "DigiMart API is ready",
+      data: { status: "ready" },
+    });
+  } catch (error) {
+    console.error("Readiness check failed:", error);
+    res.status(503).json({
+      success: false,
+      code: "NOT_READY",
+      message: "Database is unavailable",
+    });
+  }
 });
 
 // Database connection test
@@ -77,8 +122,28 @@ app.get('/api/db-test', async (_req, res) => {
   }
 });
 
+app.use(notFoundHandler);
+app.use(errorHandler);
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`DigiMart API running at http://localhost:${PORT}`);
-});
+export { app };
+
+// Start server only when this module is executed directly.
+if (environment.nodeEnv !== "test") {
+  const server = app.listen(PORT, () => {
+    console.log(`DigiMart API running at http://localhost:${PORT}`);
+  });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}; shutting down gracefully`);
+    server.close((error) => {
+      if (error) {
+        console.error("Graceful shutdown failed", error);
+        process.exitCode = 1;
+      }
+      process.exit();
+    });
+  };
+
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+}

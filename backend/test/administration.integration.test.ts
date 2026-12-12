@@ -95,12 +95,20 @@ test("admin, customer, product, and category operations", async () => {
     const adminToken = jwt.sign(
       { userId: admin.id, role: "ADMIN" },
       jwtSecret,
-      { expiresIn: "5m" },
+      {
+        expiresIn: "5m",
+        issuer: "digimart-api",
+        audience: "digimart-client",
+      },
     );
     const customerToken = jwt.sign(
       { userId: customer.id, role: "CUSTOMER" },
       jwtSecret,
-      { expiresIn: "5m" },
+      {
+        expiresIn: "5m",
+        issuer: "digimart-api",
+        audience: "digimart-client",
+      },
     );
     const adminHeaders = { authorization: `Bearer ${adminToken}` };
 
