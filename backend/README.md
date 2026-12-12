@@ -24,16 +24,16 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 2 | Customer and business account systems | **In progress: individual account security and address APIs exist; business tenancy remains incomplete** |
 | 3 | Categories, brands and manufacturers | **In progress: hierarchy and manufacturer APIs verified** |
 | 4 | Advanced product catalogue | **In progress: structured product metadata, media, specifications and variants verified** |
-| 5 | Inventory, suppliers and sourcing | Not started |
-| 6 | Pricing, currencies and promotions | Not started |
-| 7 | Search, filtering and product discovery | Not started |
-| 8 | B2B quotations and procurement | Not started |
-| 9 | Cart, checkout and payment processing | Not started |
-| 10 | Orders, fulfilment, shipping and after-sales | Not started |
-| 11 | Storefront backend integration and content APIs | Not started |
-| 12 | Business portal, admin operations and CMS APIs | Not started |
-| 13 | Customer support, analytics and automation | Not started |
-| 14 | Security hardening, performance, testing and deployment | Not started |
+| 5 | Inventory, suppliers and sourcing | **In progress: inventory movements and concurrency controls exist; warehouse/supplier sourcing remains incomplete** |
+| 6 | Pricing, currencies and promotions | **In progress: purchase-time totals exist; currency history and promotion engines remain incomplete** |
+| 7 | Search, filtering and product discovery | **In progress: public text/filter search and catalogue pagination paths exist** |
+| 8 | B2B quotations and procurement | **Not started** |
+| 9 | Cart, checkout and payment processing | **In progress: cart, checkout, Paystack and refunds exist; guest/quote-aware checkout remains incomplete** |
+| 10 | Orders, fulfilment, shipping and after-sales | **In progress: order lifecycle, cancellation and refunds exist; shipment/RMA/warranty workflows remain incomplete** |
+| 11 | Storefront backend integration and content APIs | **In progress: public catalogue, reviews and basic home routes exist; CMS/content APIs remain incomplete** |
+| 12 | Business portal, admin operations and CMS APIs | **In progress: core admin APIs exist; business tenancy and CMS remain incomplete** |
+| 13 | Customer support, analytics and automation | **Not started** |
+| 14 | Security hardening, performance, testing and deployment | **In progress: foundation hardening and integration suites exist; production operations remain incomplete** |
 
 ### Status legend
 
@@ -303,8 +303,8 @@ Still outstanding in Phase 1:
 
 **Goal:** Make large IT catalogues discoverable.
 
-- [ ] Product search endpoint.
-- [ ] Search by product name, SKU and manufacturer part number.
+- [x] **VERIFIED** Product search endpoint.
+- [x] **VERIFIED** Search by product name, SKU and manufacturer part number.
 - [ ] Search by brand, manufacturer and category.
 - [ ] Technical specification filters.
 - [ ] Price range filters.

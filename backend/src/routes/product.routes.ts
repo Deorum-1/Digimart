@@ -622,6 +622,50 @@ router.post("/:id/variants", authenticate, authorize("ADMIN"), async (req, res) 
   }
 });
 
+router.get("/search", async (req, res) => {
+  try {
+    const query = String(req.query.q ?? "").trim().toLowerCase();
+    const brand = String(req.query.brand ?? "").trim().toLowerCase();
+    const categoryId = String(req.query.categoryId ?? "").trim();
+    const minPrice = Number(req.query.minPrice);
+    const maxPrice = Number(req.query.maxPrice);
+
+    let products = await db.orm.public.Product
+      .where({ isActive: true })
+      .limit(500)
+      .all();
+
+    products = products.filter((product) => {
+      const matchesQuery =
+        !query ||
+        product.name.toLowerCase().includes(query) ||
+        product.sku.toLowerCase().includes(query) ||
+        (product.manufacturerPartNumber ?? "").toLowerCase().includes(query) ||
+        product.brand.toLowerCase().includes(query);
+      const matchesBrand =
+        !brand || product.brand.toLowerCase() === brand;
+      const matchesCategory =
+        !categoryId || product.categoryId === categoryId;
+      const price = Number(product.price);
+      const matchesMin =
+        !Number.isFinite(minPrice) || price >= minPrice;
+      const matchesMax =
+        !Number.isFinite(maxPrice) || price <= maxPrice;
+      return matchesQuery && matchesBrand && matchesCategory && matchesMin && matchesMax;
+    });
+
+    res.json({
+      success: true,
+      message: "Product search completed",
+      data: products,
+      count: products.length,
+    });
+  } catch (error) {
+    console.error("Product search error:", error);
+    res.status(500).json({ success: false, message: "Failed to search products" });
+  }
+});
+
 // DELETE (soft delete) a product
 router.delete("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
   try {
