@@ -88,12 +88,12 @@ const verifyPaystackTransaction = async (
   return { ok: true as const, transaction: result.data };
 };
 
-const settleSuccessfulPayment = (
+const settleSuccessfulPayment = async (
   paymentId: string,
   orderId: string,
   paidAt: Date,
-) =>
-  db.transaction(async (tx) => {
+) => {
+  const processed = await db.transaction(async (tx) => {
     const orders = await tx.orm.public.Order.where({ id: orderId })
       .forUpdate()
       .limit(1)
@@ -139,6 +139,19 @@ const settleSuccessfulPayment = (
 
     return true;
   });
+
+  if (processed) {
+    await logAdminActivity({
+      adminId: null,
+      action: "PAYMENT_SUCCEEDED",
+      resourceType: "PAYMENT",
+      resourceId: paymentId,
+      description: "Payment verified and order moved to processing",
+    });
+  }
+
+  return processed;
+};
 
 const updatePaymentRefundStatus = (paymentId: string) =>
   db.transaction(async (tx) => {

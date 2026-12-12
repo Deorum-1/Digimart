@@ -226,6 +226,12 @@ test("payment webhooks, admin reconciliation, and idempotent refunds", async () 
       .first();
     assert.equal(updatedPayment?.status, "SUCCESS");
     assert.equal(updatedOrder?.status, "PROCESSING");
+    const webhookActivityLogs = await db.orm.public.AdminActivityLog
+      .where({ resourceId: webhookPayment.id })
+      .all();
+    assert.equal(webhookActivityLogs.length, 1);
+    assert.equal(webhookActivityLogs[0].action, "PAYMENT_SUCCEEDED");
+    assert.equal(webhookActivityLogs[0].adminId, null);
 
     let fetchCallCount = 0;
     const providerResponses: Response[] = [
@@ -312,6 +318,13 @@ test("payment webhooks, admin reconciliation, and idempotent refunds", async () 
       .first();
     assert.equal(updatedPayment?.status, "SUCCESS");
     assert.equal(updatedOrder?.status, "PROCESSING");
+    const reconciliationActivityLogs = await db.orm.public.AdminActivityLog
+      .where({ resourceId: reconcilePayment.id })
+      .all();
+    assert.deepEqual(
+      reconciliationActivityLogs.map((activityLog) => activityLog.action).sort(),
+      ["PAYMENT_SUCCEEDED", "RECONCILE"],
+    );
 
     const refundResponse = await fetch(
       `${baseUrl}/admin/${refundPayment.id}/refunds`,
@@ -433,6 +446,18 @@ test("payment webhooks, admin reconciliation, and idempotent refunds", async () 
 
     globalThis.fetch = originalFetch;
 
+    const deleteActivityLogsForResource = async (resourceId: string) => {
+      const logs = await db.orm.public.AdminActivityLog
+        .where({ resourceId })
+        .all();
+
+      for (const log of logs) {
+        await db.orm.public.AdminActivityLog
+          .where({ id: log.id })
+          .delete();
+      }
+    };
+
     for (const orderNumber of orderNumbers) {
       const order = await db.orm.public.Order
         .where({ orderNumber })
@@ -449,9 +474,11 @@ test("payment webhooks, admin reconciliation, and idempotent refunds", async () 
             .all();
 
           for (const refund of refunds) {
+            await deleteActivityLogsForResource(refund.id);
             await db.orm.public.Refund.where({ id: refund.id }).delete();
           }
 
+          await deleteActivityLogsForResource(payment.id);
           await db.orm.public.Payment.where({ id: payment.id }).delete();
         }
 

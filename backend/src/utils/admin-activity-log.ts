@@ -6,7 +6,7 @@ const pool = new Pool({
 });
 
 interface AdminActivityLogInput {
-  adminId: string;
+  adminId: string | null;
   action: string;
   resourceType: string;
   resourceId?: string | null;
