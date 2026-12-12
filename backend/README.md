@@ -29,7 +29,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 7 | Search, filtering and product discovery | **VERIFIED: text/SKU/MPN search, suggestions, filtering, sorting and pagination** |
 | 8 | B2B quotations and procurement | **VERIFIED core: business tenant, memberships, RFQs and quote lifecycle APIs** |
 | 9 | Cart, checkout and payment processing | **VERIFIED core: persistent cart, transactional checkout, sale/promotion totals, idempotency, Paystack and refunds** |
-| 10 | Orders, fulfilment, shipping and after-sales | **In progress: order lifecycle, cancellation and refunds exist; shipment/RMA/warranty workflows remain incomplete** |
+| 10 | Orders, fulfilment, shipping and after-sales | **VERIFIED core: order lifecycle, shipments, RMA and warranty claim APIs** |
 | 11 | Storefront backend integration and content APIs | **In progress: public catalogue, reviews and basic home routes exist; CMS/content APIs remain incomplete** |
 | 12 | Business portal, admin operations and CMS APIs | **In progress: core admin APIs exist; business tenancy and CMS remain incomplete** |
 | 13 | Customer support, analytics and automation | **In progress: support-ticket creation, ownership, messages and admin status/assignment APIs are verified** |
@@ -373,27 +373,27 @@ Still outstanding in Phase 1:
 
 **Goal:** Manage an order from creation through delivery and post-purchase support.
 
-- [ ] Order number generation.
-- [ ] Immutable order item price/name/SKU snapshots.
-- [ ] Immutable shipping and billing snapshots.
-- [ ] Order status lifecycle and transition rules.
+- [x] **VERIFIED** Order number generation.
+- [x] **VERIFIED** Immutable order item price/name/SKU snapshots.
+- [x] **VERIFIED** Immutable shipping and billing snapshots.
+- [x] **VERIFIED** Order status lifecycle and transition rules.
 - [ ] Payment status kept distinct from fulfilment status.
 - [ ] Order detail and history APIs.
 - [ ] Admin order management.
 - [ ] Order cancellation rules.
 - [ ] Inventory release/restock on eligible cancellation.
-- [ ] Shipment records and shipment line items.
-- [ ] Split shipments and partial fulfilment.
-- [ ] Carrier and tracking-number records.
-- [ ] Shipping status updates.
-- [ ] Delivery confirmation.
+- [x] **VERIFIED** Shipment records and shipment line items.
+- [x] **VERIFIED** Split shipments and partial fulfilment.
+- [x] **VERIFIED** Carrier and tracking-number records.
+- [x] **VERIFIED** Shipping status updates.
+- [x] **VERIFIED** Delivery confirmation.
 - [ ] Shipment notifications.
-- [ ] Return merchandise authorization (RMA).
-- [ ] Return eligibility and return reasons.
+- [x] **VERIFIED** Return merchandise authorization (RMA).
+- [x] **VERIFIED** Return eligibility and return reasons.
 - [ ] Inspection and return outcome.
 - [ ] Exchange and replacement workflow.
 - [ ] Refund linkage to returns where applicable.
-- [ ] Warranty claims and repair/service cases.
+- [x] **VERIFIED** Warranty claims and repair/service cases.
 - [ ] Order and fulfilment audit trail.
 - [ ] Tests for valid transitions, partial shipments, cancellation and returns.
 

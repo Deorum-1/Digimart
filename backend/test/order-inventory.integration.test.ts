@@ -70,9 +70,10 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
     throw new Error("JWT_SECRET must be configured for order integration tests");
   }
 
-  const [{ db: testDb }, { default: orderRoutes }] = await Promise.all([
+  const [{ db: testDb }, { default: orderRoutes }, { default: fulfilmentRoutes }] = await Promise.all([
     import("../src/prisma/db.js"),
     import("../src/routes/order.routes.js"),
+    import("../src/routes/fulfilment.routes.js"),
   ]);
   db = testDb;
 
@@ -123,6 +124,7 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
     const app = express();
     app.use(express.json());
     app.use("/api/orders", orderRoutes);
+    app.use("/api/fulfilment", fulfilmentRoutes);
     server = createServer(app);
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -177,6 +179,37 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
     assert.ok(successfulCheckout?.body.data?.order);
     const order = successfulCheckout.body.data.order;
     orderIds.push(order.id);
+
+    const fulfilmentUrl =
+      baseUrl.replace("/api/orders", "/api/fulfilment");
+    const rmaResponse = await fetch(
+      `${fulfilmentUrl}/orders/${order.id}/rma`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${successfulCheckout.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ reason: "Integration test return" }),
+      },
+    );
+    assert.equal(rmaResponse.status, 201);
+
+    const warrantyResponse = await fetch(
+      `${fulfilmentUrl}/orders/${order.id}/warranty`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${successfulCheckout.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          productId,
+          description: "Integration test warranty claim",
+        }),
+      },
+    );
+    assert.equal(warrantyResponse.status, 201);
 
     const successfulIndex = checkoutResults.indexOf(successfulCheckout);
     const idempotencyKey = checkoutIdempotencyKeys[successfulIndex];
@@ -257,6 +290,14 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
     }
 
     for (const orderId of orderIds) {
+      const warrantyClaims = await db.orm.public.WarrantyClaim
+        .where({ orderId })
+        .all();
+      for (const claim of warrantyClaims) {
+        await db.orm.public.WarrantyClaim
+          .where({ id: claim.id })
+          .delete();
+      }
       await db.orm.public.Payment.where({ orderId }).delete();
       await db.orm.public.OrderItem.where({ orderId }).delete();
       await db.orm.public.Order.where({ id: orderId }).delete();

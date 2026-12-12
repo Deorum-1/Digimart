@@ -162,6 +162,8 @@ model Order {
   user              User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   items             OrderItem[]
   payment           Payment?
+  shipments         Shipment[]
+  rmas              Rma[]
 
   createdAt         temporal.CreatedAt
   updatedAt         temporal.UpdatedAt
@@ -605,6 +607,71 @@ model QuoteItem {
 
   @@unique([quoteId, rfqItemId])
   @@index([rfqItemId])
+}
+
+model Shipment {
+  id              Uuid   @id @onCreate(uuid(7))
+  orderId         Uuid
+  carrier         String?
+  trackingNumber  String?
+  status          String @default("PENDING")
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+
+  order           Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items           ShipmentItem[]
+
+  createdAt       temporal.CreatedAt
+  updatedAt       temporal.UpdatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@index([trackingNumber])
+}
+
+model ShipmentItem {
+  id          Uuid @id @onCreate(uuid(7))
+  shipmentId  Uuid
+  orderItemId Uuid
+  quantity    Int
+
+  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+
+  @@unique([shipmentId, orderItemId])
+  @@index([orderItemId])
+}
+
+model Rma {
+  id          Uuid   @id @onCreate(uuid(7))
+  orderId     Uuid
+  reason      String
+  status      String @default("REQUESTED")
+  resolution  String?
+
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model WarrantyClaim {
+  id          Uuid   @id @onCreate(uuid(7))
+  orderId     Uuid
+  productId   Uuid
+  description String
+  status      String @default("OPEN")
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([status])
 }
 
 model RefreshSession {
