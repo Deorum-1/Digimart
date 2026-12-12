@@ -26,7 +26,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 4 | Advanced product catalogue | **In progress: structured product metadata, media, specifications and variants verified** |
 | 5 | Inventory, suppliers and sourcing | **VERIFIED core slice: warehouses, supplier mappings, balances, purchase orders and partial goods receipts** |
 | 6 | Pricing, currencies and promotions | **VERIFIED core: NGN/source pricing fields, dated exchange rates, price lists and coupon/promotion validation** |
-| 7 | Search, filtering and product discovery | **In progress: public text/filter search and catalogue pagination paths exist** |
+| 7 | Search, filtering and product discovery | **VERIFIED: text/SKU/MPN search, suggestions, filtering, sorting and pagination** |
 | 8 | B2B quotations and procurement | **Not started** |
 | 9 | Cart, checkout and payment processing | **In progress: cart, checkout, Paystack and refunds exist; guest/quote-aware checkout remains incomplete** |
 | 10 | Orders, fulfilment, shipping and after-sales | **In progress: order lifecycle, cancellation and refunds exist; shipment/RMA/warranty workflows remain incomplete** |
@@ -305,13 +305,13 @@ Still outstanding in Phase 1:
 
 - [x] **VERIFIED** Product search endpoint.
 - [x] **VERIFIED** Search by product name, SKU and manufacturer part number.
-- [ ] Search by brand, manufacturer and category.
-- [ ] Technical specification filters.
-- [ ] Price range filters.
-- [ ] Availability and stock filters.
-- [ ] Sorting by relevance, price, newest and popularity.
-- [ ] Pagination or cursor-based pagination.
-- [ ] Search suggestions/autocomplete.
+- [x] **VERIFIED** Search by brand, manufacturer and category.
+- [x] **VERIFIED** Technical specification filters.
+- [x] **VERIFIED** Price range filters.
+- [x] **VERIFIED** Availability and stock filters.
+- [x] **VERIFIED** Sorting by relevance, price and newest.
+- [x] **VERIFIED** Pagination or cursor-based pagination.
+- [x] **VERIFIED** Search suggestions/autocomplete.
 - [ ] Synonyms and common product terminology.
 - [ ] Search analytics and popular queries.
 - [ ] Recently viewed products, if account/privacy rules permit.

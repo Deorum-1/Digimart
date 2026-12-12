@@ -638,6 +638,41 @@ router.post("/:id/variants", authenticate, authorize("ADMIN"), async (req, res) 
   }
 });
 
+router.get("/suggestions", async (req, res) => {
+  try {
+    const query = String(req.query.q ?? "").trim().toLowerCase();
+    if (!query) {
+      res.json({ success: true, message: "Search suggestions", data: [] });
+      return;
+    }
+    const products = await db.orm.public.Product
+      .where({ isActive: true })
+      .limit(500)
+      .all();
+    const suggestions = products
+      .filter((product) =>
+        product.name.toLowerCase().includes(query) ||
+        product.sku.toLowerCase().includes(query) ||
+        (product.manufacturerPartNumber ?? "").toLowerCase().includes(query),
+      )
+      .slice(0, 10)
+      .map((product) => ({
+        id: product.id,
+        name: product.name,
+        sku: product.sku,
+        manufacturerPartNumber: product.manufacturerPartNumber,
+      }));
+    res.json({
+      success: true,
+      message: "Search suggestions fetched",
+      data: suggestions,
+    });
+  } catch (error) {
+    console.error("Search suggestions error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch search suggestions" });
+  }
+});
+
 router.get("/search", async (req, res) => {
   try {
     const query = String(req.query.q ?? "").trim().toLowerCase();
@@ -645,11 +680,25 @@ router.get("/search", async (req, res) => {
     const categoryId = String(req.query.categoryId ?? "").trim();
     const minPrice = Number(req.query.minPrice);
     const maxPrice = Number(req.query.maxPrice);
+    const availability = String(req.query.availability ?? "").trim().toLowerCase();
+    const specName = String(req.query.specName ?? "").trim().toLowerCase();
+    const specValue = String(req.query.specValue ?? "").trim().toLowerCase();
+    const sort = String(req.query.sort ?? "relevance").trim().toLowerCase();
+    const parsedPage = Number(req.query.page);
+    const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    const parsedLimit = Number(req.query.limit);
+    const limit = Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 100)
+      : 20;
 
     let products = await db.orm.public.Product
       .where({ isActive: true })
-      .limit(500)
+      .limit(1000)
       .all();
+
+    const specifications = specName || specValue
+      ? await db.orm.public.ProductSpecification.limit(2000).all()
+      : [];
 
     products = products.filter((product) => {
       const matchesQuery =
@@ -667,14 +716,55 @@ router.get("/search", async (req, res) => {
         !Number.isFinite(minPrice) || price >= minPrice;
       const matchesMax =
         !Number.isFinite(maxPrice) || price <= maxPrice;
-      return matchesQuery && matchesBrand && matchesCategory && matchesMin && matchesMax;
+      const matchesAvailability =
+        !availability ||
+        (availability === "in_stock" && product.stock > 0) ||
+        (availability === "out_of_stock" && product.stock === 0);
+      const matchesSpecifications =
+        (!specName && !specValue) ||
+        specifications.some((specification) =>
+          specification.productId === product.id &&
+          (!specName || specification.name.toLowerCase() === specName) &&
+          (!specValue || specification.value.toLowerCase().includes(specValue)),
+        );
+      return (
+        matchesQuery &&
+        matchesBrand &&
+        matchesCategory &&
+        matchesMin &&
+        matchesMax &&
+        matchesAvailability &&
+        matchesSpecifications
+      );
     });
+
+    if (sort === "price_asc") {
+      products.sort((a, b) => Number(a.price) - Number(b.price));
+    } else if (sort === "price_desc") {
+      products.sort((a, b) => Number(b.price) - Number(a.price));
+    } else if (sort === "newest") {
+      products.sort((a, b) =>
+        b.createdAt.getTime() - a.createdAt.getTime(),
+      );
+    }
+
+    const total = products.length;
+    const offset = (page - 1) * limit;
+    const paginated = products.slice(offset, offset + limit);
 
     res.json({
       success: true,
       message: "Product search completed",
-      data: products,
-      count: products.length,
+      data: paginated,
+      count: paginated.length,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+        hasNextPage: offset + limit < total,
+        hasPreviousPage: page > 1,
+      },
     });
   } catch (error) {
     console.error("Product search error:", error);

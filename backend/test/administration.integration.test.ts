@@ -259,6 +259,22 @@ test("admin, customer, product, and category operations", async () => {
     productId = productBody.data.id;
     assert.equal(productBody.data.lowStockThreshold, 2);
 
+    const searchResponse = await fetch(
+      `${baseUrl}/api/products/search?q=Admin&sort=price_asc&availability=in_stock&page=1&limit=10`,
+    );
+    assert.equal(searchResponse.status, 200);
+    const searchBody = await searchResponse.json() as {
+      success: boolean;
+      pagination: { total: number };
+    };
+    assert.equal(searchBody.success, true);
+    assert.ok(searchBody.pagination.total >= 1);
+
+    const suggestionsResponse = await fetch(
+      `${baseUrl}/api/products/suggestions?q=Admin`,
+    );
+    assert.equal(suggestionsResponse.status, 200);
+
     const warehouseResponse = await fetch(`${baseUrl}/api/inventory/warehouses`, {
       method: "POST",
       headers: { ...adminHeaders, "content-type": "application/json" },
