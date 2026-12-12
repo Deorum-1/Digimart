@@ -81,6 +81,10 @@ model Product {
   condition   String    @default("NEW")
   lifecycleStatus String @default("DRAFT")
   price       Decimal
+  sourcePrice Decimal?
+  sourceCurrency String @default("NGN")
+  salePrice   Decimal?
+  compareAtPrice Decimal?
   stock       Int       @default(0)
   lowStockThreshold Int @default(5)
   imageUrl    String?
@@ -95,6 +99,7 @@ model Product {
   inventoryBalances InventoryBalance[]
   supplierProducts SupplierProduct[]
   purchaseOrderItems PurchaseOrderItem[]
+  priceListItems PriceListItem[]
   media       ProductMedia[]
   specifications ProductSpecification[]
   variants    ProductVariant[]
@@ -404,6 +409,76 @@ model GoodsReceipt {
   createdAt       temporal.CreatedAt
 
   @@index([purchaseOrderId])
+}
+
+model ExchangeRate {
+  id        Uuid   @id @onCreate(uuid(7))
+  sourceCurrency String
+  targetCurrency String
+  rate      Decimal
+  effectiveAt DateTime
+  isActive  Boolean @default(true)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([sourceCurrency, targetCurrency])
+  @@index([effectiveAt])
+}
+
+model PriceList {
+  id          Uuid   @id @onCreate(uuid(7))
+  name        String @unique
+  code        String @unique
+  currency    String @default("NGN")
+  isActive    Boolean @default(true)
+  startAt     DateTime?
+  endAt       DateTime?
+
+  items       PriceListItem[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([isActive])
+}
+
+model PriceListItem {
+  id          Uuid    @id @onCreate(uuid(7))
+  priceListId Uuid
+  productId   Uuid
+  price       Decimal
+  minimumQty  Int     @default(1)
+
+  priceList   PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([priceListId, productId, minimumQty])
+  @@index([productId])
+}
+
+model Promotion {
+  id          Uuid   @id @onCreate(uuid(7))
+  name        String
+  code        String? @unique
+  type        String @default("PERCENTAGE")
+  value       Decimal
+  minimumAmount Decimal?
+  usageLimit  Int?
+  usedCount   Int @default(0)
+  startAt     DateTime?
+  endAt       DateTime?
+  isActive    Boolean @default(true)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([isActive])
+  @@index([startAt])
+  @@index([endAt])
 }
 
 model RefreshSession {

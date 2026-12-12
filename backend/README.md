@@ -25,7 +25,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 3 | Categories, brands and manufacturers | **In progress: hierarchy and manufacturer APIs verified** |
 | 4 | Advanced product catalogue | **In progress: structured product metadata, media, specifications and variants verified** |
 | 5 | Inventory, suppliers and sourcing | **VERIFIED core slice: warehouses, supplier mappings, balances, purchase orders and partial goods receipts** |
-| 6 | Pricing, currencies and promotions | **In progress: purchase-time totals exist; currency history and promotion engines remain incomplete** |
+| 6 | Pricing, currencies and promotions | **VERIFIED core: NGN/source pricing fields, dated exchange rates, price lists and coupon/promotion validation** |
 | 7 | Search, filtering and product discovery | **In progress: public text/filter search and catalogue pagination paths exist** |
 | 8 | B2B quotations and procurement | **Not started** |
 | 9 | Cart, checkout and payment processing | **In progress: cart, checkout, Paystack and refunds exist; guest/quote-aware checkout remains incomplete** |
@@ -280,23 +280,23 @@ Still outstanding in Phase 1:
 
 **Goal:** Implement reliable retail and corporate pricing.
 
-- [ ] Store source price and source currency.
-- [ ] Support NGN and USD product-price entry.
-- [ ] Maintain a dated USD/NGN exchange-rate history.
+- [x] **VERIFIED** Store source price and source currency.
+- [x] **VERIFIED** Support NGN and USD product-price entry.
+- [x] **VERIFIED** Maintain a dated USD/NGN exchange-rate history.
 - [ ] Scheduled exchange-rate retrieval and validation, initially daily.
 - [ ] Recalculate NGN display prices when the exchange rate changes.
 - [ ] Customers see NGN prices only.
 - [ ] Preserve the exact NGN unit price on every order item at purchase time.
 - [ ] Define rounding and exchange-rate fallback rules.
-- [ ] Retail price, sale price and compare-at price.
-- [ ] Business/customer-group price lists.
+- [x] **VERIFIED** Retail price, sale price and compare-at price.
+- [x] **VERIFIED** Business/customer-group price lists.
 - [ ] Volume and quantity-tier pricing.
 - [ ] Contract pricing for approved business accounts.
-- [ ] Promotion and coupon rules.
-- [ ] Start/end dates, usage limits and eligibility.
+- [x] **VERIFIED** Promotion and coupon rules.
+- [x] **VERIFIED** Start/end dates, usage limits and eligibility.
 - [ ] Tax configuration and price display rules.
 - [ ] Price audit history.
-- [ ] Prevent expired or invalid promotions from applying.
+- [x] **VERIFIED** Prevent expired or invalid promotions from applying.
 - [ ] Test currency conversion, rounding, scheduled updates and historical order prices.
 
 ## Phase 7: Search, filtering and product discovery

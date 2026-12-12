@@ -63,13 +63,14 @@ test("admin, customer, product, and category operations", async () => {
     throw new Error("JWT_SECRET must be configured for administration integration tests");
   }
 
-  const [{ db: testDb }, { default: adminRoutes }, { default: categoryRoutes }, { default: manufacturerRoutes }, { default: inventoryRoutes }, { default: productRoutes }] =
+  const [{ db: testDb }, { default: adminRoutes }, { default: categoryRoutes }, { default: manufacturerRoutes }, { default: inventoryRoutes }, { default: pricingRoutes }, { default: productRoutes }] =
     await Promise.all([
       import("../src/prisma/db.js"),
       import("../src/routes/admin.routes.js"),
       import("../src/routes/category.routes.js"),
       import("../src/routes/manufacturer.routes.js"),
       import("../src/routes/inventory.routes.js"),
+      import("../src/routes/pricing.routes.js"),
       import("../src/routes/product.routes.js"),
     ]);
   db = testDb;
@@ -93,6 +94,7 @@ test("admin, customer, product, and category operations", async () => {
     app.use("/api/categories", categoryRoutes);
     app.use("/api/manufacturers", manufacturerRoutes);
     app.use("/api/inventory", inventoryRoutes);
+    app.use("/api/pricing", pricingRoutes);
     app.use("/api/products", productRoutes);
     server = createServer(app);
     server.listen(0, "127.0.0.1");
@@ -133,6 +135,49 @@ test("admin, customer, product, and category operations", async () => {
     assert.equal(dashboardBody.success, true);
     assert.equal(dashboardBody.data?.currency, "NGN");
     assert.equal(typeof dashboardBody.data?.totalRevenue, "number");
+
+    const exchangeRateResponse = await fetch(
+      `${baseUrl}/api/pricing/exchange-rates`,
+      {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          sourceCurrency: "USD",
+          targetCurrency: "NGN",
+          rate: "1500",
+        }),
+      },
+    );
+    assert.equal(exchangeRateResponse.status, 201);
+
+    const promotionResponse = await fetch(
+      `${baseUrl}/api/pricing/promotions`,
+      {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          name: `Integration Promotion ${suffix}`,
+          code: `SAVE-${suffix}`,
+          type: "PERCENTAGE",
+          value: 10,
+          minimumAmount: 100,
+        }),
+      },
+    );
+    assert.equal(promotionResponse.status, 201);
+
+    const promotionValidation = await fetch(
+      `${baseUrl}/api/pricing/promotions/validate`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          code: `SAVE-${suffix}`,
+          amount: 500,
+        }),
+      },
+    );
+    assert.equal(promotionValidation.status, 200);
 
     const manufacturerResponse = await fetch(`${baseUrl}/api/manufacturers`, {
       method: "POST",
@@ -586,6 +631,25 @@ test("admin, customer, product, and category operations", async () => {
       await db.orm.public.Warehouse
         .where({ id: warehouseId })
         .delete();
+    }
+
+    const exchangeRates = await db.orm.public.ExchangeRate
+      .where({ sourceCurrency: "USD", targetCurrency: "NGN" })
+      .all();
+    for (const exchangeRate of exchangeRates) {
+      await db.orm.public.ExchangeRate
+        .where({ id: exchangeRate.id })
+        .delete();
+    }
+
+    const promotions = await db.orm.public.Promotion
+      .all();
+    for (const promotion of promotions) {
+      if (promotion.name.includes(suffix)) {
+        await db.orm.public.Promotion
+          .where({ id: promotion.id })
+          .delete();
+      }
     }
 
     if (manufacturerId) {

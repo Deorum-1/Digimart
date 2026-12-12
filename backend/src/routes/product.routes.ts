@@ -255,6 +255,10 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
       imageUrl,
       isActive,
       lowStockThreshold,
+      sourcePrice,
+      sourceCurrency,
+      salePrice,
+      compareAtPrice,
     } = req.body;
 
     if (
@@ -320,6 +324,10 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
         imageUrl: imageUrl ?? null,
         isActive: isActive ?? true,
         lowStockThreshold: lowStockThreshold ?? 5,
+        ...(sourcePrice !== undefined && { sourcePrice: Number(sourcePrice).toFixed(2) }),
+        ...(sourceCurrency !== undefined && { sourceCurrency: String(sourceCurrency).toUpperCase() }),
+        ...(salePrice !== undefined && { salePrice: Number(salePrice).toFixed(2) }),
+        ...(compareAtPrice !== undefined && { compareAtPrice: Number(compareAtPrice).toFixed(2) }),
       });
 
       if (initialStock > 0) {
@@ -399,6 +407,10 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       imageUrl,
       isActive,
       lowStockThreshold,
+      sourcePrice,
+      sourceCurrency,
+      salePrice,
+      compareAtPrice,
     } = req.body;
 
     if (stock !== undefined) {
@@ -455,6 +467,10 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       ...(imageUrl !== undefined && { imageUrl }),
       ...(isActive !== undefined && { isActive }),
       ...(lowStockThreshold !== undefined && { lowStockThreshold }),
+      ...(sourcePrice !== undefined && { sourcePrice: Number(sourcePrice).toFixed(2) }),
+      ...(sourceCurrency !== undefined && { sourceCurrency: String(sourceCurrency).toUpperCase() }),
+      ...(salePrice !== undefined && { salePrice: Number(salePrice).toFixed(2) }),
+      ...(compareAtPrice !== undefined && { compareAtPrice: Number(compareAtPrice).toFixed(2) }),
     };
 
     if (Object.keys(updateData).length === 0) {
