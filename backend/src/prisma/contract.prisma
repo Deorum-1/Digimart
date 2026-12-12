@@ -71,8 +71,12 @@ model Product {
   name        String
   slug        String    @unique
   sku         String    @unique
+  manufacturerPartNumber String?
   brand       String
   description String?
+  warranty    String?
+  condition   String    @default("NEW")
+  lifecycleStatus String @default("DRAFT")
   price       Decimal
   stock       Int       @default(0)
   lowStockThreshold Int @default(5)
@@ -85,6 +89,11 @@ model Product {
   orderItems  OrderItem[]
   reviews     Review[]
   inventoryMovements InventoryMovement[]
+  media       ProductMedia[]
+  specifications ProductSpecification[]
+  variants    ProductVariant[]
+  relations   ProductRelation[] @relation("PrimaryProduct")
+  relatedBy   ProductRelation[] @relation("RelatedProduct")
 
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
@@ -309,4 +318,68 @@ model Manufacturer {
   updatedAt    temporal.UpdatedAt
 
   @@index([isActive])
+}
+
+model ProductMedia {
+  id        Uuid    @id @onCreate(uuid(7))
+  productId Uuid
+  url       String
+  altText   String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([productId])
+}
+
+model ProductSpecification {
+  id        Uuid   @id @onCreate(uuid(7))
+  productId Uuid
+  groupName String
+  name      String
+  value     String
+  sortOrder Int    @default(0)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([productId])
+  @@index([groupName])
+}
+
+model ProductVariant {
+  id        Uuid    @id @onCreate(uuid(7))
+  productId Uuid
+  name      String
+  sku       String  @unique
+  price     Decimal?
+  stock     Int     @default(0)
+  isActive  Boolean @default(true)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([productId])
+}
+
+model ProductRelation {
+  id                 Uuid   @id @onCreate(uuid(7))
+  productId          Uuid
+  relatedProductId   Uuid
+  relationType       String
+
+  product            Product @relation("PrimaryProduct", fields: [productId], references: [id], onDelete: Cascade)
+  relatedProduct     Product @relation("RelatedProduct", fields: [relatedProductId], references: [id], onDelete: Cascade)
+
+  createdAt          temporal.CreatedAt
+
+  @@unique([productId, relatedProductId, relationType])
+  @@index([productId])
+  @@index([relatedProductId])
 }

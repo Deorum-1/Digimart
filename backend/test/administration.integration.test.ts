@@ -209,6 +209,50 @@ test("admin, customer, product, and category operations", async () => {
     productId = productBody.data.id;
     assert.equal(productBody.data.lowStockThreshold, 2);
 
+    const mediaResponse = await fetch(
+      `${baseUrl}/api/products/${productId}/media`,
+      {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          url: "https://example.test/product.png",
+          altText: "Integration product",
+          sortOrder: 1,
+        }),
+      },
+    );
+    assert.equal(mediaResponse.status, 201);
+
+    const specificationResponse = await fetch(
+      `${baseUrl}/api/products/${productId}/specifications`,
+      {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          groupName: "Hardware",
+          name: "Ports",
+          value: "8",
+          sortOrder: 1,
+        }),
+      },
+    );
+    assert.equal(specificationResponse.status, 201);
+
+    const variantResponse = await fetch(
+      `${baseUrl}/api/products/${productId}/variants`,
+      {
+        method: "POST",
+        headers: { ...adminHeaders, "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Standard",
+          sku: `VARIANT-${suffix}`,
+          price: "5.00",
+          stock: 2,
+        }),
+      },
+    );
+    assert.equal(variantResponse.status, 201);
+
     const stockUpdate = await fetch(
       `${baseUrl}/api/products/${productId}/stock`,
       {

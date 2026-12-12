@@ -244,8 +244,12 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
       name,
       slug,
       sku,
+      manufacturerPartNumber,
       brand,
       description,
+      warranty,
+      condition,
+      lifecycleStatus,
       price,
       stock,
       imageUrl,
@@ -305,8 +309,12 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
         name,
         slug,
         sku,
+        ...(manufacturerPartNumber !== undefined && { manufacturerPartNumber }),
         brand,
         description: description ?? null,
+        ...(warranty !== undefined && { warranty }),
+        ...(condition !== undefined && { condition }),
+        ...(lifecycleStatus !== undefined && { lifecycleStatus }),
         price: Number(price).toFixed(2),
         stock: initialStock,
         imageUrl: imageUrl ?? null,
@@ -380,8 +388,12 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       name,
       slug,
       sku,
+      manufacturerPartNumber,
       brand,
       description,
+      warranty,
+      condition,
+      lifecycleStatus,
       price,
       stock,
       imageUrl,
@@ -433,8 +445,12 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       ...(name !== undefined && { name }),
       ...(slug !== undefined && { slug }),
       ...(sku !== undefined && { sku }),
+      ...(manufacturerPartNumber !== undefined && { manufacturerPartNumber }),
       ...(brand !== undefined && { brand }),
       ...(description !== undefined && { description }),
+      ...(warranty !== undefined && { warranty }),
+      ...(condition !== undefined && { condition }),
+      ...(lifecycleStatus !== undefined && { lifecycleStatus }),
       ...(price !== undefined ? { price: Number(price).toFixed(2) } : {}),
       ...(imageUrl !== undefined && { imageUrl }),
       ...(isActive !== undefined && { isActive }),
@@ -493,6 +509,116 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       success: false,
       message: "Failed to update product",
     });
+  }
+});
+
+router.get("/:id/media", async (req, res) => {
+  try {
+    const media = await db.orm.public.ProductMedia
+      .where({ productId: req.params.id })
+      .all();
+    res.json({ success: true, message: "Product media fetched successfully", data: media });
+  } catch (error) {
+    console.error("Fetch product media error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch product media" });
+  }
+});
+
+router.post("/:id/media", authenticate, authorize("ADMIN"), async (req, res) => {
+  try {
+    const { url, altText, sortOrder, isPrimary } = req.body;
+    if (typeof url !== "string" || !url.trim()) {
+      res.status(400).json({ success: false, message: "Media URL is required" });
+      return;
+    }
+    const media = await db.orm.public.ProductMedia.create({
+      productId: req.params.id,
+      url: url.trim(),
+      altText: altText ?? null,
+      sortOrder: Number.isInteger(sortOrder) ? sortOrder : 0,
+      isPrimary: typeof isPrimary === "boolean" ? isPrimary : false,
+    });
+    res.status(201).json({ success: true, message: "Product media created", data: media });
+  } catch (error) {
+    console.error("Create product media error:", error);
+    res.status(500).json({ success: false, message: "Failed to create product media" });
+  }
+});
+
+router.get("/:id/specifications", async (req, res) => {
+  try {
+    const specifications = await db.orm.public.ProductSpecification
+      .where({ productId: req.params.id })
+      .all();
+    res.json({ success: true, message: "Product specifications fetched successfully", data: specifications });
+  } catch (error) {
+    console.error("Fetch product specifications error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch product specifications" });
+  }
+});
+
+router.post("/:id/specifications", authenticate, authorize("ADMIN"), async (req, res) => {
+  try {
+    const { groupName, name, value, sortOrder } = req.body;
+    if (
+      typeof groupName !== "string" ||
+      !groupName.trim() ||
+      typeof name !== "string" ||
+      !name.trim() ||
+      typeof value !== "string"
+    ) {
+      res.status(400).json({ success: false, message: "Specification group, name and value are required" });
+      return;
+    }
+    const specification = await db.orm.public.ProductSpecification.create({
+      productId: req.params.id,
+      groupName: groupName.trim(),
+      name: name.trim(),
+      value,
+      sortOrder: Number.isInteger(sortOrder) ? sortOrder : 0,
+    });
+    res.status(201).json({ success: true, message: "Product specification created", data: specification });
+  } catch (error) {
+    console.error("Create product specification error:", error);
+    res.status(500).json({ success: false, message: "Failed to create product specification" });
+  }
+});
+
+router.get("/:id/variants", async (req, res) => {
+  try {
+    const variants = await db.orm.public.ProductVariant
+      .where({ productId: req.params.id })
+      .all();
+    res.json({ success: true, message: "Product variants fetched successfully", data: variants });
+  } catch (error) {
+    console.error("Fetch product variants error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch product variants" });
+  }
+});
+
+router.post("/:id/variants", authenticate, authorize("ADMIN"), async (req, res) => {
+  try {
+    const { name, sku, price, stock, isActive } = req.body;
+    if (typeof name !== "string" || !name.trim() || typeof sku !== "string" || !sku.trim()) {
+      res.status(400).json({ success: false, message: "Variant name and SKU are required" });
+      return;
+    }
+    if (stock !== undefined && (!Number.isInteger(stock) || stock < 0)) {
+      res.status(400).json({ success: false, message: "Variant stock must be a non-negative integer" });
+      return;
+    }
+    const variant = await db.orm.public.ProductVariant.create({
+      productId: req.params.id,
+      name: name.trim(),
+      sku: sku.trim(),
+      price: price === undefined ? null : Number(price).toFixed(2),
+      stock: stock ?? 0,
+      isActive: typeof isActive === "boolean" ? isActive : true,
+    });
+    res.status(201).json({ success: true, message: "Product variant created", data: variant });
+  } catch (error) {
+    console.error("Create product variant error:", error);
+    res.status(500).json({ success: false, message: "Failed to create product variant" });
   }
 });
 

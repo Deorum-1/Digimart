@@ -23,7 +23,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 1 | Backend foundation and administration | **VERIFIED: foundation and integration/unit suites passing** |
 | 2 | Customer and business account systems | **In progress: individual account security and address APIs exist; business tenancy remains incomplete** |
 | 3 | Categories, brands and manufacturers | **In progress: hierarchy and manufacturer APIs verified** |
-| 4 | Advanced product catalogue | Not started |
+| 4 | Advanced product catalogue | **In progress: structured product metadata, media, specifications and variants verified** |
 | 5 | Inventory, suppliers and sourcing | Not started |
 | 6 | Pricing, currencies and promotions | Not started |
 | 7 | Search, filtering and product discovery | Not started |
@@ -231,18 +231,18 @@ Still outstanding in Phase 1:
 
 **Goal:** Support enterprise IT hardware product data beyond a basic name, price and stock record.
 
-- [ ] Product identity, SKU and manufacturer part number.
-- [ ] Product title, slug and descriptions.
-- [ ] Brand, manufacturer and category relationships.
-- [ ] Product images and media gallery.
-- [ ] Product specifications as structured attributes.
+- [x] **VERIFIED** Product identity, SKU and manufacturer part number.
+- [x] **VERIFIED** Product title, slug and descriptions.
+- [x] **VERIFIED** Brand, manufacturer and category relationships.
+- [x] **VERIFIED** Product images and media gallery.
+- [x] **VERIFIED** Product specifications as structured attributes.
 - [ ] Technical specification groups by product type.
-- [ ] Product variants and configurable options.
+- [x] **VERIFIED** Product variants and configurable options.
 - [ ] Related, compatible and accessory products.
 - [ ] Product bundles and kits.
-- [ ] Warranty and support information.
-- [ ] Condition and product-grade fields where relevant.
-- [ ] Product lifecycle and publication status.
+- [x] **VERIFIED** Warranty and support information.
+- [x] **VERIFIED** Condition and product-grade fields where relevant.
+- [x] **VERIFIED** Product lifecycle and publication status.
 - [ ] Draft, review, scheduled and published states.
 - [ ] Product import/export.
 - [ ] Bulk product updates.
