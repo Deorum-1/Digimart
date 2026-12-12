@@ -17,9 +17,10 @@ process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = "test";
 
 test("account refresh, logout, verification and password reset lifecycle", async () => {
-  const [{ db }, { default: authRoutes }] = await Promise.all([
+  const [{ db }, { default: authRoutes }, { default: supportRoutes }] = await Promise.all([
     import("../src/prisma/db.js"),
     import("../src/routes/auth.routes.js"),
+    import("../src/routes/support.routes.js"),
   ]);
 
   const suffix = randomUUID();
@@ -38,6 +39,7 @@ test("account refresh, logout, verification and password reset lifecycle", async
     const app = express();
     app.use(express.json());
     app.use("/api/auth", authRoutes);
+    app.use("/api/support", supportRoutes);
     server = createServer(app);
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -56,6 +58,24 @@ test("account refresh, logout, verification and password reset lifecycle", async
     };
     assert.ok(loginBody.data.token);
     assert.ok(loginBody.data.refreshToken);
+
+    const supportCreate = await fetch(
+      `http://127.0.0.1:${address.port}/api/support`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          category: "ORDER",
+          subject: "Integration support request",
+          description: "Test ticket for account security suite",
+          priority: "MEDIUM",
+        }),
+      },
+    );
+    assert.equal(supportCreate.status, 201);
 
     const refresh = await fetch(`${baseUrl}/refresh`, {
       method: "POST",

@@ -32,7 +32,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 10 | Orders, fulfilment, shipping and after-sales | **In progress: order lifecycle, cancellation and refunds exist; shipment/RMA/warranty workflows remain incomplete** |
 | 11 | Storefront backend integration and content APIs | **In progress: public catalogue, reviews and basic home routes exist; CMS/content APIs remain incomplete** |
 | 12 | Business portal, admin operations and CMS APIs | **In progress: core admin APIs exist; business tenancy and CMS remain incomplete** |
-| 13 | Customer support, analytics and automation | **Not started** |
+| 13 | Customer support, analytics and automation | **In progress: support-ticket creation, ownership, messages and admin status/assignment APIs are verified** |
 | 14 | Security hardening, performance, testing and deployment | **In progress: foundation hardening and integration suites exist; production operations remain incomplete** |
 
 ### Status legend
@@ -464,10 +464,10 @@ Still outstanding in Phase 1:
 
 **Goal:** Add operational intelligence and customer-service workflows.
 
-- [ ] Support ticket creation.
-- [ ] Ticket categories, priority and status.
-- [ ] Ticket assignment and internal notes.
-- [ ] Customer/admin conversation history.
+- [x] **VERIFIED** Support ticket creation.
+- [x] **VERIFIED** Ticket categories, priority and status.
+- [x] **VERIFIED** Ticket assignment and internal notes.
+- [x] **VERIFIED** Customer/admin conversation history.
 - [ ] Attachments with file validation and access controls.
 - [ ] SLA tracking and escalation rules.
 - [ ] Contact/enquiry routing.

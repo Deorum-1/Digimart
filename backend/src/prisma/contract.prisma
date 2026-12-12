@@ -23,6 +23,9 @@ model User {
   refunds     Refund[]
   refreshSessions RefreshSession[]
   accountTokens AccountToken[]
+  supportTickets SupportTicket[] @relation("SupportCustomer")
+  assignedSupportTickets SupportTicket[] @relation("SupportAssignee")
+  supportMessages SupportTicketMessage[]
 
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
@@ -382,4 +385,43 @@ model ProductRelation {
   @@unique([productId, relatedProductId, relationType])
   @@index([productId])
   @@index([relatedProductId])
+}
+
+model SupportTicket {
+  id            Uuid   @id @onCreate(uuid(7))
+  customerId    Uuid
+  assignedAdminId Uuid?
+  category      String
+  priority      String @default("MEDIUM")
+  status        String @default("OPEN")
+  subject       String
+  description   String
+
+  customer      User   @relation("SupportCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  assignedAdmin User?  @relation("SupportAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  messages      SupportTicketMessage[]
+
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  @@index([customerId])
+  @@index([assignedAdminId])
+  @@index([status])
+  @@index([priority])
+}
+
+model SupportTicketMessage {
+  id        Uuid   @id @onCreate(uuid(7))
+  ticketId  Uuid
+  authorId  Uuid
+  message   String
+  isInternal Boolean @default(false)
+
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([ticketId])
+  @@index([authorId])
 }
