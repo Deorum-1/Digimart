@@ -17,6 +17,7 @@ model User {
   reviews      Review[]
   adminActivityLogs AdminActivityLog[]
   inventoryMovements InventoryMovement[]
+  refunds     Refund[]
 
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
@@ -159,6 +160,7 @@ model Payment {
   paidAt          DateTime?
 
   order           Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds         Refund[]
 
   createdAt       temporal.CreatedAt
   updatedAt       temporal.UpdatedAt
@@ -221,4 +223,26 @@ model InventoryMovement {
   @@index([adminId])
   @@index([movementType])
   @@index([createdAt])
+}
+
+model Refund {
+  id                Uuid      @id @onCreate(uuid(7))
+  paymentId         Uuid
+  adminId           Uuid?
+  idempotencyKey    String    @unique
+  amount            Decimal
+  status            String    @default("PENDING")
+  providerReference String?
+  reason            String?
+  failureReason     String?
+
+  payment           Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  admin             User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  createdAt         temporal.CreatedAt
+  updatedAt         temporal.UpdatedAt
+
+  @@index([paymentId])
+  @@index([adminId])
+  @@index([status])
 }

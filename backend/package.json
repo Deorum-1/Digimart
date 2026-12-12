@@ -17,7 +17,7 @@
   "scripts": {
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit",
-    "test:integration": "node --import tsx --test test/order-inventory.integration.test.ts"
+    "test:integration": "node --import tsx --test test/order-inventory.integration.test.ts test/payment-management.integration.test.ts"
   },
   "overrides": {
     "tar": "^8.0.2"
