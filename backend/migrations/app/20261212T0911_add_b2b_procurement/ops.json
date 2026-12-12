@@ -1,0 +1,1568 @@
+[
+  {
+    "id": "table.Business",
+    "label": "Create table \"Business\"",
+    "summary": "Creates table \"Business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Business\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Business\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Business\"",
+        "sql": "CREATE TABLE \"public\".\"Business\" (\n  \"businessType\" text,\n  \"companySize\" text,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"industry\" text,\n  \"legalName\" text NOT NULL,\n  \"operationalAddress\" text,\n  \"phone\" text,\n  \"registeredAddress\" text,\n  \"registrationNumber\" text,\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"tradingName\" text,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"verificationStatus\" text DEFAULT 'NOT_SUBMITTED' NOT NULL,\n  \"website\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Business\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Business\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Business\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.BusinessMember",
+    "label": "Create table \"BusinessMember\"",
+    "summary": "Creates table \"BusinessMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "BusinessMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"BusinessMember\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"BusinessMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"BusinessMember\"",
+        "sql": "CREATE TABLE \"public\".\"BusinessMember\" (\n  \"businessId\" uuid NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"role\" text DEFAULT 'EMPLOYEE' NOT NULL,\n  \"status\" text DEFAULT 'ACTIVE' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"BusinessMember\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"BusinessMember\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Quote",
+    "label": "Create table \"Quote\"",
+    "summary": "Creates table \"Quote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Quote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Quote\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Quote\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Quote\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Quote\"",
+        "sql": "CREATE TABLE \"public\".\"Quote\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"deliveryCost\" numeric DEFAULT '0'::numeric NOT NULL,\n  \"expiresAt\" timestamptz(3),\n  \"id\" uuid NOT NULL,\n  \"notes\" text,\n  \"quoteNumber\" text NOT NULL,\n  \"rfqId\" uuid NOT NULL,\n  \"status\" text DEFAULT 'DRAFT' NOT NULL,\n  \"taxAmount\" numeric DEFAULT '0'::numeric NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Quote\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Quote\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Quote\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.QuoteItem",
+    "label": "Create table \"QuoteItem\"",
+    "summary": "Creates table \"QuoteItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "QuoteItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"QuoteItem\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"QuoteItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"QuoteItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"QuoteItem\"",
+        "sql": "CREATE TABLE \"public\".\"QuoteItem\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"discount\" numeric DEFAULT '0'::numeric NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"quantity\" int4 NOT NULL,\n  \"quoteId\" uuid NOT NULL,\n  \"rfqItemId\" uuid NOT NULL,\n  \"taxAmount\" numeric DEFAULT '0'::numeric NOT NULL,\n  \"unitPrice\" numeric NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"QuoteItem\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"QuoteItem\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"QuoteItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.Rfq",
+    "label": "Create table \"Rfq\"",
+    "summary": "Creates table \"Rfq\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Rfq"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Rfq\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Rfq\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Rfq\"",
+        "sql": "CREATE TABLE \"public\".\"Rfq\" (\n  \"businessId\" uuid NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"description\" text,\n  \"expiresAt\" timestamptz(3),\n  \"id\" uuid NOT NULL,\n  \"requestedBy\" uuid NOT NULL,\n  \"rfqNumber\" text NOT NULL,\n  \"status\" text DEFAULT 'SUBMITTED' NOT NULL,\n  \"title\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Rfq\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Rfq\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.RfqItem",
+    "label": "Create table \"RfqItem\"",
+    "summary": "Creates table \"RfqItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "RfqItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"RfqItem\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RfqItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"RfqItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"RfqItem\"",
+        "sql": "CREATE TABLE \"public\".\"RfqItem\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"productId\" uuid,\n  \"quantity\" int4 NOT NULL,\n  \"rfqId\" uuid NOT NULL,\n  \"sku\" text,\n  \"specification\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"RfqItem\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"RfqItem\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"RfqItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.Business.Business_legalName_key",
+    "label": "Add unique constraint on \"Business\" (legalName)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Business_legalName_key",
+        "table": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Business_legalName_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Business_legalName_key",
+          "public",
+          "\"public\".\"Business\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Business_legalName_key\" on \"Business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Business_legalName_key\"",
+        "sql": "ALTER TABLE \"public\".\"Business\" ADD CONSTRAINT \"Business_legalName_key\" UNIQUE (\"legalName\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Business_legalName_key\" exists on (legalName)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Business_legalName_key",
+          "public",
+          "\"public\".\"Business\"",
+          "u",
+          "[\"legalName\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Business.Business_registrationNumber_key",
+    "label": "Add unique constraint on \"Business\" (registrationNumber)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Business_registrationNumber_key",
+        "table": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Business_registrationNumber_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Business_registrationNumber_key",
+          "public",
+          "\"public\".\"Business\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Business_registrationNumber_key\" on \"Business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Business_registrationNumber_key\"",
+        "sql": "ALTER TABLE \"public\".\"Business\" ADD CONSTRAINT \"Business_registrationNumber_key\" UNIQUE (\"registrationNumber\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Business_registrationNumber_key\" exists on (registrationNumber)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Business_registrationNumber_key",
+          "public",
+          "\"public\".\"Business\"",
+          "u",
+          "[\"registrationNumber\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.BusinessMember.BusinessMember_businessId_userId_key",
+    "label": "Add unique constraint on \"BusinessMember\" (businessId, userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "BusinessMember_businessId_userId_key",
+        "table": "BusinessMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"BusinessMember_businessId_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BusinessMember_businessId_userId_key",
+          "public",
+          "\"public\".\"BusinessMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"BusinessMember_businessId_userId_key\" on \"BusinessMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"BusinessMember_businessId_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"BusinessMember\" ADD CONSTRAINT \"BusinessMember_businessId_userId_key\" UNIQUE (\"businessId\", \"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"BusinessMember_businessId_userId_key\" exists on (businessId, userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "BusinessMember_businessId_userId_key",
+          "public",
+          "\"public\".\"BusinessMember\"",
+          "u",
+          "[\"businessId\",\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Quote.Quote_quoteNumber_key",
+    "label": "Add unique constraint on \"Quote\" (quoteNumber)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Quote_quoteNumber_key",
+        "table": "Quote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Quote_quoteNumber_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quote_quoteNumber_key",
+          "public",
+          "\"public\".\"Quote\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Quote_quoteNumber_key\" on \"Quote\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Quote_quoteNumber_key\"",
+        "sql": "ALTER TABLE \"public\".\"Quote\" ADD CONSTRAINT \"Quote_quoteNumber_key\" UNIQUE (\"quoteNumber\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Quote_quoteNumber_key\" exists on (quoteNumber)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Quote_quoteNumber_key",
+          "public",
+          "\"public\".\"Quote\"",
+          "u",
+          "[\"quoteNumber\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.QuoteItem.QuoteItem_quoteId_rfqItemId_key",
+    "label": "Add unique constraint on \"QuoteItem\" (quoteId, rfqItemId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "QuoteItem_quoteId_rfqItemId_key",
+        "table": "QuoteItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"QuoteItem_quoteId_rfqItemId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuoteItem_quoteId_rfqItemId_key",
+          "public",
+          "\"public\".\"QuoteItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"QuoteItem_quoteId_rfqItemId_key\" on \"QuoteItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"QuoteItem_quoteId_rfqItemId_key\"",
+        "sql": "ALTER TABLE \"public\".\"QuoteItem\" ADD CONSTRAINT \"QuoteItem_quoteId_rfqItemId_key\" UNIQUE (\"quoteId\", \"rfqItemId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"QuoteItem_quoteId_rfqItemId_key\" exists on (quoteId, rfqItemId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "QuoteItem_quoteId_rfqItemId_key",
+          "public",
+          "\"public\".\"QuoteItem\"",
+          "u",
+          "[\"quoteId\",\"rfqItemId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Rfq.Rfq_rfqNumber_key",
+    "label": "Add unique constraint on \"Rfq\" (rfqNumber)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Rfq_rfqNumber_key",
+        "table": "Rfq"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Rfq_rfqNumber_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Rfq_rfqNumber_key",
+          "public",
+          "\"public\".\"Rfq\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Rfq_rfqNumber_key\" on \"Rfq\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Rfq_rfqNumber_key\"",
+        "sql": "ALTER TABLE \"public\".\"Rfq\" ADD CONSTRAINT \"Rfq_rfqNumber_key\" UNIQUE (\"rfqNumber\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Rfq_rfqNumber_key\" exists on (rfqNumber)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Rfq_rfqNumber_key",
+          "public",
+          "\"public\".\"Rfq\"",
+          "u",
+          "[\"rfqNumber\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Business.Business_status_idx_e98638ab",
+    "label": "Create index \"Business_status_idx_e98638ab\" on \"Business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Business_status_idx_e98638ab",
+        "table": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Business_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Business_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Business_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Business_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"Business_status_idx_e98638ab\" ON \"public\".\"Business\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Business_status_idx_e98638ab\" exists on \"Business\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Business_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"Business\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Business.Business_verificationStatus_idx_d9c050e0",
+    "label": "Create index \"Business_verificationStatus_idx_d9c050e0\" on \"Business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Business_verificationStatus_idx_d9c050e0",
+        "table": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Business_verificationStatus_idx_d9c050e0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Business_verificationStatus_idx_d9c050e0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Business_verificationStatus_idx_d9c050e0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Business_verificationStatus_idx_d9c050e0\"",
+        "sql": "CREATE INDEX \"Business_verificationStatus_idx_d9c050e0\" ON \"public\".\"Business\" (\"verificationStatus\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Business_verificationStatus_idx_d9c050e0\" exists on \"Business\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Business_verificationStatus_idx_d9c050e0\"",
+          "i",
+          "I",
+          "\"public\".\"Business\"",
+          "btree",
+          "[\"verificationStatus\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BusinessMember.BusinessMember_businessId_idx_ae0ed511",
+    "label": "Create index \"BusinessMember_businessId_idx_ae0ed511\" on \"BusinessMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BusinessMember_businessId_idx_ae0ed511",
+        "table": "BusinessMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BusinessMember_businessId_idx_ae0ed511\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember_businessId_idx_ae0ed511\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BusinessMember_businessId_idx_ae0ed511\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BusinessMember_businessId_idx_ae0ed511\"",
+        "sql": "CREATE INDEX \"BusinessMember_businessId_idx_ae0ed511\" ON \"public\".\"BusinessMember\" (\"businessId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BusinessMember_businessId_idx_ae0ed511\" exists on \"BusinessMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember_businessId_idx_ae0ed511\"",
+          "i",
+          "I",
+          "\"public\".\"BusinessMember\"",
+          "btree",
+          "[\"businessId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BusinessMember.BusinessMember_status_idx_e98638ab",
+    "label": "Create index \"BusinessMember_status_idx_e98638ab\" on \"BusinessMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BusinessMember_status_idx_e98638ab",
+        "table": "BusinessMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BusinessMember_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BusinessMember_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BusinessMember_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"BusinessMember_status_idx_e98638ab\" ON \"public\".\"BusinessMember\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BusinessMember_status_idx_e98638ab\" exists on \"BusinessMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"BusinessMember\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BusinessMember.BusinessMember_userId_idx_a489d58a",
+    "label": "Create index \"BusinessMember_userId_idx_a489d58a\" on \"BusinessMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BusinessMember_userId_idx_a489d58a",
+        "table": "BusinessMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BusinessMember_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BusinessMember_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BusinessMember_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"BusinessMember_userId_idx_a489d58a\" ON \"public\".\"BusinessMember\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BusinessMember_userId_idx_a489d58a\" exists on \"BusinessMember\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessMember_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"BusinessMember\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Quote.Quote_rfqId_idx_feb32f22",
+    "label": "Create index \"Quote_rfqId_idx_feb32f22\" on \"Quote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Quote_rfqId_idx_feb32f22",
+        "table": "Quote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Quote_rfqId_idx_feb32f22\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Quote_rfqId_idx_feb32f22\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Quote_rfqId_idx_feb32f22\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Quote_rfqId_idx_feb32f22\"",
+        "sql": "CREATE INDEX \"Quote_rfqId_idx_feb32f22\" ON \"public\".\"Quote\" (\"rfqId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Quote_rfqId_idx_feb32f22\" exists on \"Quote\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Quote_rfqId_idx_feb32f22\"",
+          "i",
+          "I",
+          "\"public\".\"Quote\"",
+          "btree",
+          "[\"rfqId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Quote.Quote_status_idx_e98638ab",
+    "label": "Create index \"Quote_status_idx_e98638ab\" on \"Quote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Quote_status_idx_e98638ab",
+        "table": "Quote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Quote_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Quote_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Quote_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Quote_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"Quote_status_idx_e98638ab\" ON \"public\".\"Quote\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Quote_status_idx_e98638ab\" exists on \"Quote\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Quote_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"Quote\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.QuoteItem.QuoteItem_quoteId_idx_a7628ce5",
+    "label": "Create index \"QuoteItem_quoteId_idx_a7628ce5\" on \"QuoteItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "QuoteItem_quoteId_idx_a7628ce5",
+        "table": "QuoteItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"QuoteItem_quoteId_idx_a7628ce5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"QuoteItem_quoteId_idx_a7628ce5\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"QuoteItem_quoteId_idx_a7628ce5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"QuoteItem_quoteId_idx_a7628ce5\"",
+        "sql": "CREATE INDEX \"QuoteItem_quoteId_idx_a7628ce5\" ON \"public\".\"QuoteItem\" (\"quoteId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"QuoteItem_quoteId_idx_a7628ce5\" exists on \"QuoteItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"QuoteItem_quoteId_idx_a7628ce5\"",
+          "i",
+          "I",
+          "\"public\".\"QuoteItem\"",
+          "btree",
+          "[\"quoteId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.QuoteItem.QuoteItem_rfqItemId_idx_44db41a7",
+    "label": "Create index \"QuoteItem_rfqItemId_idx_44db41a7\" on \"QuoteItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "QuoteItem_rfqItemId_idx_44db41a7",
+        "table": "QuoteItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"QuoteItem_rfqItemId_idx_44db41a7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"QuoteItem_rfqItemId_idx_44db41a7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"QuoteItem_rfqItemId_idx_44db41a7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"QuoteItem_rfqItemId_idx_44db41a7\"",
+        "sql": "CREATE INDEX \"QuoteItem_rfqItemId_idx_44db41a7\" ON \"public\".\"QuoteItem\" (\"rfqItemId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"QuoteItem_rfqItemId_idx_44db41a7\" exists on \"QuoteItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"QuoteItem_rfqItemId_idx_44db41a7\"",
+          "i",
+          "I",
+          "\"public\".\"QuoteItem\"",
+          "btree",
+          "[\"rfqItemId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Rfq.Rfq_businessId_idx_ae0ed511",
+    "label": "Create index \"Rfq_businessId_idx_ae0ed511\" on \"Rfq\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Rfq_businessId_idx_ae0ed511",
+        "table": "Rfq"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Rfq_businessId_idx_ae0ed511\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq_businessId_idx_ae0ed511\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Rfq_businessId_idx_ae0ed511\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Rfq_businessId_idx_ae0ed511\"",
+        "sql": "CREATE INDEX \"Rfq_businessId_idx_ae0ed511\" ON \"public\".\"Rfq\" (\"businessId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Rfq_businessId_idx_ae0ed511\" exists on \"Rfq\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq_businessId_idx_ae0ed511\"",
+          "i",
+          "I",
+          "\"public\".\"Rfq\"",
+          "btree",
+          "[\"businessId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Rfq.Rfq_requestedBy_idx_e2539833",
+    "label": "Create index \"Rfq_requestedBy_idx_e2539833\" on \"Rfq\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Rfq_requestedBy_idx_e2539833",
+        "table": "Rfq"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Rfq_requestedBy_idx_e2539833\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq_requestedBy_idx_e2539833\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Rfq_requestedBy_idx_e2539833\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Rfq_requestedBy_idx_e2539833\"",
+        "sql": "CREATE INDEX \"Rfq_requestedBy_idx_e2539833\" ON \"public\".\"Rfq\" (\"requestedBy\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Rfq_requestedBy_idx_e2539833\" exists on \"Rfq\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq_requestedBy_idx_e2539833\"",
+          "i",
+          "I",
+          "\"public\".\"Rfq\"",
+          "btree",
+          "[\"requestedBy\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Rfq.Rfq_status_idx_e98638ab",
+    "label": "Create index \"Rfq_status_idx_e98638ab\" on \"Rfq\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Rfq_status_idx_e98638ab",
+        "table": "Rfq"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Rfq_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Rfq_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Rfq_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"Rfq_status_idx_e98638ab\" ON \"public\".\"Rfq\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Rfq_status_idx_e98638ab\" exists on \"Rfq\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Rfq_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"Rfq\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RfqItem.RfqItem_productId_idx_5858600a",
+    "label": "Create index \"RfqItem_productId_idx_5858600a\" on \"RfqItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RfqItem_productId_idx_5858600a",
+        "table": "RfqItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RfqItem_productId_idx_5858600a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RfqItem_productId_idx_5858600a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RfqItem_productId_idx_5858600a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RfqItem_productId_idx_5858600a\"",
+        "sql": "CREATE INDEX \"RfqItem_productId_idx_5858600a\" ON \"public\".\"RfqItem\" (\"productId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RfqItem_productId_idx_5858600a\" exists on \"RfqItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RfqItem_productId_idx_5858600a\"",
+          "i",
+          "I",
+          "\"public\".\"RfqItem\"",
+          "btree",
+          "[\"productId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.RfqItem.RfqItem_rfqId_idx_feb32f22",
+    "label": "Create index \"RfqItem_rfqId_idx_feb32f22\" on \"RfqItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RfqItem_rfqId_idx_feb32f22",
+        "table": "RfqItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RfqItem_rfqId_idx_feb32f22\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RfqItem_rfqId_idx_feb32f22\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RfqItem_rfqId_idx_feb32f22\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"RfqItem_rfqId_idx_feb32f22\"",
+        "sql": "CREATE INDEX \"RfqItem_rfqId_idx_feb32f22\" ON \"public\".\"RfqItem\" (\"rfqId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RfqItem_rfqId_idx_feb32f22\" exists on \"RfqItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"RfqItem_rfqId_idx_feb32f22\"",
+          "i",
+          "I",
+          "\"public\".\"RfqItem\"",
+          "btree",
+          "[\"rfqId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BusinessMember.BusinessMember_businessId_fkey",
+    "label": "Add foreign key \"BusinessMember_businessId_fkey\" on \"BusinessMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BusinessMember_businessId_fkey",
+        "table": "BusinessMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BusinessMember_businessId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BusinessMember_businessId_fkey",
+          "public",
+          "\"public\".\"BusinessMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BusinessMember_businessId_fkey\" on \"BusinessMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BusinessMember_businessId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BusinessMember\"\nADD CONSTRAINT \"BusinessMember_businessId_fkey\"\nFOREIGN KEY (\"businessId\")\nREFERENCES \"public\".\"Business\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BusinessMember_businessId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BusinessMember_businessId_fkey",
+          "public",
+          "\"public\".\"BusinessMember\"",
+          "f",
+          "[\"businessId\"]",
+          "\"public\".\"Business\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BusinessMember.BusinessMember_userId_fkey",
+    "label": "Add foreign key \"BusinessMember_userId_fkey\" on \"BusinessMember\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BusinessMember_userId_fkey",
+        "table": "BusinessMember"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BusinessMember_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BusinessMember_userId_fkey",
+          "public",
+          "\"public\".\"BusinessMember\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BusinessMember_userId_fkey\" on \"BusinessMember\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BusinessMember_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BusinessMember\"\nADD CONSTRAINT \"BusinessMember_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BusinessMember_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BusinessMember_userId_fkey",
+          "public",
+          "\"public\".\"BusinessMember\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Quote.Quote_rfqId_fkey",
+    "label": "Add foreign key \"Quote_rfqId_fkey\" on \"Quote\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Quote_rfqId_fkey",
+        "table": "Quote"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Quote_rfqId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Quote_rfqId_fkey",
+          "public",
+          "\"public\".\"Quote\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Quote_rfqId_fkey\" on \"Quote\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Quote_rfqId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Quote\"\nADD CONSTRAINT \"Quote_rfqId_fkey\"\nFOREIGN KEY (\"rfqId\")\nREFERENCES \"public\".\"Rfq\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Quote_rfqId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Quote_rfqId_fkey",
+          "public",
+          "\"public\".\"Quote\"",
+          "f",
+          "[\"rfqId\"]",
+          "\"public\".\"Rfq\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.QuoteItem.QuoteItem_quoteId_fkey",
+    "label": "Add foreign key \"QuoteItem_quoteId_fkey\" on \"QuoteItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "QuoteItem_quoteId_fkey",
+        "table": "QuoteItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"QuoteItem_quoteId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "QuoteItem_quoteId_fkey",
+          "public",
+          "\"public\".\"QuoteItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"QuoteItem_quoteId_fkey\" on \"QuoteItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"QuoteItem_quoteId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"QuoteItem\"\nADD CONSTRAINT \"QuoteItem_quoteId_fkey\"\nFOREIGN KEY (\"quoteId\")\nREFERENCES \"public\".\"Quote\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"QuoteItem_quoteId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "QuoteItem_quoteId_fkey",
+          "public",
+          "\"public\".\"QuoteItem\"",
+          "f",
+          "[\"quoteId\"]",
+          "\"public\".\"Quote\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Rfq.Rfq_businessId_fkey",
+    "label": "Add foreign key \"Rfq_businessId_fkey\" on \"Rfq\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Rfq_businessId_fkey",
+        "table": "Rfq"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Rfq_businessId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Rfq_businessId_fkey",
+          "public",
+          "\"public\".\"Rfq\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Rfq_businessId_fkey\" on \"Rfq\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Rfq_businessId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Rfq\"\nADD CONSTRAINT \"Rfq_businessId_fkey\"\nFOREIGN KEY (\"businessId\")\nREFERENCES \"public\".\"Business\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Rfq_businessId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Rfq_businessId_fkey",
+          "public",
+          "\"public\".\"Rfq\"",
+          "f",
+          "[\"businessId\"]",
+          "\"public\".\"Business\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.RfqItem.RfqItem_rfqId_fkey",
+    "label": "Add foreign key \"RfqItem_rfqId_fkey\" on \"RfqItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "RfqItem_rfqId_fkey",
+        "table": "RfqItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"RfqItem_rfqId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RfqItem_rfqId_fkey",
+          "public",
+          "\"public\".\"RfqItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"RfqItem_rfqId_fkey\" on \"RfqItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"RfqItem_rfqId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"RfqItem\"\nADD CONSTRAINT \"RfqItem_rfqId_fkey\"\nFOREIGN KEY (\"rfqId\")\nREFERENCES \"public\".\"Rfq\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"RfqItem_rfqId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "RfqItem_rfqId_fkey",
+          "public",
+          "\"public\".\"RfqItem\"",
+          "f",
+          "[\"rfqId\"]",
+          "\"public\".\"Rfq\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

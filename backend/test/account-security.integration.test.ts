@@ -17,10 +17,11 @@ process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = "test";
 
 test("account refresh, logout, verification and password reset lifecycle", async () => {
-  const [{ db }, { default: authRoutes }, { default: supportRoutes }] = await Promise.all([
+  const [{ db }, { default: authRoutes }, { default: supportRoutes }, { default: procurementRoutes }] = await Promise.all([
     import("../src/prisma/db.js"),
     import("../src/routes/auth.routes.js"),
     import("../src/routes/support.routes.js"),
+    import("../src/routes/procurement.routes.js"),
   ]);
 
   const suffix = randomUUID();
@@ -40,6 +41,7 @@ test("account refresh, logout, verification and password reset lifecycle", async
     app.use(express.json());
     app.use("/api/auth", authRoutes);
     app.use("/api/support", supportRoutes);
+    app.use("/api/procurement", procurementRoutes);
     server = createServer(app);
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -58,6 +60,47 @@ test("account refresh, logout, verification and password reset lifecycle", async
     };
     assert.ok(loginBody.data.token);
     assert.ok(loginBody.data.refreshToken);
+
+    const businessCreate = await fetch(
+      `http://127.0.0.1:${address.port}/api/procurement/businesses`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          legalName: `Integration Business ${suffix}`,
+          email: `business-${suffix}@example.test`,
+          industry: "Technology",
+        }),
+      },
+    );
+    assert.equal(businessCreate.status, 201);
+    const businessBody = await businessCreate.json() as {
+      data: { id: string };
+    };
+
+    const rfqCreate = await fetch(
+      `http://127.0.0.1:${address.port}/api/procurement/rfqs`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${loginBody.data.token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          businessId: businessBody.data.id,
+          title: "Enterprise network equipment",
+          items: [{
+            name: "Managed switch",
+            quantity: 10,
+            specification: "24-port",
+          }],
+        }),
+      },
+    );
+    assert.equal(rfqCreate.status, 201);
 
     const supportCreate = await fetch(
       `http://127.0.0.1:${address.port}/api/support`,
@@ -171,6 +214,17 @@ test("account refresh, logout, verification and password reset lifecycle", async
       .all();
     for (const token of tokens) {
       await db.orm.public.AccountToken.where({ id: token.id }).delete();
+    }
+    const memberships = await db.orm.public.BusinessMember
+      .where({ userId: user.id })
+      .all();
+    for (const membership of memberships) {
+      await db.orm.public.BusinessMember
+        .where({ id: membership.id })
+        .delete();
+      await db.orm.public.Business
+        .where({ id: membership.businessId })
+        .delete();
     }
     await db.orm.public.User.where({ id: user.id }).delete();
   }

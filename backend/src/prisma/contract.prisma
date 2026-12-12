@@ -26,6 +26,7 @@ model User {
   supportTickets SupportTicket[] @relation("SupportCustomer")
   assignedSupportTickets SupportTicket[] @relation("SupportAssignee")
   supportMessages SupportTicketMessage[]
+  businessMemberships BusinessMember[]
 
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
@@ -479,6 +480,126 @@ model Promotion {
   @@index([isActive])
   @@index([startAt])
   @@index([endAt])
+}
+
+model Business {
+  id                 Uuid   @id @onCreate(uuid(7))
+  legalName          String @unique
+  tradingName        String?
+  registrationNumber String? @unique
+  industry           String?
+  companySize        String?
+  businessType       String?
+  email              String
+  phone              String?
+  website            String?
+  status             String @default("PENDING")
+  verificationStatus String @default("NOT_SUBMITTED")
+  registeredAddress  String?
+  operationalAddress String?
+
+  members            BusinessMember[]
+  rfqs               Rfq[]
+
+  createdAt          temporal.CreatedAt
+  updatedAt          temporal.UpdatedAt
+
+  @@index([status])
+  @@index([verificationStatus])
+}
+
+model BusinessMember {
+  id         Uuid   @id @onCreate(uuid(7))
+  businessId Uuid
+  userId     Uuid
+  role       String @default("EMPLOYEE")
+  status     String @default("ACTIVE")
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@unique([businessId, userId])
+  @@index([userId])
+  @@index([status])
+}
+
+model Rfq {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  requestedBy Uuid
+  rfqNumber   String @unique
+  status      String @default("SUBMITTED")
+  title       String
+  description String?
+  expiresAt   DateTime?
+
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items       RfqItem[]
+  quotes      Quote[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([businessId])
+  @@index([requestedBy])
+  @@index([status])
+}
+
+model RfqItem {
+  id       Uuid   @id @onCreate(uuid(7))
+  rfqId    Uuid
+  productId Uuid?
+  name     String
+  sku      String?
+  quantity Int
+  specification String?
+
+  rfq      Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([rfqId])
+  @@index([productId])
+}
+
+model Quote {
+  id         Uuid   @id @onCreate(uuid(7))
+  rfqId      Uuid
+  quoteNumber String @unique
+  status     String @default("DRAFT")
+  expiresAt  DateTime?
+  deliveryCost Decimal @default(0)
+  taxAmount Decimal @default(0)
+  notes      String?
+
+  rfq        Rfq @relation(fields: [rfqId], references: [id], onDelete: Restrict)
+  items      QuoteItem[]
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@index([rfqId])
+  @@index([status])
+}
+
+model QuoteItem {
+  id        Uuid @id @onCreate(uuid(7))
+  quoteId   Uuid
+  rfqItemId Uuid
+  unitPrice Decimal
+  quantity  Int
+  discount  Decimal @default(0)
+  taxAmount Decimal @default(0)
+
+  quote     Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@unique([quoteId, rfqItemId])
+  @@index([rfqItemId])
 }
 
 model RefreshSession {

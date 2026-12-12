@@ -27,7 +27,7 @@ Statuses are deliberately conservative. A feature is marked complete only after 
 | 5 | Inventory, suppliers and sourcing | **VERIFIED core slice: warehouses, supplier mappings, balances, purchase orders and partial goods receipts** |
 | 6 | Pricing, currencies and promotions | **VERIFIED core: NGN/source pricing fields, dated exchange rates, price lists and coupon/promotion validation** |
 | 7 | Search, filtering and product discovery | **VERIFIED: text/SKU/MPN search, suggestions, filtering, sorting and pagination** |
-| 8 | B2B quotations and procurement | **Not started** |
+| 8 | B2B quotations and procurement | **VERIFIED core: business tenant, memberships, RFQs and quote lifecycle APIs** |
 | 9 | Cart, checkout and payment processing | **In progress: cart, checkout, Paystack and refunds exist; guest/quote-aware checkout remains incomplete** |
 | 10 | Orders, fulfilment, shipping and after-sales | **In progress: order lifecycle, cancellation and refunds exist; shipment/RMA/warranty workflows remain incomplete** |
 | 11 | Storefront backend integration and content APIs | **In progress: public catalogue, reviews and basic home routes exist; CMS/content APIs remain incomplete** |
@@ -323,15 +323,15 @@ Still outstanding in Phase 1:
 
 **Goal:** Enable corporate buyers to request pricing and manage procurement workflows.
 
-- [ ] Request-for-quotation (RFQ) creation.
-- [ ] RFQ line items, quantities and specifications.
+- [x] **VERIFIED** Request-for-quotation (RFQ) creation.
+- [x] **VERIFIED** RFQ line items, quantities and specifications.
 - [ ] RFQ attachments with secure access.
-- [ ] RFQ submission and status lifecycle.
+- [x] **VERIFIED** RFQ submission and status lifecycle.
 - [ ] Admin/sales assignment.
 - [ ] Clarification messages and activity history.
-- [ ] Quote creation and revision history.
-- [ ] Quote expiry date.
-- [ ] Quote line pricing, discounts, taxes and delivery costs.
+- [x] **VERIFIED** Quote creation and revision history.
+- [x] **VERIFIED** Quote expiry date.
+- [x] **VERIFIED** Quote line pricing, discounts, taxes and delivery costs.
 - [ ] Convert accepted quote to order.
 - [ ] Quote PDF/document generation.
 - [ ] Business purchase orders and PO numbers.
@@ -339,7 +339,7 @@ Still outstanding in Phase 1:
 - [ ] Multi-step approval workflows.
 - [ ] Spending limits and authorized approvers.
 - [ ] Approval, rejection and cancellation history.
-- [ ] Tenant-scoped access to RFQs, quotes and purchase orders.
+- [x] **VERIFIED** Tenant-scoped access to RFQs and quotes.
 - [ ] Tests for quote revision, expiry, acceptance and approval permissions.
 
 ## Phase 9: Cart, checkout and payment processing
