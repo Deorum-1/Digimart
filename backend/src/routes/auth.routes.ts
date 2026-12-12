@@ -6,8 +6,17 @@ import {
   authenticate,
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
+import { environment } from "../config/environment.js";
+import { createInMemoryRateLimit } from "../middleware/rate-limit.middleware.js";
+import { createHash, randomBytes } from "node:crypto";
 
 const router = Router();
+const authRateLimit = createInMemoryRateLimit(15 * 60 * 1000, 20);
+const hashToken = (token: string) =>
+  createHash("sha256").update(token).digest("hex");
+const createOpaqueToken = () => randomBytes(48).toString("hex");
+
+router.use(authRateLimit);
 
 // POST /api/auth/register
 router.post("/register", async (req, res) => {
@@ -126,7 +135,7 @@ router.post("/login", async (req, res) => {
     }
 
     // Check account status
-    if (!user.isActive) {
+    if (!user.isActive || user.isDeleted) {
       res.status(403).json({
         success: false,
         message: "Your account has been deactivated",
@@ -145,28 +154,32 @@ router.post("/login", async (req, res) => {
       return;
     }
 
-    // Check JWT secret
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new Error("JWT_SECRET is not configured");
-    }
-
     // Generate access token
     const token = jwt.sign(
       {
         userId: user.id,
         role: user.role,
       },
-      jwtSecret,
-      { expiresIn: "1h" },
+      environment.jwtSecret,
+      {
+        expiresIn: "1h",
+        issuer: environment.jwtIssuer,
+        audience: environment.jwtAudience,
+      },
     );
+    const refreshToken = createOpaqueToken();
+    await db.orm.public.RefreshSession.create({
+      userId: user.id,
+      tokenHash: hashToken(refreshToken),
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    });
 
     res.json({
       success: true,
       message: "Login successful",
       data: {
         token,
+        refreshToken,
         user: {
           id: user.id,
           email: user.email,
@@ -182,6 +195,322 @@ router.post("/login", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Login failed",
+    });
+  }
+});
+
+// POST /api/auth/refresh
+router.post("/refresh", async (req, res) => {
+  try {
+    const refreshToken =
+      typeof req.body?.refreshToken === "string"
+        ? req.body.refreshToken.trim()
+        : "";
+    if (!refreshToken) {
+      res.status(400).json({
+        success: false,
+        code: "REFRESH_TOKEN_REQUIRED",
+        message: "Refresh token is required",
+      });
+      return;
+    }
+
+    const session = await db.orm.public.RefreshSession
+      .where({ tokenHash: hashToken(refreshToken) })
+      .first();
+    if (
+      !session ||
+      session.revokedAt ||
+      session.expiresAt.getTime() <= Date.now()
+    ) {
+      res.status(401).json({
+        success: false,
+        code: "INVALID_REFRESH_TOKEN",
+        message: "Refresh token is invalid or expired",
+      });
+      return;
+    }
+
+    const user = await db.orm.public.User
+      .where({ id: session.userId })
+      .first();
+    if (!user || !user.isActive || user.isDeleted) {
+      res.status(403).json({
+        success: false,
+        code: "ACCOUNT_UNAVAILABLE",
+        message: "Account is unavailable",
+      });
+      return;
+    }
+
+    const newRefreshToken = createOpaqueToken();
+    await db.orm.public.RefreshSession
+      .where({ id: session.id })
+      .update({ revokedAt: new Date() });
+    await db.orm.public.RefreshSession.create({
+      userId: user.id,
+      tokenHash: hashToken(newRefreshToken),
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    });
+
+    const accessToken = jwt.sign(
+      { userId: user.id, role: user.role },
+      environment.jwtSecret,
+      {
+        expiresIn: "1h",
+        issuer: environment.jwtIssuer,
+        audience: environment.jwtAudience,
+      },
+    );
+
+    res.json({
+      success: true,
+      message: "Session refreshed successfully",
+      data: { token: accessToken, refreshToken: newRefreshToken },
+    });
+  } catch (error) {
+    console.error("Refresh token error:", error);
+    res.status(500).json({
+      success: false,
+      code: "REFRESH_FAILED",
+      message: "Failed to refresh session",
+    });
+  }
+});
+
+// POST /api/auth/logout
+router.post("/logout", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const refreshToken =
+      typeof req.body?.refreshToken === "string"
+        ? req.body.refreshToken.trim()
+        : "";
+
+    if (refreshToken) {
+      await db.orm.public.RefreshSession
+        .where({ tokenHash: hashToken(refreshToken), userId: authReq.user!.userId })
+        .update({ revokedAt: new Date() });
+    } else {
+      const sessions = await db.orm.public.RefreshSession
+        .where({ userId: authReq.user!.userId })
+        .all();
+      for (const session of sessions) {
+        if (!session.revokedAt) {
+          await db.orm.public.RefreshSession
+            .where({ id: session.id })
+            .update({ revokedAt: new Date() });
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      message: "Logout successful",
+    });
+  } catch (error) {
+    console.error("Logout error:", error);
+    res.status(500).json({
+      success: false,
+      code: "LOGOUT_FAILED",
+      message: "Failed to log out",
+    });
+  }
+});
+
+// POST /api/auth/email-verification/request
+router.post("/email-verification/request", authenticate, async (req, res) => {
+  try {
+    const authReq = req as AuthRequest;
+    const user = await db.orm.public.User
+      .where({ id: authReq.user!.userId })
+      .first();
+    if (!user) {
+      res.status(404).json({ success: false, code: "USER_NOT_FOUND", message: "User not found" });
+      return;
+    }
+
+    const token = createOpaqueToken();
+    await db.orm.public.AccountToken.create({
+      userId: user.id,
+      type: "EMAIL_VERIFY",
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Email verification requested",
+      data:
+        environment.nodeEnv === "development"
+          ? { verificationToken: token }
+          : undefined,
+    });
+  } catch (error) {
+    console.error("Email verification request error:", error);
+    res.status(500).json({
+      success: false,
+      code: "VERIFICATION_REQUEST_FAILED",
+      message: "Failed to request email verification",
+    });
+  }
+});
+
+// POST /api/auth/email-verification/verify
+router.post("/email-verification/verify", async (req, res) => {
+  try {
+    const token =
+      typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    if (!token) {
+      res.status(400).json({
+        success: false,
+        code: "VERIFICATION_TOKEN_REQUIRED",
+        message: "Verification token is required",
+      });
+      return;
+    }
+
+    const record = await db.orm.public.AccountToken
+      .where({ tokenHash: hashToken(token), type: "EMAIL_VERIFY" })
+      .first();
+    if (
+      !record ||
+      record.usedAt ||
+      record.expiresAt.getTime() <= Date.now()
+    ) {
+      res.status(400).json({
+        success: false,
+        code: "INVALID_VERIFICATION_TOKEN",
+        message: "Verification token is invalid or expired",
+      });
+      return;
+    }
+
+    await db.orm.public.User
+      .where({ id: record.userId })
+      .update({ emailVerifiedAt: new Date() });
+    await db.orm.public.AccountToken
+      .where({ id: record.id })
+      .update({ usedAt: new Date() });
+
+    res.json({
+      success: true,
+      message: "Email verified successfully",
+    });
+  } catch (error) {
+    console.error("Email verification error:", error);
+    res.status(500).json({
+      success: false,
+      code: "EMAIL_VERIFICATION_FAILED",
+      message: "Failed to verify email",
+    });
+  }
+});
+
+// POST /api/auth/forgot-password
+router.post("/forgot-password", async (req, res) => {
+  try {
+    const normalizedEmail =
+      typeof req.body?.email === "string"
+        ? req.body.email.trim().toLowerCase()
+        : "";
+    const user = normalizedEmail
+      ? await db.orm.public.User.where({ email: normalizedEmail }).first()
+      : null;
+
+    let resetToken: string | undefined;
+    if (user && user.isActive && !user.isDeleted) {
+      resetToken = createOpaqueToken();
+      await db.orm.public.AccountToken.create({
+        userId: user.id,
+        type: "PASSWORD_RESET",
+        tokenHash: hashToken(resetToken),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+    }
+
+    res.json({
+      success: true,
+      message:
+        "If an active account exists for this email, password reset instructions have been sent",
+      data:
+        environment.nodeEnv === "development" && resetToken
+          ? { resetToken }
+          : undefined,
+    });
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    res.status(500).json({
+      success: false,
+      code: "FORGOT_PASSWORD_FAILED",
+      message: "Failed to process password reset request",
+    });
+  }
+});
+
+// POST /api/auth/reset-password
+router.post("/reset-password", async (req, res) => {
+  try {
+    const token =
+      typeof req.body?.token === "string" ? req.body.token.trim() : "";
+    const newPassword =
+      typeof req.body?.newPassword === "string"
+        ? req.body.newPassword
+        : "";
+    if (!token || typeof newPassword !== "string" || newPassword.length < 8) {
+      res.status(400).json({
+        success: false,
+        code: "INVALID_RESET_REQUEST",
+        message: "A valid reset token and 8-character password are required",
+      });
+      return;
+    }
+
+    const record = await db.orm.public.AccountToken
+      .where({ tokenHash: hashToken(token), type: "PASSWORD_RESET" })
+      .first();
+    if (
+      !record ||
+      record.usedAt ||
+      record.expiresAt.getTime() <= Date.now()
+    ) {
+      res.status(400).json({
+        success: false,
+        code: "INVALID_RESET_TOKEN",
+        message: "Reset token is invalid or expired",
+      });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await db.orm.public.User
+      .where({ id: record.userId })
+      .update({ passwordHash });
+    await db.orm.public.AccountToken
+      .where({ id: record.id })
+      .update({ usedAt: new Date() });
+
+    const sessions = await db.orm.public.RefreshSession
+      .where({ userId: record.userId })
+      .all();
+    for (const session of sessions) {
+      if (!session.revokedAt) {
+        await db.orm.public.RefreshSession
+          .where({ id: session.id })
+          .update({ revokedAt: new Date() });
+      }
+    }
+
+    res.json({
+      success: true,
+      message: "Password reset successfully",
+    });
+  } catch (error) {
+    console.error("Password reset error:", error);
+    res.status(500).json({
+      success: false,
+      code: "PASSWORD_RESET_FAILED",
+      message: "Failed to reset password",
     });
   }
 });
@@ -283,6 +612,7 @@ router.put("/profile", authenticate, async (req, res) => {
       firstName?: string;
       lastName?: string;
       phone?: string | null;
+      phoneVerifiedAt?: Date | null;
     } = {};
 
     if (firstName !== undefined) {
@@ -295,6 +625,7 @@ router.put("/profile", authenticate, async (req, res) => {
 
     if (phone !== undefined) {
       updateData.phone = phone === null ? null : phone.trim() || null;
+      updateData.phoneVerifiedAt = null;
     }
 
     const users = await db.orm.public.User.where({ id: userId }).limit(1).all();
@@ -345,6 +676,284 @@ router.put("/profile", authenticate, async (req, res) => {
   }
 });
 
+ // POST /api/auth/contact-change/request
+ router.post("/contact-change/request", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     const { type, value } = req.body;
+     if (type !== "EMAIL_CHANGE" && type !== "PHONE_CHANGE") {
+       res.status(400).json({
+         success: false,
+         code: "INVALID_CONTACT_CHANGE_TYPE",
+         message: "Type must be EMAIL_CHANGE or PHONE_CHANGE",
+       });
+       return;
+     }
+     if (typeof value !== "string" || !value.trim()) {
+       res.status(400).json({
+         success: false,
+         code: "CONTACT_VALUE_REQUIRED",
+         message: "The new contact value is required",
+       });
+       return;
+     }
+
+     const targetValue =
+       type === "EMAIL_CHANGE"
+         ? value.trim().toLowerCase()
+         : value.trim();
+     if (
+       type === "EMAIL_CHANGE" &&
+       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetValue)
+     ) {
+       res.status(400).json({
+         success: false,
+         code: "INVALID_EMAIL",
+         message: "A valid email address is required",
+       });
+       return;
+     }
+
+     const token = createOpaqueToken();
+     await db.orm.public.AccountToken.create({
+       userId: authReq.user!.userId,
+       type,
+       targetValue,
+       tokenHash: hashToken(token),
+       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+     });
+
+     res.status(201).json({
+       success: true,
+       message: "Contact change verification requested",
+       data:
+         ["development", "test"].includes(environment.nodeEnv)
+           ? { verificationToken: token }
+           : undefined,
+     });
+   } catch (error) {
+     console.error("Contact change request error:", error);
+     res.status(500).json({
+       success: false,
+       code: "CONTACT_CHANGE_REQUEST_FAILED",
+       message: "Failed to request contact change",
+     });
+   }
+ });
+
+ // POST /api/auth/contact-change/verify
+ router.post("/contact-change/verify", async (req, res) => {
+   try {
+     const token =
+       typeof req.body?.token === "string" ? req.body.token.trim() : "";
+     if (!token) {
+       res.status(400).json({
+         success: false,
+         code: "VERIFICATION_TOKEN_REQUIRED",
+         message: "Verification token is required",
+       });
+       return;
+     }
+     const record = await db.orm.public.AccountToken
+       .where({ tokenHash: hashToken(token) })
+       .first();
+     if (
+       !record ||
+       record.usedAt ||
+       record.expiresAt.getTime() <= Date.now() ||
+       !["EMAIL_CHANGE", "PHONE_CHANGE"].includes(record.type) ||
+       !record.targetValue
+     ) {
+       res.status(400).json({
+         success: false,
+         code: "INVALID_CONTACT_TOKEN",
+         message: "Contact change token is invalid or expired",
+       });
+       return;
+     }
+
+     if (record.type === "EMAIL_CHANGE") {
+       const existing = await db.orm.public.User
+         .where({ email: record.targetValue })
+         .first();
+       if (existing && existing.id !== record.userId) {
+         res.status(409).json({
+           success: false,
+           code: "EMAIL_ALREADY_IN_USE",
+           message: "The requested email is already in use",
+         });
+         return;
+       }
+       await db.orm.public.User
+         .where({ id: record.userId })
+         .update({
+           email: record.targetValue,
+           emailVerifiedAt: new Date(),
+         });
+     } else {
+       await db.orm.public.User
+         .where({ id: record.userId })
+         .update({
+           phone: record.targetValue,
+           phoneVerifiedAt: new Date(),
+         });
+     }
+     await db.orm.public.AccountToken
+       .where({ id: record.id })
+       .update({ usedAt: new Date() });
+
+     res.json({
+       success: true,
+       message: "Contact change verified successfully",
+     });
+   } catch (error) {
+     console.error("Contact change verification error:", error);
+     res.status(500).json({
+       success: false,
+       code: "CONTACT_CHANGE_FAILED",
+       message: "Failed to verify contact change",
+     });
+   }
+ });
+
+ // GET /api/auth/notification-preferences
+ router.get("/notification-preferences", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     let preferences = await db.orm.public.NotificationPreferences
+       .where({ userId: authReq.user!.userId })
+       .first();
+     if (!preferences) {
+       preferences = await db.orm.public.NotificationPreferences.create({
+         userId: authReq.user!.userId,
+         emailEnabled: true,
+         smsEnabled: false,
+         orderUpdates: true,
+         marketing: false,
+         securityAlerts: true,
+       });
+     }
+     res.json({
+       success: true,
+       message: "Notification preferences fetched",
+       data: preferences,
+     });
+   } catch (error) {
+     console.error("Fetch notification preferences error:", error);
+     res.status(500).json({
+       success: false,
+       code: "NOTIFICATION_PREFERENCES_FETCH_FAILED",
+       message: "Failed to fetch notification preferences",
+     });
+   }
+ });
+
+ // PUT /api/auth/notification-preferences
+ router.put("/notification-preferences", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     const allowed = [
+       "emailEnabled",
+       "smsEnabled",
+       "orderUpdates",
+       "marketing",
+       "securityAlerts",
+     ] as const;
+     const updateData: Record<string, boolean> = {};
+     for (const field of allowed) {
+       if (req.body[field] !== undefined) {
+         if (typeof req.body[field] !== "boolean") {
+           res.status(400).json({
+             success: false,
+             code: "INVALID_NOTIFICATION_PREFERENCE",
+             message: `${field} must be a boolean`,
+           });
+           return;
+         }
+         updateData[field] = req.body[field];
+       }
+     }
+     if (Object.keys(updateData).length === 0) {
+       res.status(400).json({
+         success: false,
+         code: "NOTIFICATION_PREFERENCE_REQUIRED",
+         message: "Provide at least one notification preference",
+       });
+       return;
+     }
+
+     let preferences = await db.orm.public.NotificationPreferences
+       .where({ userId: authReq.user!.userId })
+       .first();
+     preferences = preferences
+       ? await db.orm.public.NotificationPreferences
+           .where({ id: preferences.id })
+           .update(updateData)
+       : await db.orm.public.NotificationPreferences.create({
+           userId: authReq.user!.userId,
+           emailEnabled: updateData.emailEnabled ?? true,
+           smsEnabled: updateData.smsEnabled ?? false,
+           orderUpdates: updateData.orderUpdates ?? true,
+           marketing: updateData.marketing ?? false,
+           securityAlerts: updateData.securityAlerts ?? true,
+         });
+     res.json({
+       success: true,
+       message: "Notification preferences updated",
+       data: preferences,
+     });
+   } catch (error) {
+     console.error("Update notification preferences error:", error);
+     res.status(500).json({
+       success: false,
+       code: "NOTIFICATION_PREFERENCES_UPDATE_FAILED",
+       message: "Failed to update notification preferences",
+     });
+   }
+ });
+
+ // POST /api/auth/deletion-request
+ router.post("/deletion-request", authenticate, async (req, res) => {
+   try {
+     const authReq = req as AuthRequest;
+     const existing = await db.orm.public.AccountDeletionRequest
+       .where({ userId: authReq.user!.userId, status: "PENDING" })
+       .first();
+     if (existing) {
+       res.status(409).json({
+         success: false,
+         code: "DELETION_REQUEST_EXISTS",
+         message: "A deletion request is already pending",
+       });
+       return;
+     }
+     const reason =
+       typeof req.body.reason === "string"
+         ? req.body.reason.trim()
+         : null;
+     const request = await db.orm.public.AccountDeletionRequest.create({
+       userId: authReq.user!.userId,
+       reason,
+       status: "PENDING",
+       requestedAt: new Date(),
+     });
+     await db.orm.public.User
+       .where({ id: authReq.user!.userId })
+       .update({ isActive: false });
+     res.status(201).json({
+       success: true,
+       message: "Account deletion request submitted",
+       data: request,
+     });
+   } catch (error) {
+     console.error("Account deletion request error:", error);
+     res.status(500).json({
+       success: false,
+       code: "DELETION_REQUEST_FAILED",
+       message: "Failed to submit deletion request",
+     });
+   }
+ });
 
  // PUT /api/auth/change-password
 router.put("/change-password", authenticate, async (req, res) => {

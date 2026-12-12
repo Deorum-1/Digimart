@@ -8,6 +8,10 @@ model User {
   firstName    String
   lastName     String
   phone        String?
+  phoneVerifiedAt DateTime?
+  emailVerifiedAt DateTime?
+  isDeleted    Boolean   @default(false)
+  deletedAt    DateTime?
   role         String    @default("CUSTOMER")
   isActive     Boolean   @default(true)
 
@@ -15,6 +19,18 @@ model User {
   cart         Cart?
   orders       Order[]
   reviews      Review[]
+  adminActivityLogs AdminActivityLog[]
+  inventoryMovements InventoryMovement[]
+  refunds     Refund[]
+  refreshSessions RefreshSession[]
+  accountTokens AccountToken[]
+  supportTickets SupportTicket[] @relation("SupportCustomer")
+  assignedSupportTickets SupportTicket[] @relation("SupportAssignee")
+  supportMessages SupportTicketMessage[]
+  notifications Notification[]
+  businessMemberships BusinessMember[]
+  notificationPreferences NotificationPreferences?
+  accountDeletionRequests AccountDeletionRequest[]
 
   createdAt    temporal.CreatedAt
   updatedAt    temporal.UpdatedAt
@@ -40,13 +56,17 @@ model Address {
 
 model Category {
   id          Uuid      @id @onCreate(uuid(7))
+  parentId    Uuid?
   name        String    @unique
   slug        String    @unique
   description String?
   imageUrl    String?
   isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
 
   products    Product[]
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[] @relation("CategoryHierarchy")
 
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
@@ -55,25 +75,47 @@ model Category {
 model Product {
   id          Uuid      @id @onCreate(uuid(7))
   categoryId  Uuid
+  manufacturerId Uuid?
   name        String
   slug        String    @unique
   sku         String    @unique
+  manufacturerPartNumber String?
   brand       String
   description String?
+  warranty    String?
+  condition   String    @default("NEW")
+  lifecycleStatus String @default("DRAFT")
   price       Decimal
+  sourcePrice Decimal?
+  sourceCurrency String @default("NGN")
+  salePrice   Decimal?
+  compareAtPrice Decimal?
   stock       Int       @default(0)
+  lowStockThreshold Int @default(5)
   imageUrl    String?
   isActive    Boolean   @default(true)
 
   category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  manufacturer Manufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: Restrict)
   cartItems   CartItem[]
   orderItems  OrderItem[]
   reviews     Review[]
+  inventoryMovements InventoryMovement[]
+  inventoryBalances InventoryBalance[]
+  supplierProducts SupplierProduct[]
+  purchaseOrderItems PurchaseOrderItem[]
+  priceListItems PriceListItem[]
+  media       ProductMedia[]
+  specifications ProductSpecification[]
+  variants    ProductVariant[]
+  relations   ProductRelation[] @relation("PrimaryProduct")
+  relatedBy   ProductRelation[] @relation("RelatedProduct")
 
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
 
   @@index([categoryId])
+  @@index([manufacturerId])
   @@index([brand])
 }
 
@@ -107,8 +149,13 @@ model Order {
   id                Uuid      @id @onCreate(uuid(7))
   userId            Uuid
   orderNumber       String    @unique
+  idempotencyKey    String?   @unique
   status            String    @default("PENDING")
   totalAmount       Decimal
+  discountAmount    Decimal   @default(0)
+  shippingCost      Decimal   @default(0)
+  taxAmount         Decimal   @default(0)
+  promotionCode     String?
   shippingFullName  String
   shippingPhone     String
   shippingAddress   String
@@ -119,6 +166,8 @@ model Order {
   user              User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   items             OrderItem[]
   payment           Payment?
+  shipments         Shipment[]
+  rmas              Rma[]
 
   createdAt         temporal.CreatedAt
   updatedAt         temporal.UpdatedAt
@@ -155,6 +204,7 @@ model Payment {
   paidAt          DateTime?
 
   order           Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refunds         Refund[]
 
   createdAt       temporal.CreatedAt
   updatedAt       temporal.UpdatedAt
@@ -174,5 +224,1099 @@ model Review {
   updatedAt   temporal.UpdatedAt
 
   @@unique([userId, productId])
+  @@index([productId])
+}
+
+model AdminActivityLog {
+  id           Uuid      @id @onCreate(uuid(7))
+  adminId      Uuid?
+  action       String
+  resourceType String
+  resourceId   String?
+  description  String?
+  ipAddress    String?
+  userAgent    String?
+
+  admin        User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  createdAt    temporal.CreatedAt
+
+  @@index([adminId])
+  @@index([action])
+  @@index([resourceType])
+  @@index([createdAt])
+}
+
+model InventoryMovement {
+  id           Uuid      @id @onCreate(uuid(7))
+  productId    Uuid
+  adminId      Uuid?
+  movementType String
+  quantity     Int
+  previousStock Int
+  newStock     Int
+  reason       String?
+  reference    String?
+  warehouseId  Uuid?
+
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  admin        User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  warehouse    Warehouse? @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+
+  createdAt    temporal.CreatedAt
+
+  @@index([productId])
+  @@index([adminId])
+  @@index([movementType])
+  @@index([createdAt])
+}
+
+model Refund {
+  id                Uuid      @id @onCreate(uuid(7))
+  paymentId         Uuid
+  adminId           Uuid?
+  idempotencyKey    String    @unique
+  amount            Decimal
+  status            String    @default("PENDING")
+  providerReference String?
+  reason            String?
+  failureReason     String?
+
+  payment           Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  admin             User?     @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  createdAt         temporal.CreatedAt
+  updatedAt         temporal.UpdatedAt
+
+  @@index([paymentId])
+  @@index([adminId])
+  @@index([status])
+}
+
+model Warehouse {
+  id        Uuid   @id @onCreate(uuid(7))
+  name      String @unique
+  code      String @unique
+  address   String?
+  city      String?
+  state     String?
+  country   String @default("Nigeria")
+  isActive  Boolean @default(true)
+
+  balances  InventoryBalance[]
+  movements InventoryMovement[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([isActive])
+}
+
+model InventoryBalance {
+  id          Uuid @id @onCreate(uuid(7))
+  warehouseId Uuid
+  productId   Uuid
+  quantity    Int  @default(0)
+  reserved    Int  @default(0)
+  lowStockThreshold Int @default(5)
+
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([warehouseId, productId])
+  @@index([productId])
+}
+
+model Supplier {
+  id           Uuid   @id @onCreate(uuid(7))
+  name         String @unique
+  code         String @unique
+  email        String?
+  phone        String?
+  website      String?
+  address      String?
+  leadTimeDays Int    @default(0)
+  isActive     Boolean @default(true)
+
+  products     SupplierProduct[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  @@index([isActive])
+}
+
+model SupplierProduct {
+  id          Uuid    @id @onCreate(uuid(7))
+  supplierId  Uuid
+  productId   Uuid
+  supplierSku String
+  costPrice   Decimal
+  leadTimeDays Int    @default(0)
+  isPreferred Boolean @default(false)
+
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([supplierId, productId])
+  @@unique([supplierId, supplierSku])
+  @@index([productId])
+}
+
+model PurchaseOrder {
+  id          Uuid   @id @onCreate(uuid(7))
+  supplierId  Uuid
+  warehouseId Uuid
+  poNumber    String @unique
+  status      String @default("DRAFT")
+  notes       String?
+
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  items       PurchaseOrderItem[]
+  receipts    GoodsReceipt[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([supplierId])
+  @@index([warehouseId])
+  @@index([status])
+}
+
+model PurchaseOrderItem {
+  id               Uuid    @id @onCreate(uuid(7))
+  purchaseOrderId  Uuid
+  productId        Uuid
+  quantity         Int
+  receivedQuantity Int     @default(0)
+  unitCost         Decimal
+
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  product          Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt        temporal.CreatedAt
+  updatedAt        temporal.UpdatedAt
+
+  @@unique([purchaseOrderId, productId])
+  @@index([productId])
+}
+
+model GoodsReceipt {
+  id              Uuid   @id @onCreate(uuid(7))
+  purchaseOrderId Uuid
+  receiptNumber   String @unique
+  notes           String?
+
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+
+  createdAt       temporal.CreatedAt
+
+  @@index([purchaseOrderId])
+}
+
+model ExchangeRate {
+  id        Uuid   @id @onCreate(uuid(7))
+  sourceCurrency String
+  targetCurrency String
+  rate      Decimal
+  effectiveAt DateTime
+  isActive  Boolean @default(true)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([sourceCurrency, targetCurrency])
+  @@index([effectiveAt])
+}
+
+model PriceList {
+  id          Uuid   @id @onCreate(uuid(7))
+  name        String @unique
+  code        String @unique
+  currency    String @default("NGN")
+  isActive    Boolean @default(true)
+  startAt     DateTime?
+  endAt       DateTime?
+
+  items       PriceListItem[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([isActive])
+}
+
+model PriceListItem {
+  id          Uuid    @id @onCreate(uuid(7))
+  priceListId Uuid
+  productId   Uuid
+  price       Decimal
+  minimumQty  Int     @default(1)
+
+  priceList   PriceList @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([priceListId, productId, minimumQty])
+  @@index([productId])
+}
+
+model Promotion {
+  id          Uuid   @id @onCreate(uuid(7))
+  name        String
+  code        String? @unique
+  type        String @default("PERCENTAGE")
+  value       Decimal
+  minimumAmount Decimal?
+  usageLimit  Int?
+  usedCount   Int @default(0)
+  startAt     DateTime?
+  endAt       DateTime?
+  isActive    Boolean @default(true)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([isActive])
+  @@index([startAt])
+  @@index([endAt])
+}
+
+model Business {
+  id                 Uuid   @id @onCreate(uuid(7))
+  legalName          String @unique
+  tradingName        String?
+  registrationNumber String? @unique
+  industry           String?
+  companySize        String?
+  businessType       String?
+  email              String
+  phone              String?
+  website            String?
+  status             String @default("PENDING")
+  verificationStatus String @default("NOT_SUBMITTED")
+  registeredAddress  String?
+  operationalAddress String?
+  verificationSubmittedAt DateTime?
+  verificationReviewedAt DateTime?
+  verificationNote String?
+
+  members            BusinessMember[]
+  rfqs               Rfq[]
+  addresses          BusinessAddress[]
+  invitations        BusinessInvitation[]
+
+  createdAt          temporal.CreatedAt
+  updatedAt          temporal.UpdatedAt
+
+  @@index([status])
+  @@index([verificationStatus])
+}
+
+model BusinessMember {
+  id         Uuid   @id @onCreate(uuid(7))
+  businessId Uuid
+  userId     Uuid
+  role       String @default("EMPLOYEE")
+  status     String @default("ACTIVE")
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@unique([businessId, userId])
+  @@index([userId])
+  @@index([status])
+}
+
+model Rfq {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  requestedBy Uuid
+  rfqNumber   String @unique
+  status      String @default("SUBMITTED")
+  title       String
+  description String?
+  expiresAt   DateTime?
+
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items       RfqItem[]
+  quotes      Quote[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([businessId])
+  @@index([requestedBy])
+  @@index([status])
+}
+
+model RfqItem {
+  id       Uuid   @id @onCreate(uuid(7))
+  rfqId    Uuid
+  productId Uuid?
+  name     String
+  sku      String?
+  quantity Int
+  specification String?
+
+  rfq      Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([rfqId])
+  @@index([productId])
+}
+
+model Quote {
+  id         Uuid   @id @onCreate(uuid(7))
+  rfqId      Uuid
+  quoteNumber String @unique
+  status     String @default("DRAFT")
+  expiresAt  DateTime?
+  deliveryCost Decimal @default(0)
+  taxAmount Decimal @default(0)
+  notes      String?
+
+  rfq        Rfq @relation(fields: [rfqId], references: [id], onDelete: Restrict)
+  items      QuoteItem[]
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@index([rfqId])
+  @@index([status])
+}
+
+model QuoteItem {
+  id        Uuid @id @onCreate(uuid(7))
+  quoteId   Uuid
+  rfqItemId Uuid
+  unitPrice Decimal
+  quantity  Int
+  discount  Decimal @default(0)
+  taxAmount Decimal @default(0)
+
+  quote     Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@unique([quoteId, rfqItemId])
+  @@index([rfqItemId])
+}
+
+model BusinessAddress {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  label       String
+  fullName    String
+  phone       String
+  street      String
+  city        String
+  state       String
+  postalCode  String?
+  country     String @default("Nigeria")
+  isDefault   Boolean @default(false)
+
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([businessId])
+}
+
+model Shipment {
+  id              Uuid   @id @onCreate(uuid(7))
+  orderId         Uuid
+  carrier         String?
+  trackingNumber  String?
+  status          String @default("PENDING")
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+
+  order           Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items           ShipmentItem[]
+
+  createdAt       temporal.CreatedAt
+  updatedAt       temporal.UpdatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@index([trackingNumber])
+}
+
+model ShipmentItem {
+  id          Uuid @id @onCreate(uuid(7))
+  shipmentId  Uuid
+  orderItemId Uuid
+  quantity    Int
+
+  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+
+  @@unique([shipmentId, orderItemId])
+  @@index([orderItemId])
+}
+
+model Rma {
+  id          Uuid   @id @onCreate(uuid(7))
+  orderId     Uuid
+  reason      String
+  status      String @default("REQUESTED")
+  resolution  String?
+
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model WarrantyClaim {
+  id          Uuid   @id @onCreate(uuid(7))
+  orderId     Uuid
+  productId   Uuid
+  description String
+  status      String @default("OPEN")
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([status])
+}
+
+model PromotionalBanner {
+  id        Uuid   @id @onCreate(uuid(7))
+  title     String
+  subtitle  String?
+  imageUrl  String
+  linkUrl   String?
+  sortOrder Int    @default(0)
+  isActive  Boolean @default(true)
+  startAt   DateTime?
+  endAt     DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model Faq {
+  id        Uuid   @id @onCreate(uuid(7))
+  question  String
+  answer    String
+  category  String @default("GENERAL")
+  sortOrder Int    @default(0)
+  isPublished Boolean @default(true)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([isPublished])
+  @@index([category])
+}
+
+model ContentPage {
+  id         Uuid   @id @onCreate(uuid(7))
+  slug       String @unique
+  title      String
+  content    String
+  seoTitle   String?
+  seoDescription String?
+  status     String @default("DRAFT")
+  publishedAt DateTime?
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@index([status])
+  @@index([slug])
+}
+
+model NewsletterSubscription {
+  id        Uuid   @id @onCreate(uuid(7))
+  email     String @unique
+  consentAt DateTime
+  unsubscribedAt DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([unsubscribedAt])
+}
+
+model RefreshSession {
+  id         Uuid      @id @onCreate(uuid(7))
+  userId     Uuid
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt  temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AccountToken {
+  id        Uuid      @id @onCreate(uuid(7))
+  userId    Uuid
+  type      String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  targetValue String?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([userId])
+  @@index([type])
+  @@index([expiresAt])
+}
+
+model Manufacturer {
+  id           Uuid      @id @onCreate(uuid(7))
+  name         String    @unique
+  slug         String    @unique
+  description  String?
+  logoUrl      String?
+  websiteUrl   String?
+  supportEmail String?
+  supportPhone String?
+  isActive     Boolean   @default(true)
+
+  products     Product[]
+
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  @@index([isActive])
+}
+
+model ProductMedia {
+  id        Uuid    @id @onCreate(uuid(7))
+  productId Uuid
+  url       String
+  altText   String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([productId])
+}
+
+model ProductSpecification {
+  id        Uuid   @id @onCreate(uuid(7))
+  productId Uuid
+  groupName String
+  name      String
+  value     String
+  sortOrder Int    @default(0)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([productId])
+  @@index([groupName])
+}
+
+model ProductVariant {
+  id        Uuid    @id @onCreate(uuid(7))
+  productId Uuid
+  name      String
+  sku       String  @unique
+  price     Decimal?
+  stock     Int     @default(0)
+  isActive  Boolean @default(true)
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([productId])
+}
+
+model ProductRelation {
+  id                 Uuid   @id @onCreate(uuid(7))
+  productId          Uuid
+  relatedProductId   Uuid
+  relationType       String
+
+  product            Product @relation("PrimaryProduct", fields: [productId], references: [id], onDelete: Cascade)
+  relatedProduct     Product @relation("RelatedProduct", fields: [relatedProductId], references: [id], onDelete: Cascade)
+
+  createdAt          temporal.CreatedAt
+
+  @@unique([productId, relatedProductId, relationType])
+  @@index([productId])
+  @@index([relatedProductId])
+}
+
+model SupportTicket {
+  id            Uuid   @id @onCreate(uuid(7))
+  customerId    Uuid
+  assignedAdminId Uuid?
+  category      String
+  priority      String @default("MEDIUM")
+  status        String @default("OPEN")
+  subject       String
+  description   String
+
+  customer      User   @relation("SupportCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  assignedAdmin User?  @relation("SupportAssignee", fields: [assignedAdminId], references: [id], onDelete: SetNull)
+  messages      SupportTicketMessage[]
+  attachments   SupportTicketAttachment[]
+
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  @@index([customerId])
+  @@index([assignedAdminId])
+  @@index([status])
+  @@index([priority])
+}
+
+model SupportTicketMessage {
+  id        Uuid   @id @onCreate(uuid(7))
+  ticketId  Uuid
+  authorId  Uuid
+  message   String
+  isInternal Boolean @default(false)
+
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([ticketId])
+  @@index([authorId])
+}
+
+model SupportTicketAttachment {
+  id        Uuid   @id @onCreate(uuid(7))
+  ticketId  Uuid
+  uploaderId Uuid
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  storageUrl String
+  isPrivate Boolean @default(true)
+  checksumSha256 String?
+  scanStatus String @default("PENDING")
+  scanResult String?
+
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([ticketId])
+  @@index([uploaderId])
+}
+
+model Notification {
+  id        Uuid   @id @onCreate(uuid(7))
+  userId    Uuid
+  type      String
+  title     String
+  body      String
+  readAt    DateTime?
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@index([userId])
+  @@index([readAt])
+  @@index([type])
+}
+
+model NotificationPreferences {
+  id             Uuid    @id @onCreate(uuid(7))
+  userId         Uuid    @unique
+  emailEnabled   Boolean @default(true)
+  smsEnabled     Boolean @default(false)
+  orderUpdates   Boolean @default(true)
+  marketing      Boolean @default(false)
+  securityAlerts Boolean @default(true)
+
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt      temporal.CreatedAt
+  updatedAt      temporal.UpdatedAt
+}
+
+model AccountDeletionRequest {
+  id          Uuid   @id @onCreate(uuid(7))
+  userId      Uuid
+  reason      String?
+  status      String @default("PENDING")
+  requestedAt DateTime
+  resolvedAt  DateTime?
+
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+model BusinessInvitation {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  email       String
+  role        String @default("EMPLOYEE")
+  tokenHash   String @unique
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([businessId])
+  @@index([email])
+  @@index([expiresAt])
+}
+
+model OperationalAlert {
+  id          Uuid   @id @onCreate(uuid(7))
+  type        String
+  severity    String @default("MEDIUM")
+  status      String @default("OPEN")
+  referenceId String?
+  message     String
+  resolvedAt  DateTime?
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  @@index([type])
+  @@index([severity])
+  @@index([status])
+}
+
+model AutomationJob {
+  id            Uuid   @id @onCreate(uuid(7))
+  jobType       String
+  status        String @default("PENDING")
+  payload       Json?
+  attempts      Int    @default(0)
+  maxAttempts   Int    @default(3)
+  lastError     String?
+  scheduledAt   DateTime
+  startedAt     DateTime?
+  completedAt   DateTime?
+
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  @@index([jobType])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model ContactEnquiry {
+  id        Uuid   @id @onCreate(uuid(7))
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  status    String @default("NEW")
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([status])
+  @@index([email])
+}
+
+model StockReservation {
+  id        Uuid   @id @onCreate(uuid(7))
+  productId Uuid
+  warehouseId Uuid?
+  orderId   Uuid?
+  userId    Uuid?
+  quantity  Int
+  status    String @default("ACTIVE")
+  expiresAt DateTime
+  releasedAt DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([productId])
+  @@index([warehouseId])
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model StockTransfer {
+  id            Uuid   @id @onCreate(uuid(7))
+  sourceWarehouseId Uuid
+  destinationWarehouseId Uuid
+  transferNumber String @unique
+  status        String @default("DRAFT")
+  notes         String?
+
+  items         StockTransferItem[]
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([sourceWarehouseId])
+  @@index([destinationWarehouseId])
+  @@index([status])
+}
+
+model StockTransferItem {
+  id         Uuid @id @onCreate(uuid(7))
+  transferId Uuid
+  productId  Uuid
+  quantity   Int
+
+  transfer   StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+
+  @@unique([transferId, productId])
+  @@index([productId])
+}
+
+model SearchSynonym {
+  id        Uuid   @id @onCreate(uuid(7))
+  term      String
+  synonym   String
+  isActive  Boolean @default(true)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([term, synonym])
+  @@index([term])
+  @@index([isActive])
+}
+
+model SearchAnalytic {
+  id        Uuid   @id @onCreate(uuid(7))
+  query     String
+  normalizedQuery String
+  resultCount Int @default(0)
+  userId    Uuid?
+  businessId Uuid?
+
+  createdAt temporal.CreatedAt
+
+  @@index([normalizedQuery])
+  @@index([createdAt])
+  @@index([userId])
+  @@index([businessId])
+}
+
+model WishlistItem {
+  id        Uuid @id @onCreate(uuid(7))
+  userId    Uuid
+  productId Uuid
+
+  createdAt temporal.CreatedAt
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+}
+
+model RecentlyViewedProduct {
+  id        Uuid @id @onCreate(uuid(7))
+  userId    Uuid
+  productId Uuid
+  viewedAt  DateTime
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+  @@index([viewedAt])
+}
+
+model Invoice {
+  id          Uuid    @id @onCreate(uuid(7))
+  orderId     Uuid
+  businessId  Uuid?
+  invoiceNumber String @unique
+  status      String  @default("ISSUED")
+  subtotal    Decimal
+  taxAmount   Decimal @default(0)
+  discountAmount Decimal @default(0)
+  shippingCost Decimal @default(0)
+  totalAmount Decimal
+  issuedAt    DateTime
+  dueAt       DateTime?
+  documentUrl String?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([orderId])
+  @@index([businessId])
+  @@index([status])
+  @@index([issuedAt])
+}
+
+model RfqAttachment {
+  id        Uuid   @id @onCreate(uuid(7))
+  rfqId     Uuid
+  uploaderId Uuid
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  storageUrl String
+  checksumSha256 String?
+  isPrivate Boolean @default(true)
+  scanStatus String @default("PENDING")
+
+  createdAt temporal.CreatedAt
+
+  @@index([rfqId])
+  @@index([uploaderId])
+  @@index([scanStatus])
+}
+
+model QuoteRevision {
+  id        Uuid   @id @onCreate(uuid(7))
+  quoteId   Uuid
+  revision  Int
+  snapshot  Json
+  changedBy Uuid
+
+  createdAt temporal.CreatedAt
+
+  @@unique([quoteId, revision])
+  @@index([quoteId])
+  @@index([changedBy])
+}
+
+model ProcurementApproval {
+  id          Uuid   @id @onCreate(uuid(7))
+  businessId  Uuid
+  quoteId     Uuid?
+  purchaseOrderId Uuid?
+  requesterId Uuid
+  approverId  Uuid?
+  status      String @default("PENDING")
+  amount      Decimal
+  reason      String?
+  decisionNote String?
+  requestedAt DateTime
+  decidedAt   DateTime?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([businessId])
+  @@index([quoteId])
+  @@index([purchaseOrderId])
+  @@index([requesterId])
+  @@index([approverId])
+  @@index([status])
+}
+
+model ContentRevision {
+  id        Uuid   @id @onCreate(uuid(7))
+  contentPageId Uuid
+  revision  Int
+  snapshot  Json
+  changedBy Uuid
+
+  createdAt temporal.CreatedAt
+
+  @@unique([contentPageId, revision])
+  @@index([contentPageId])
+  @@index([changedBy])
+}
+
+model RmaExchange {
+  id          Uuid   @id @onCreate(uuid(7))
+  rmaId       Uuid
+  originalProductId Uuid
+  replacementProductId Uuid
+  quantity    Int
+  status      String @default("REQUESTED")
+  refundId    Uuid?
+  resolutionNote String?
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([rmaId])
+  @@index([originalProductId])
+  @@index([replacementProductId])
+  @@index([refundId])
+  @@index([status])
+}
+
+model GuestCart {
+  id        Uuid   @id @onCreate(uuid(7))
+  guestKey  String @unique
+  expiresAt DateTime
+
+  items     GuestCartItem[]
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@index([expiresAt])
+}
+
+model GuestCartItem {
+  id        Uuid @id @onCreate(uuid(7))
+  cartId    Uuid
+  productId Uuid
+  quantity  Int
+
+  cart      GuestCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+
+  @@unique([cartId, productId])
   @@index([productId])
 }

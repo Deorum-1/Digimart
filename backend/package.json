@@ -5,18 +5,25 @@
     "@prisma/orm-postgres": "^8.0.0-rc.28",
     "@prisma/orm-target-postgres": "^8.0.0-rc.28",
     "@prisma/orm-toolchain": "^8.0.0-rc.28",
+    "@types/multer": "^2.3.0",
     "@types/pg": "^8.23.1",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "pg": "^8.23.1",
     "temporal-polyfill": "^1.0.9"
   },
   "scripts": {
     "postinstall": "prisma skills sync || exit 0",
-    "contract:emit": "prisma contract emit"
+    "contract:emit": "prisma contract emit",
+    "seed": "node --import tsx src/scripts/seed-catalog.ts",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "audit:dependencies": "npm audit --omit=dev",
+    "test:integration": "node --import tsx --test test/foundation.unit.test.ts test/server-foundation.integration.test.ts test/account-security.integration.test.ts test/business-accounts.integration.test.ts test/order-inventory.integration.test.ts test/payment-management.integration.test.ts test/administration.integration.test.ts"
   },
   "overrides": {
     "tar": "^8.0.2"

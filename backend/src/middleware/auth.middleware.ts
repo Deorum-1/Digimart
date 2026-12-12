@@ -1,6 +1,8 @@
 
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { db } from "../prisma/db.js";
+import { environment } from "../config/environment.js";
 
 export interface AuthRequest extends Request {
   user?: {
@@ -9,7 +11,7 @@ export interface AuthRequest extends Request {
   };
 }
 
-export const authenticate = (
+export const authenticate = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction
@@ -37,14 +39,11 @@ export const authenticate = (
     }
 
     // Get JWT secret
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw new Error("JWT_SECRET is not configured");
-    }
-
     // Verify token
-    const decoded = jwt.verify(token, jwtSecret);
+    const decoded = jwt.verify(token, environment.jwtSecret, {
+      issuer: environment.jwtIssuer,
+      audience: environment.jwtAudience,
+    });
 
     if (
       typeof decoded === "string" ||
@@ -58,10 +57,36 @@ export const authenticate = (
       return;
     }
 
-    // Attach authenticated user to request
+    // Fetch current user from database
+    const users = await db.orm.public.User.where({
+      id: decoded.userId,
+    })
+      .limit(1)
+      .all();
+
+    const user = users[0];
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "User account not found",
+      });
+      return;
+    }
+
+    // Check current account status
+    if (!user.isActive) {
+      res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated",
+      });
+      return;
+    }
+
+    // Use current database role, not the potentially outdated JWT role
     req.user = {
-      userId: decoded.userId,
-      role: decoded.role,
+      userId: user.id,
+      role: user.role,
     };
 
     next();
@@ -82,7 +107,6 @@ export const authenticate = (
     });
   }
 };
-
 
 export const authorize = (...allowedRoles: string[]) => {
   return (req: AuthRequest, res: Response, next: NextFunction) => {

@@ -1,0 +1,941 @@
+[
+  {
+    "id": "table.AccountDeletionRequest",
+    "label": "Create table \"AccountDeletionRequest\"",
+    "summary": "Creates table \"AccountDeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AccountDeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AccountDeletionRequest\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDeletionRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AccountDeletionRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AccountDeletionRequest\"",
+        "sql": "CREATE TABLE \"public\".\"AccountDeletionRequest\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"reason\" text,\n  \"requestedAt\" timestamptz(3) NOT NULL,\n  \"resolvedAt\" timestamptz(3),\n  \"status\" text DEFAULT 'PENDING' NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AccountDeletionRequest\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDeletionRequest\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AccountDeletionRequest\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.BusinessInvitation",
+    "label": "Create table \"BusinessInvitation\"",
+    "summary": "Creates table \"BusinessInvitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "BusinessInvitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"BusinessInvitation\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"BusinessInvitation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"BusinessInvitation\"",
+        "sql": "CREATE TABLE \"public\".\"BusinessInvitation\" (\n  \"acceptedAt\" timestamptz(3),\n  \"businessId\" uuid NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"email\" text NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"revokedAt\" timestamptz(3),\n  \"role\" text DEFAULT 'EMPLOYEE' NOT NULL,\n  \"tokenHash\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"BusinessInvitation\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"BusinessInvitation\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.NotificationPreferences",
+    "label": "Create table \"NotificationPreferences\"",
+    "summary": "Creates table \"NotificationPreferences\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "NotificationPreferences"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"NotificationPreferences\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"NotificationPreferences\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"NotificationPreferences\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"NotificationPreferences\"",
+        "sql": "CREATE TABLE \"public\".\"NotificationPreferences\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"emailEnabled\" bool DEFAULT true NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"marketing\" bool DEFAULT false NOT NULL,\n  \"orderUpdates\" bool DEFAULT true NOT NULL,\n  \"securityAlerts\" bool DEFAULT true NOT NULL,\n  \"smsEnabled\" bool DEFAULT false NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"NotificationPreferences\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"NotificationPreferences\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"NotificationPreferences\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.AccountToken.targetValue",
+    "label": "Add column \"targetValue\" to \"AccountToken\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "targetValue",
+        "table": "AccountToken"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"targetValue\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AccountToken",
+          "targetValue"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"targetValue\" on \"AccountToken\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"targetValue\"",
+        "sql": "ALTER TABLE \"public\".\"AccountToken\" ADD COLUMN \"targetValue\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"targetValue\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "AccountToken",
+          "targetValue"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"targetValue\" on \"AccountToken\""
+        }
+      },
+      {
+        "description": "verify column \"targetValue\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "AccountToken",
+          "targetValue",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Business.verificationNote",
+    "label": "Add column \"verificationNote\" to \"Business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "verificationNote",
+        "table": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"verificationNote\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationNote"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"verificationNote\" on \"Business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"verificationNote\"",
+        "sql": "ALTER TABLE \"public\".\"Business\" ADD COLUMN \"verificationNote\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"verificationNote\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationNote"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"verificationNote\" on \"Business\""
+        }
+      },
+      {
+        "description": "verify column \"verificationNote\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationNote",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Business.verificationReviewedAt",
+    "label": "Add column \"verificationReviewedAt\" to \"Business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "verificationReviewedAt",
+        "table": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"verificationReviewedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationReviewedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"verificationReviewedAt\" on \"Business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"verificationReviewedAt\"",
+        "sql": "ALTER TABLE \"public\".\"Business\" ADD COLUMN \"verificationReviewedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"verificationReviewedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationReviewedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"verificationReviewedAt\" on \"Business\""
+        }
+      },
+      {
+        "description": "verify column \"verificationReviewedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationReviewedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Business.verificationSubmittedAt",
+    "label": "Add column \"verificationSubmittedAt\" to \"Business\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "verificationSubmittedAt",
+        "table": "Business"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"verificationSubmittedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationSubmittedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"verificationSubmittedAt\" on \"Business\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"verificationSubmittedAt\"",
+        "sql": "ALTER TABLE \"public\".\"Business\" ADD COLUMN \"verificationSubmittedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"verificationSubmittedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationSubmittedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"verificationSubmittedAt\" on \"Business\""
+        }
+      },
+      {
+        "description": "verify column \"verificationSubmittedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Business",
+          "verificationSubmittedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.User.phoneVerifiedAt",
+    "label": "Add column \"phoneVerifiedAt\" to \"User\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "phoneVerifiedAt",
+        "table": "User"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"phoneVerifiedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "phoneVerifiedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"phoneVerifiedAt\" on \"User\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"phoneVerifiedAt\"",
+        "sql": "ALTER TABLE \"public\".\"User\" ADD COLUMN \"phoneVerifiedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"phoneVerifiedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "phoneVerifiedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"phoneVerifiedAt\" on \"User\""
+        }
+      },
+      {
+        "description": "verify column \"phoneVerifiedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "User",
+          "phoneVerifiedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.BusinessInvitation.BusinessInvitation_tokenHash_key",
+    "label": "Add unique constraint on \"BusinessInvitation\" (tokenHash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "BusinessInvitation_tokenHash_key",
+        "table": "BusinessInvitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"BusinessInvitation_tokenHash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BusinessInvitation_tokenHash_key",
+          "public",
+          "\"public\".\"BusinessInvitation\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"BusinessInvitation_tokenHash_key\" on \"BusinessInvitation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"BusinessInvitation_tokenHash_key\"",
+        "sql": "ALTER TABLE \"public\".\"BusinessInvitation\" ADD CONSTRAINT \"BusinessInvitation_tokenHash_key\" UNIQUE (\"tokenHash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"BusinessInvitation_tokenHash_key\" exists on (tokenHash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "BusinessInvitation_tokenHash_key",
+          "public",
+          "\"public\".\"BusinessInvitation\"",
+          "u",
+          "[\"tokenHash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.NotificationPreferences.NotificationPreferences_userId_key",
+    "label": "Add unique constraint on \"NotificationPreferences\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "NotificationPreferences_userId_key",
+        "table": "NotificationPreferences"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"NotificationPreferences_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "NotificationPreferences_userId_key",
+          "public",
+          "\"public\".\"NotificationPreferences\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"NotificationPreferences_userId_key\" on \"NotificationPreferences\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"NotificationPreferences_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"NotificationPreferences\" ADD CONSTRAINT \"NotificationPreferences_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"NotificationPreferences_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "NotificationPreferences_userId_key",
+          "public",
+          "\"public\".\"NotificationPreferences\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AccountDeletionRequest.AccountDeletionRequest_status_idx_e98638ab",
+    "label": "Create index \"AccountDeletionRequest_status_idx_e98638ab\" on \"AccountDeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AccountDeletionRequest_status_idx_e98638ab",
+        "table": "AccountDeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AccountDeletionRequest_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDeletionRequest_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AccountDeletionRequest_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AccountDeletionRequest_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"AccountDeletionRequest_status_idx_e98638ab\" ON \"public\".\"AccountDeletionRequest\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AccountDeletionRequest_status_idx_e98638ab\" exists on \"AccountDeletionRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDeletionRequest_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"AccountDeletionRequest\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AccountDeletionRequest.AccountDeletionRequest_userId_idx_a489d58a",
+    "label": "Create index \"AccountDeletionRequest_userId_idx_a489d58a\" on \"AccountDeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AccountDeletionRequest_userId_idx_a489d58a",
+        "table": "AccountDeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AccountDeletionRequest_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDeletionRequest_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AccountDeletionRequest_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AccountDeletionRequest_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"AccountDeletionRequest_userId_idx_a489d58a\" ON \"public\".\"AccountDeletionRequest\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AccountDeletionRequest_userId_idx_a489d58a\" exists on \"AccountDeletionRequest\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AccountDeletionRequest_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"AccountDeletionRequest\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BusinessInvitation.BusinessInvitation_businessId_idx_ae0ed511",
+    "label": "Create index \"BusinessInvitation_businessId_idx_ae0ed511\" on \"BusinessInvitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BusinessInvitation_businessId_idx_ae0ed511",
+        "table": "BusinessInvitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BusinessInvitation_businessId_idx_ae0ed511\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation_businessId_idx_ae0ed511\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BusinessInvitation_businessId_idx_ae0ed511\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BusinessInvitation_businessId_idx_ae0ed511\"",
+        "sql": "CREATE INDEX \"BusinessInvitation_businessId_idx_ae0ed511\" ON \"public\".\"BusinessInvitation\" (\"businessId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BusinessInvitation_businessId_idx_ae0ed511\" exists on \"BusinessInvitation\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation_businessId_idx_ae0ed511\"",
+          "i",
+          "I",
+          "\"public\".\"BusinessInvitation\"",
+          "btree",
+          "[\"businessId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BusinessInvitation.BusinessInvitation_email_idx_46df9cad",
+    "label": "Create index \"BusinessInvitation_email_idx_46df9cad\" on \"BusinessInvitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BusinessInvitation_email_idx_46df9cad",
+        "table": "BusinessInvitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BusinessInvitation_email_idx_46df9cad\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation_email_idx_46df9cad\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BusinessInvitation_email_idx_46df9cad\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BusinessInvitation_email_idx_46df9cad\"",
+        "sql": "CREATE INDEX \"BusinessInvitation_email_idx_46df9cad\" ON \"public\".\"BusinessInvitation\" (\"email\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BusinessInvitation_email_idx_46df9cad\" exists on \"BusinessInvitation\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation_email_idx_46df9cad\"",
+          "i",
+          "I",
+          "\"public\".\"BusinessInvitation\"",
+          "btree",
+          "[\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.BusinessInvitation.BusinessInvitation_expiresAt_idx_6b6b8c10",
+    "label": "Create index \"BusinessInvitation_expiresAt_idx_6b6b8c10\" on \"BusinessInvitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "BusinessInvitation_expiresAt_idx_6b6b8c10",
+        "table": "BusinessInvitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"BusinessInvitation_expiresAt_idx_6b6b8c10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation_expiresAt_idx_6b6b8c10\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"BusinessInvitation_expiresAt_idx_6b6b8c10\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"BusinessInvitation_expiresAt_idx_6b6b8c10\"",
+        "sql": "CREATE INDEX \"BusinessInvitation_expiresAt_idx_6b6b8c10\" ON \"public\".\"BusinessInvitation\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"BusinessInvitation_expiresAt_idx_6b6b8c10\" exists on \"BusinessInvitation\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"BusinessInvitation_expiresAt_idx_6b6b8c10\"",
+          "i",
+          "I",
+          "\"public\".\"BusinessInvitation\"",
+          "btree",
+          "[\"expiresAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.AccountDeletionRequest.AccountDeletionRequest_userId_fkey",
+    "label": "Add foreign key \"AccountDeletionRequest_userId_fkey\" on \"AccountDeletionRequest\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "AccountDeletionRequest_userId_fkey",
+        "table": "AccountDeletionRequest"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"AccountDeletionRequest_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AccountDeletionRequest_userId_fkey",
+          "public",
+          "\"public\".\"AccountDeletionRequest\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"AccountDeletionRequest_userId_fkey\" on \"AccountDeletionRequest\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"AccountDeletionRequest_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"AccountDeletionRequest\"\nADD CONSTRAINT \"AccountDeletionRequest_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"AccountDeletionRequest_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "AccountDeletionRequest_userId_fkey",
+          "public",
+          "\"public\".\"AccountDeletionRequest\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.BusinessInvitation.BusinessInvitation_businessId_fkey",
+    "label": "Add foreign key \"BusinessInvitation_businessId_fkey\" on \"BusinessInvitation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "BusinessInvitation_businessId_fkey",
+        "table": "BusinessInvitation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"BusinessInvitation_businessId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "BusinessInvitation_businessId_fkey",
+          "public",
+          "\"public\".\"BusinessInvitation\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"BusinessInvitation_businessId_fkey\" on \"BusinessInvitation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"BusinessInvitation_businessId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"BusinessInvitation\"\nADD CONSTRAINT \"BusinessInvitation_businessId_fkey\"\nFOREIGN KEY (\"businessId\")\nREFERENCES \"public\".\"Business\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"BusinessInvitation_businessId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "BusinessInvitation_businessId_fkey",
+          "public",
+          "\"public\".\"BusinessInvitation\"",
+          "f",
+          "[\"businessId\"]",
+          "\"public\".\"Business\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.NotificationPreferences.NotificationPreferences_userId_fkey",
+    "label": "Add foreign key \"NotificationPreferences_userId_fkey\" on \"NotificationPreferences\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "NotificationPreferences_userId_fkey",
+        "table": "NotificationPreferences"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"NotificationPreferences_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "NotificationPreferences_userId_fkey",
+          "public",
+          "\"public\".\"NotificationPreferences\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"NotificationPreferences_userId_fkey\" on \"NotificationPreferences\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"NotificationPreferences_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"NotificationPreferences\"\nADD CONSTRAINT \"NotificationPreferences_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"NotificationPreferences_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "NotificationPreferences_userId_fkey",
+          "public",
+          "\"public\".\"NotificationPreferences\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

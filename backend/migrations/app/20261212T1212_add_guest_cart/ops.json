@@ -1,0 +1,392 @@
+[
+  {
+    "id": "table.GuestCart",
+    "label": "Create table \"GuestCart\"",
+    "summary": "Creates table \"GuestCart\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "GuestCart"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"GuestCart\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCart\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"GuestCart\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"GuestCart\"",
+        "sql": "CREATE TABLE \"public\".\"GuestCart\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"expiresAt\" timestamptz(3) NOT NULL,\n  \"guestKey\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"GuestCart\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCart\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"GuestCart\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.GuestCartItem",
+    "label": "Create table \"GuestCartItem\"",
+    "summary": "Creates table \"GuestCartItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "GuestCartItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"GuestCartItem\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCartItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"GuestCartItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"GuestCartItem\"",
+        "sql": "CREATE TABLE \"public\".\"GuestCartItem\" (\n  \"cartId\" uuid NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"productId\" uuid NOT NULL,\n  \"quantity\" int4 NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"GuestCartItem\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCartItem\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"GuestCartItem\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.GuestCart.GuestCart_guestKey_key",
+    "label": "Add unique constraint on \"GuestCart\" (guestKey)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "GuestCart_guestKey_key",
+        "table": "GuestCart"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"GuestCart_guestKey_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GuestCart_guestKey_key",
+          "public",
+          "\"public\".\"GuestCart\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"GuestCart_guestKey_key\" on \"GuestCart\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"GuestCart_guestKey_key\"",
+        "sql": "ALTER TABLE \"public\".\"GuestCart\" ADD CONSTRAINT \"GuestCart_guestKey_key\" UNIQUE (\"guestKey\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"GuestCart_guestKey_key\" exists on (guestKey)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "GuestCart_guestKey_key",
+          "public",
+          "\"public\".\"GuestCart\"",
+          "u",
+          "[\"guestKey\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.GuestCartItem.GuestCartItem_cartId_productId_key",
+    "label": "Add unique constraint on \"GuestCartItem\" (cartId, productId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "GuestCartItem_cartId_productId_key",
+        "table": "GuestCartItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"GuestCartItem_cartId_productId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GuestCartItem_cartId_productId_key",
+          "public",
+          "\"public\".\"GuestCartItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"GuestCartItem_cartId_productId_key\" on \"GuestCartItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"GuestCartItem_cartId_productId_key\"",
+        "sql": "ALTER TABLE \"public\".\"GuestCartItem\" ADD CONSTRAINT \"GuestCartItem_cartId_productId_key\" UNIQUE (\"cartId\", \"productId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"GuestCartItem_cartId_productId_key\" exists on (cartId, productId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "GuestCartItem_cartId_productId_key",
+          "public",
+          "\"public\".\"GuestCartItem\"",
+          "u",
+          "[\"cartId\",\"productId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GuestCart.GuestCart_expiresAt_idx_6b6b8c10",
+    "label": "Create index \"GuestCart_expiresAt_idx_6b6b8c10\" on \"GuestCart\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "GuestCart_expiresAt_idx_6b6b8c10",
+        "table": "GuestCart"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"GuestCart_expiresAt_idx_6b6b8c10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCart_expiresAt_idx_6b6b8c10\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"GuestCart_expiresAt_idx_6b6b8c10\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"GuestCart_expiresAt_idx_6b6b8c10\"",
+        "sql": "CREATE INDEX \"GuestCart_expiresAt_idx_6b6b8c10\" ON \"public\".\"GuestCart\" (\"expiresAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"GuestCart_expiresAt_idx_6b6b8c10\" exists on \"GuestCart\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCart_expiresAt_idx_6b6b8c10\"",
+          "i",
+          "I",
+          "\"public\".\"GuestCart\"",
+          "btree",
+          "[\"expiresAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GuestCartItem.GuestCartItem_cartId_idx_79939295",
+    "label": "Create index \"GuestCartItem_cartId_idx_79939295\" on \"GuestCartItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "GuestCartItem_cartId_idx_79939295",
+        "table": "GuestCartItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"GuestCartItem_cartId_idx_79939295\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCartItem_cartId_idx_79939295\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"GuestCartItem_cartId_idx_79939295\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"GuestCartItem_cartId_idx_79939295\"",
+        "sql": "CREATE INDEX \"GuestCartItem_cartId_idx_79939295\" ON \"public\".\"GuestCartItem\" (\"cartId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"GuestCartItem_cartId_idx_79939295\" exists on \"GuestCartItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCartItem_cartId_idx_79939295\"",
+          "i",
+          "I",
+          "\"public\".\"GuestCartItem\"",
+          "btree",
+          "[\"cartId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.GuestCartItem.GuestCartItem_productId_idx_5858600a",
+    "label": "Create index \"GuestCartItem_productId_idx_5858600a\" on \"GuestCartItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "GuestCartItem_productId_idx_5858600a",
+        "table": "GuestCartItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"GuestCartItem_productId_idx_5858600a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCartItem_productId_idx_5858600a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"GuestCartItem_productId_idx_5858600a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"GuestCartItem_productId_idx_5858600a\"",
+        "sql": "CREATE INDEX \"GuestCartItem_productId_idx_5858600a\" ON \"public\".\"GuestCartItem\" (\"productId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"GuestCartItem_productId_idx_5858600a\" exists on \"GuestCartItem\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"GuestCartItem_productId_idx_5858600a\"",
+          "i",
+          "I",
+          "\"public\".\"GuestCartItem\"",
+          "btree",
+          "[\"productId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.GuestCartItem.GuestCartItem_cartId_fkey",
+    "label": "Add foreign key \"GuestCartItem_cartId_fkey\" on \"GuestCartItem\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "GuestCartItem_cartId_fkey",
+        "table": "GuestCartItem"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"GuestCartItem_cartId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "GuestCartItem_cartId_fkey",
+          "public",
+          "\"public\".\"GuestCartItem\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"GuestCartItem_cartId_fkey\" on \"GuestCartItem\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"GuestCartItem_cartId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"GuestCartItem\"\nADD CONSTRAINT \"GuestCartItem_cartId_fkey\"\nFOREIGN KEY (\"cartId\")\nREFERENCES \"public\".\"GuestCart\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"GuestCartItem_cartId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "GuestCartItem_cartId_fkey",
+          "public",
+          "\"public\".\"GuestCartItem\"",
+          "f",
+          "[\"cartId\"]",
+          "\"public\".\"GuestCart\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

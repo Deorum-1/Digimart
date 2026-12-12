@@ -58,6 +58,7 @@ router.get("/", authenticate, async (req, res) => {
         const subtotal = unitPrice * item.quantity;
 
         return {
+          id: item.id,
           cartItemId: item.id,
           productId: product.id,
           name: product.name,
