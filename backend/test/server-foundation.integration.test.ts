@@ -23,6 +23,8 @@ test("foundation health, request context and 404 responses", async () => {
     const health = await fetch(`${baseUrl}/api/health`);
     assert.equal(health.status, 200);
     assert.ok((health.headers.get("x-request-id") ?? "").length > 0);
+    assert.equal(health.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(health.headers.get("x-frame-options"), "DENY");
     const healthBody = await health.json() as {
       success: boolean;
       data: { status: string };

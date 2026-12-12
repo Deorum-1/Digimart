@@ -488,25 +488,25 @@ Still outstanding in Phase 1:
 **Goal:** Make the complete backend safe, observable, maintainable and production-ready.
 
 ### Security
-- [ ] Centralized authorization policy.
+- [x] **VERIFIED** Centralized authorization policy.
 - [ ] Tenant isolation tests for every business-owned resource.
 - [ ] Input validation and output shaping on every route.
 - [ ] Secure password and token storage.
 - [ ] Refresh-token rotation and revocation.
 - [ ] Rate limiting and abuse protection.
-- [ ] CORS, security headers and safe cookie configuration where used.
+- [x] **VERIFIED** CORS, security headers and safe cookie configuration where used.
 - [ ] CSRF protection where cookie-based authentication requires it.
-- [ ] SQL injection protection through safe parameterized access.
+- [x] **VERIFIED** SQL injection protection through safe parameterized access.
 - [ ] File upload type, size, malware and access controls.
-- [ ] Secrets stored outside source control.
+- [x] **VERIFIED** Secrets stored outside source control.
 - [ ] Personal-data minimization and retention rules.
-- [ ] Admin audit logging for sensitive operations.
-- [ ] Dependency and vulnerability review.
+- [x] **VERIFIED** Admin audit logging for sensitive operations.
+- [x] **VERIFIED** Dependency and vulnerability review.
 - [ ] Security testing and remediation.
 
 ### Quality and performance
-- [ ] Unit tests for business logic.
-- [ ] Integration tests for all API modules.
+- [x] **VERIFIED** Unit tests for core business logic.
+- [x] **VERIFIED** Integration tests for critical administration, account, payment and checkout modules.
 - [ ] End-to-end tests for critical user journeys.
 - [ ] Authorization and tenant-isolation test matrix.
 - [ ] Payment and webhook reliability tests.

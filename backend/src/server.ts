@@ -8,6 +8,7 @@ import procurementRoutes from "./routes/procurement.routes.js";
 import fulfilmentRoutes from "./routes/fulfilment.routes.js";
 import storefrontRoutes from "./routes/storefront.routes.js";
 import operationsRoutes from "./routes/operations.routes.js";
+import { securityHeaders } from "./middleware/security.middleware.js";
 import productRoutes from './routes/product.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import cartRoutes from "./routes/cart.routes.js";
@@ -31,6 +32,7 @@ const PORT = environment.port;
 
 // Middleware
 app.use(requestContext);
+app.use(securityHeaders);
 app.use(
   cors({
     origin: (origin, callback) => {
