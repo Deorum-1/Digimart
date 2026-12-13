@@ -549,3 +549,42 @@ footer .footer-logo { height: 46px; }
   .mobile-menu a.active { color: #1377df; }
   .mobile-menu a:last-child { border-bottom: 0; }
 }
+
+/* ===== Compact mobile navbar: single row, icon actions ===== */
+@media (max-width: 640px) {
+  .nav-top { flex-wrap: nowrap; justify-content: space-between; row-gap: 0; }
+  .nav-top .search { display: none; }
+  .nav-actions { flex-wrap: nowrap; row-gap: 0; gap: 8px; }
+  .nav-actions .icon-btn { width: 34px; height: 34px; }
+  .nav-actions .icon-btn span { top: -6px; right: -6px; }
+  .nav-burger { width: 34px; height: 34px; border: 0; padding: 0; }
+  .mobile-menu .mobile-search { margin-bottom: 10px; }
+}
+
+/* ===== Desktop header: bordered icon buttons ===== */
+
+@media (max-width: 640px) {
+  .nav-actions .wishlist-btn { display: none; }
+}
+
+/* Align header action icons on one baseline */
+.nav-actions .icon-btn { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; line-height: 0; flex-shrink: 0; }
+.nav-actions { align-items: center; }
+
+/* ===== Mobile navbar: burger + profile right, cart/wishlist in menu ===== */
+@media (max-width: 640px) {
+  .nav-top { flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+  .nav-top .brand { margin-right: auto; }
+  .nav-actions { order: 2; gap: 8px; }
+  .nav-actions .wishlist-btn { display: none; }
+  .nav-actions .cart-btn { display: none; }
+  .nav-burger { order: 3; }
+  .mobile-menu button { display: block; width: 100%; text-align: left; padding: 12px 4px; border-bottom: 1px solid #eef1f5; background: none; border-top: 0; border-left: 0; border-right: 0; font-weight: 700; font-size: 14px; color: #25344e; cursor: pointer; }
+}
+
+/* ===== Create account link (signed-out header) ===== */
+.nav-actions .signup-link { display: inline-flex; align-items: center; height: 38px; padding: 0 10px; color: #1377df; font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; }
+.nav-actions .signup-link:hover { color: #0b5cb5; }
+@media (max-width: 640px) {
+  .nav-actions .signup-link { display: none; }
+}

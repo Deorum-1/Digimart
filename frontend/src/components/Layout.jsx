@@ -22,6 +22,15 @@ function HeartIcon() {
   );
 }
 
+function PersonIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+    </svg>
+  );
+}
+
 function AccountMenu({ cartCount, onOpenCart }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -35,7 +44,7 @@ function AccountMenu({ cartCount, onOpenCart }) {
   );
 
   const wishlistLink = (
-    <Link className="cart-btn icon-btn" to="/account/wishlist" aria-label="Wishlist">
+    <Link className="cart-btn icon-btn wishlist-btn" to="/account/wishlist" aria-label="Wishlist">
       <HeartIcon />
     </Link>
   );
@@ -43,10 +52,11 @@ function AccountMenu({ cartCount, onOpenCart }) {
   if (!user) {
     return (
       <div className="nav-actions">
-        {wishlistLink}
         {cartButton}
-        <Link className="ghost-link" to="/login">Sign in</Link>
-        <Link className="button primary" to="/register">Create account</Link>
+        <Link className="signup-link" to="/register">Create account</Link>
+        <Link className="icon-btn" to="/login" aria-label="Sign in">
+          <PersonIcon />
+        </Link>
       </div>
     );
   }
@@ -55,8 +65,8 @@ function AccountMenu({ cartCount, onOpenCart }) {
     <div className="nav-actions nav-account">
       {wishlistLink}
       {cartButton}
-      <button type="button" onClick={() => setOpen(!open)}>
-        {user.firstName ?? "Account"} ▾
+      <button type="button" className="icon-btn account-icon" aria-label="Account" onClick={() => setOpen(!open)}>
+        <PersonIcon />
       </button>
       {open && (
         <div className="account-menu" onMouseLeave={() => setOpen(false)}>
@@ -206,7 +216,6 @@ export default function Layout({ children }) {
               </ul>
             )}
           </form>
-          <AccountMenu cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
           <button
             type="button"
             className="nav-burger"
@@ -220,11 +229,37 @@ export default function Layout({ children }) {
               <line x1="4" y1="18" x2="20" y2="18" />
             </svg>
           </button>
+          <AccountMenu cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
         </div>
         {mobileOpen && (
           <nav className="container mobile-menu" onClick={() => setMobileOpen(false)}>
+            <form className="search mobile-search" onSubmit={submitSearch}>
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="I'm looking for..."
+                aria-label="Search products"
+              />
+              <button type="submit" aria-label="Search">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                </svg>
+              </button>
+            </form>
+            <button
+              type="button"
+              className="mobile-cart"
+              onClick={() => {
+                setMobileOpen(false);
+                setCartOpen(true);
+              }}
+            >
+              Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+            </button>
             <NavLink to="/products">Products</NavLink>
             <NavLink to="/products?availability=in_stock">Promotions</NavLink>
+            <NavLink to="/account/wishlist">Wishlist</NavLink>
             <NavLink to="/quote">Request a quote</NavLink>
             <NavLink to="/track">Track order</NavLink>
             <NavLink to="/support">Support</NavLink>

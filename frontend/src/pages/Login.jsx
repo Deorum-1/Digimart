@@ -18,7 +18,7 @@ export default function Login() {
     setBusy(true);
     try {
       await login(email, password);
-      navigate(location.state?.from ?? "/account");
+      navigate(location.state?.from ?? "/");
     } catch (err) {
       setError(err.message);
       setBusy(false);
