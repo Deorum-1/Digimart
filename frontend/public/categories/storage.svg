@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Storage">
+  <rect width="92" height="92" rx="18" fill="#e9f7ef"/>
+  <ellipse cx="46" cy="26" rx="24" ry="9" fill="#10b981"/>
+  <path d="M22 26 v40 c0 5 10.7 9 24 9 s24 -4 24 -9 V26" fill="none" stroke="#10b981" stroke-width="6"/>
+  <path d="M22 46 c0 5 10.7 9 24 9 s24 -4 24 -9" fill="none" stroke="#047857" stroke-width="4"/>
+</svg>

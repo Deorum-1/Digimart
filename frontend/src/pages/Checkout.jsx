@@ -15,19 +15,36 @@ export default function Checkout() {
   const [placing, setPlacing] = useState(false);
   const [promoResult, setPromoResult] = useState(null);
   const [promoError, setPromoError] = useState("");
+  const [usdRate, setUsdRate] = useState(null);
 
   useEffect(() => {
     Promise.all([
       api("/api/cart"),
       api("/api/addresses"),
+      api("/api/pricing/exchange-rates"),
     ])
-      .then(([cartBody, addressBody]) => {
+      .then(([cartBody, addressBody, rateBody]) => {
         const cartItems = cartBody?.data?.items ?? [];
         setItems(cartItems);
         const list = addressBody?.data ?? [];
         setAddresses(list);
         const preferred = list.find((entry) => entry.isDefaultShipping) ?? list[0];
         if (preferred) setAddressId(preferred.id);
+        const rates = (rateBody?.data ?? []).filter(
+          (rate) =>
+            rate?.sourceCurrency === "USD" &&
+            rate?.targetCurrency === "NGN" &&
+            rate?.isActive,
+        );
+        if (rates.length > 0) {
+          const latest = rates.reduce((current, rate) =>
+            new Date(rate.effectiveAt).getTime() >
+            new Date(current.effectiveAt).getTime()
+              ? rate
+              : current,
+          );
+          setUsdRate(Number(latest.rate));
+        }
       })
       .catch((err) => setError(err.message));
   }, []);
@@ -176,7 +193,23 @@ export default function Checkout() {
 
         <p className="checkout-total">
           Total due <strong>{formatNaira(total)}</strong>
+          {usdRate !== null && total > 0 && (
+            <span className="usd-equivalent">
+              {" "}≈ ${(total / usdRate).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })} USD
+            </span>
+          )}
         </p>
+        {usdRate !== null && (
+          <p className="muted">
+            Converted at the current market rate: $1 = ₦{usdRate.toLocaleString("en-NG", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}. Payment is charged in naira.
+          </p>
+        )}
 
         <button className="button primary wide" type="submit" disabled={placing}>
           {placing ? "Creating your order..." : "Pay now with Paystack"}

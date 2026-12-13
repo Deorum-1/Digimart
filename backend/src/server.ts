@@ -22,6 +22,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { environment } from "./config/environment.js";
+import { startExchangeRateScheduler } from "./services/exchange-rate.service.js";
 import { requestContext } from "./middleware/request.middleware.js";
 import {
   errorHandler,
@@ -151,6 +152,7 @@ export { app };
 if (environment.nodeEnv !== "test") {
   const server = app.listen(PORT, () => {
     console.log(`DigiMart API running at http://localhost:${PORT}`);
+    startExchangeRateScheduler();
   });
 
   const shutdown = (signal: string) => {

@@ -112,7 +112,7 @@ function SidePromos({ banners, categories }) {
           <div className="side-promo">
             <strong>{first ? `Shop ${first.name}` : "Shop by category"}</strong>
             <small>Genuine hardware, ready to ship</small>
-            <Link to={first ? `/products?categoryId=${first.id}` : "/products"}>Browse now</Link>
+            <Link to={first ? `/categories/${first.slug}` : "/products"}>Browse now</Link>
           </div>
           <div className="side-promo alt">
             <strong>Need volume pricing?</strong>
@@ -176,9 +176,13 @@ export default function Home() {
             <Link to="/products">View all products</Link>
           </div>
           <div className="category-tile-grid">
-            {categories.slice(0, 8).map((category, index) => (
-              <Link key={category.id} className="category-tile" to={`/products?categoryId=${category.id}`}>
-                <span className={`tile-glyph glyph-${index % 4}`}>{category.name.charAt(0)}</span>
+            {categories.slice(0, 12).map((category, index) => (
+              <Link key={category.id} className="category-tile" to={`/categories/${category.slug}`}>
+                {category.imageUrl ? (
+                  <img className="tile-image" src={category.imageUrl} alt="" loading="lazy" />
+                ) : (
+                  <span className={`tile-glyph glyph-${index % 4}`}>{category.name.charAt(0)}</span>
+                )}
                 <strong>{category.name}</strong>
                 <small>Shop now &rarr;</small>
               </Link>

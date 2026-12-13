@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Servers">
+  <rect width="92" height="92" rx="18" fill="#eef0fb"/>
+  <g fill="#6366f1">
+    <rect x="16" y="20" width="60" height="14" rx="4"/>
+    <rect x="16" y="39" width="60" height="14" rx="4"/>
+    <rect x="16" y="58" width="60" height="14" rx="4"/>
+  </g>
+  <g fill="#eef0fb">
+    <circle cx="24" cy="27" r="2.5"/>
+    <circle cx="24" cy="46" r="2.5"/>
+    <circle cx="24" cy="65" r="2.5"/>
+    <rect x="56" y="25" width="14" height="4" rx="2"/>
+    <rect x="56" y="44" width="14" height="4" rx="2"/>
+    <rect x="56" y="63" width="14" height="4" rx="2"/>
+  </g>
+</svg>

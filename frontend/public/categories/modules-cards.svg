@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Modules and Cards">
+  <rect width="92" height="92" rx="18" fill="#f0f9ff"/>
+  <rect x="18" y="30" width="46" height="32" rx="4" fill="#0ea5e9"/>
+  <g fill="#f0f9ff">
+    <rect x="24" y="36" width="10" height="8" rx="1.5"/>
+    <rect x="38" y="36" width="10" height="8" rx="1.5"/>
+    <rect x="24" y="48" width="24" height="4" rx="2"/>
+  </g>
+  <g stroke="#0369a1" stroke-width="3" stroke-linecap="round">
+    <path d="M22 30 v-6"/>
+    <path d="M32 30 v-6"/>
+    <path d="M42 30 v-6"/>
+    <path d="M52 30 v-6"/>
+  </g>
+</svg>

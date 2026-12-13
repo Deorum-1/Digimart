@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Firewalls">
+  <rect width="92" height="92" rx="18" fill="#e6f6fb"/>
+  <path d="M46 14 L74 24 V46 C74 62 62 72 46 78 C30 72 18 62 18 46 V24 Z" fill="#0ea5e9"/>
+  <path d="M38 46 L44 52 L56 38" stroke="#e6f6fb" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

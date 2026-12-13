@@ -8,6 +8,10 @@ import {
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
 import { logAdminActivity } from "../utils/admin-activity-log.js";
+import {
+  effectiveNgnPrice,
+  getLatestUsdNgnRate,
+} from "../utils/pricing.js";
 
 const router = Router();
 
@@ -469,6 +473,13 @@ router.patch("/:id/cancel", authenticate, async (req, res) => {
         throw new CheckoutError("Order status changed. Please try again.", 409);
       }
 
+      await tx.orm.public.Notification.create({
+        userId,
+        type: "ORDER_STATUS",
+        title: "Order cancelled",
+        body: `Your order ${order.orderNumber} was cancelled and the payment was not processed. Stock has been restored.`,
+      });
+
       return {
         order: updatedOrder,
         payment: updatedPayment,
@@ -551,6 +562,13 @@ router.patch(
         description: `Changed order ${existingOrder.orderNumber} status from ${existingOrder.status} to ${status}`,
       });
 
+      await db.orm.public.Notification.create({
+        userId: existingOrder.userId,
+        type: "ORDER_STATUS",
+        title: "Order status updated",
+        body: `Your order ${existingOrder.orderNumber} is now ${status.toLowerCase()}.`,
+      });
+
       res.json({
         success: true,
         message: "Order status updated successfully",
@@ -618,6 +636,8 @@ router.post("/", authenticate, async (req, res) => {
       });
       return;
     }
+
+    const usdRate = await getLatestUsdNgnRate();
 
     const result = await db.transaction(async (tx) => {
       const addresses = await tx.orm.public.Address.where({
@@ -690,7 +710,7 @@ router.post("/", authenticate, async (req, res) => {
       const subtotalAmount = orderProducts.reduce(
         (total, entry) =>
           total +
-          Number(entry.product.salePrice ?? entry.product.price) *
+          effectiveNgnPrice(entry.product, usdRate) *
             entry.item.quantity,
         0,
       );
@@ -765,7 +785,7 @@ router.post("/", authenticate, async (req, res) => {
       const createdItems = [];
 
       for (const entry of orderProducts) {
-        const unitPrice = Number(entry.product.salePrice ?? entry.product.price);
+        const unitPrice = effectiveNgnPrice(entry.product, usdRate);
         const subtotal = unitPrice * entry.item.quantity;
 
         const orderItem = await tx.orm.public.OrderItem.create({
@@ -821,6 +841,13 @@ router.post("/", authenticate, async (req, res) => {
         amount: totalAmount.toFixed(2),
         provider: "PAYSTACK",
         reference: paymentReference,
+      });
+
+      await tx.orm.public.Notification.create({
+        userId,
+        type: "ORDER_STATUS",
+        title: "Order placed",
+        body: `Your order ${order.orderNumber} has been placed and is awaiting payment. Total: ₦${totalAmount.toFixed(2)}.`,
       });
 
       for (const item of cartItems) {

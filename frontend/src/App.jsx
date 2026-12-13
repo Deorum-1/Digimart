@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import Layout from "./components/Layout.jsx";
 import Home from "./pages/Home.jsx";
 import Products from "./pages/Products.jsx";
+import Category from "./pages/Category.jsx";
 import ProductDetail from "./pages/ProductDetail.jsx";
 import Cart from "./pages/Cart.jsx";
 import Checkout from "./pages/Checkout.jsx";
@@ -27,7 +28,6 @@ import TrackOrder from "./pages/TrackOrder.jsx";
 import Faq from "./pages/Faq.jsx";
 import StaticPage from "./pages/StaticPage.jsx";
 import Contact from "./pages/Contact.jsx";
-import Admin from "./pages/Admin.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
 
@@ -46,6 +46,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
+        <Route path="/categories/:slug" element={<Category />} />
         <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
@@ -71,7 +72,6 @@ export default function App() {
         <Route path="/quote" element={<Contact intent="quote" />} />
         <Route path="/contact" element={<Contact intent="contact" />} />
         <Route path="/pages/:slug" element={<StaticPage />} />
-        <Route path="/admin" element={<RequireAuth admin><Admin /></RequireAuth>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

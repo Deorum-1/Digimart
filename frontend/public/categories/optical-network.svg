@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Optical Network">
+  <rect width="92" height="92" rx="18" fill="#fff4e5"/>
+  <circle cx="46" cy="46" r="10" fill="#fb923c"/>
+  <circle cx="46" cy="46" r="4" fill="#fff4e5"/>
+  <g stroke="#c2410c" stroke-width="4" stroke-linecap="round">
+    <path d="M46 22 v8"/>
+    <path d="M46 62 v8"/>
+    <path d="M22 46 h8"/>
+    <path d="M62 46 h8"/>
+    <path d="M29 29 l6 6"/>
+    <path d="M57 57 l6 6"/>
+    <path d="M63 29 l-6 6"/>
+    <path d="M35 57 l-6 6"/>
+  </g>
+</svg>

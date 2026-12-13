@@ -45,9 +45,6 @@ function AccountMenu({ cartCount, onOpenCart }) {
           <Link to="/account/addresses" onClick={() => setOpen(false)}>Addresses</Link>
           <Link to="/account/notifications" onClick={() => setOpen(false)}>Notifications</Link>
           <Link to="/business" onClick={() => setOpen(false)}>Business portal</Link>
-          {user.role === "ADMIN" && (
-            <Link to="/admin" onClick={() => setOpen(false)}>Admin console</Link>
-          )}
           <button
             type="button"
             onClick={async () => {
@@ -71,6 +68,7 @@ export default function Layout({ children }) {
   const [cartCount, setCartCount] = useState(0);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [usdRate, setUsdRate] = useState(null);
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -101,6 +99,27 @@ export default function Layout({ children }) {
       .catch(() => undefined);
   }, [user]);
 
+  useEffect(() => {
+    api("/api/pricing/exchange-rates")
+      .then((body) => {
+        const rates = (body?.data ?? []).filter(
+          (rate) =>
+            rate?.sourceCurrency === "USD" &&
+            rate?.targetCurrency === "NGN" &&
+            rate?.isActive,
+        );
+        if (rates.length === 0) return;
+        const latest = rates.reduce((current, rate) =>
+          new Date(rate.effectiveAt).getTime() >
+          new Date(current.effectiveAt).getTime()
+            ? rate
+            : current,
+        );
+        setUsdRate(Number(latest.rate));
+      })
+      .catch(() => undefined);
+  }, []);
+
   const submitSearch = (event) => {
     event.preventDefault();
     setShowSuggestions(false);
@@ -117,7 +136,14 @@ export default function Layout({ children }) {
     <div className="site-shell">
       <header className="topbar">
         <div className="container topbar-inner">
-          <span>Secure enterprise delivery across Nigeria</span>
+          <span className="fx-rate">
+            {usdRate
+              ? `Exchange rate: $1 = ₦${usdRate.toLocaleString("en-NG", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}`
+              : "Secure enterprise delivery across Nigeria"}
+          </span>
           <nav>
             <Link to="/track">Track order</Link>
             <Link to="/support">Support</Link>
@@ -128,7 +154,7 @@ export default function Layout({ children }) {
       </header>
 
       <nav className="main-nav">
-        <div className="container nav-inner">
+        <div className="container nav-top">
           <Link className="brand" to="/" aria-label="Digital Mart NG home">
             <img className="brand-logo" src="/digimart-logo.svg" alt="Digital Mart NG — Your Digital Store" />
           </Link>
@@ -136,10 +162,15 @@ export default function Layout({ children }) {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search products, brands or SKUs"
+              placeholder="I'm looking for..."
               aria-label="Search products"
             />
-            <button type="submit">Search</button>
+            <button type="submit" aria-label="Search">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="16.5" y1="16.5" x2="21" y2="21" />
+              </svg>
+            </button>
             {showSuggestions && suggestions.length > 0 && (
               <ul className="search-suggestions">
                 {suggestions.map((item) => (
@@ -155,17 +186,30 @@ export default function Layout({ children }) {
           </form>
           <AccountMenu cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
         </div>
-        <div className="container">
+        <div className="container nav-menu">
           <button
             type="button"
-            className="nav-burger"
+            className="menu-item"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-expanded={menuOpen}
           >
-            All categories
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+            Products
           </button>
-          {menuOpen && (
-            <div className="cat-drawer" onClick={() => setMenuOpen(false)}>
+          <NavLink className="menu-item" to="/products">Brands</NavLink>
+          <NavLink className="menu-item" to="/support">Services</NavLink>
+          <NavLink className="menu-item" to="/business">Solutions</NavLink>
+          <NavLink className="menu-item" to="/products?availability=in_stock">Promotions</NavLink>
+          <NavLink className="menu-item" to="/quote">Partners</NavLink>
+          <NavLink className="menu-item" to="/contact">About Us</NavLink>
+        </div>
+        {menuOpen && (
+          <div className="container" onClick={() => setMenuOpen(false)}>
+            <div className="cat-drawer">
               <Link to="/products">All products</Link>
               <Link to="/products?availability=in_stock">In stock now</Link>
               <Link to="/track">Track order</Link>
@@ -174,8 +218,8 @@ export default function Layout({ children }) {
               <Link to="/support">Support</Link>
               <Link to="/faq">Help &amp; FAQ</Link>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </nav>
 
       <CategoryBar />
@@ -201,7 +245,7 @@ function CategoryBar() {
       <div className="container">
         {categories.length > 0 ? (
           categories.map((category) => (
-            <Link to={`/products?categoryId=${category.id}`} key={category.id}>
+            <Link to={`/categories/${category.slug}`} key={category.id}>
               {category.name}
             </Link>
           ))
