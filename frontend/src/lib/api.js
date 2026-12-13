@@ -1,4 +1,9 @@
-export const API_URL = import.meta.env.VITE_API_URL ?? "";
+// Single source for the backend address. VITE_API_URL wins when set; in dev
+// builds it falls back to the local backend, in production builds to the
+// same origin (the host routes /api to the backend). Trailing slashes are
+// stripped so paths like `${API_URL}/api/...` never double up.
+const DEV_FALLBACK = import.meta.env.DEV ? "http://localhost:5000" : "";
+export const API_URL = (import.meta.env.VITE_API_URL ?? DEV_FALLBACK).replace(/\/+$/, "");
 
 const TOKEN_KEY = "digimart.token";
 const REFRESH_KEY = "digimart.refreshToken";
