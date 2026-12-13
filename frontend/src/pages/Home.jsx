@@ -131,7 +131,11 @@ export default function Home() {
   useEffect(() => {
     api("/api/storefront/home")
       .then((body) => setHome(body?.data ?? null))
-      .catch(() => setHome(null));
+      // Render the landing page with fallback content even when the API is
+      // unreachable, so visitors are never stuck on a spinner.
+      .catch(() =>
+        setHome({ banners: [], categories: [], featuredProducts: [], manufacturers: [], faqs: [] })
+      );
   }, []);
 
   if (!home) {
