@@ -34,6 +34,7 @@ const TABS = [
   { id: "operations", label: "Enquiries & jobs" },
   { id: "payments", label: "Payments" },
   { id: "catalog", label: "Catalog" },
+  { id: "categories", label: "Categories" },
   { id: "content", label: "Content" },
 ];
 
@@ -100,6 +101,7 @@ export default function Admin() {
       {tab === "operations" && <OperationsTab onNotice={flash} onError={fail} />}
       {tab === "payments" && <PaymentsTab />}
       {tab === "catalog" && <CatalogTab onNotice={flash} onError={fail} />}
+      {tab === "categories" && <CategoriesTab onNotice={flash} onError={fail} />}
       {tab === "content" && <ContentTab onNotice={flash} onError={fail} />}
     </main>
   );
@@ -721,6 +723,9 @@ function PaymentsTab() {
 function CatalogTab({ onNotice, onError }) {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState(null);
+  const [rates, setRates] = useState(null);
+  const [rateInput, setRateInput] = useState("");
+  const [savingRate, setSavingRate] = useState(false);
   const [form, setForm] = useState({
     categoryId: "",
     name: "",
@@ -730,6 +735,7 @@ function CatalogTab({ onNotice, onError }) {
     description: "",
     price: "",
     stock: "",
+    currency: "NGN",
   });
   const [saving, setSaving] = useState(false);
 
@@ -738,22 +744,77 @@ function CatalogTab({ onNotice, onError }) {
       .then((body) => setProducts(asList(body?.data)))
       .catch(() => setProducts([]));
 
+  const loadRates = () =>
+    api("/api/pricing/exchange-rates")
+      .then((body) => setRates(asList(body?.data)))
+      .catch(() => setRates([]));
+
   useEffect(() => {
     api("/api/categories")
       .then((body) => setCategories(asList(body?.data)))
       .catch(() => setCategories([]));
     loadProducts();
+    loadRates();
   }, []);
+
+  const usdRate = (() => {
+    const usdRates = asList(rates).filter(
+      (r) =>
+        r?.sourceCurrency === "USD" &&
+        r?.targetCurrency === "NGN" &&
+        r?.isActive,
+    );
+    if (usdRates.length === 0) return null;
+    return usdRates.reduce((latest, r) =>
+      new Date(r.effectiveAt) > new Date(latest.effectiveAt) ? r : latest,
+    );
+  })();
+
+  const updateRate = async (e) => {
+    e.preventDefault();
+    const rate = Number(rateInput);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      onError("Enter a positive USD to NGN rate, e.g. 1550.");
+      return;
+    }
+    setSavingRate(true);
+    try {
+      await api("/api/pricing/exchange-rates", {
+        method: "POST",
+        body: { sourceCurrency: "USD", targetCurrency: "NGN", rate },
+      });
+      onNotice("Exchange rate updated.");
+      setRateInput("");
+      await loadRates();
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setSavingRate(false);
+    }
+  };
 
   const setField = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const createProduct = async (e) => {
     e.preventDefault();
-    const price = Number(form.price);
-    if (!form.categoryId || !price) {
+    const enteredPrice = Number(form.price);
+    if (!form.categoryId || !enteredPrice) {
       onError("A category and a positive price are required.");
       return;
+    }
+    let price = enteredPrice;
+    const source = {};
+    if (form.currency === "USD") {
+      if (!usdRate) {
+        onError(
+          "No USD to NGN exchange rate is set. Add the current rate in the Exchange rate section first.",
+        );
+        return;
+      }
+      price = Number((enteredPrice * Number(usdRate.rate)).toFixed(2));
+      source.sourcePrice = enteredPrice;
+      source.sourceCurrency = "USD";
     }
     const stock = form.stock === "" ? undefined : Number(form.stock);
     setSaving(true);
@@ -768,11 +829,16 @@ function CatalogTab({ onNotice, onError }) {
           brand: form.brand,
           description: form.description || undefined,
           price,
+          ...source,
           ...(stock !== undefined ? { stock } : {}),
           isActive: true,
         },
       });
-      onNotice("Product created.");
+      onNotice(
+        form.currency === "USD"
+          ? `Product created. $${enteredPrice.toLocaleString()} converted to ${formatNaira(price)}.`
+          : "Product created.",
+      );
       setForm({
         categoryId: "",
         name: "",
@@ -782,6 +848,7 @@ function CatalogTab({ onNotice, onError }) {
         description: "",
         price: "",
         stock: "",
+        currency: "NGN",
       });
       await loadProducts();
     } catch (err) {
@@ -793,6 +860,30 @@ function CatalogTab({ onNotice, onError }) {
 
   return (
     <section>
+      <h2>Exchange rate</h2>
+      <form onSubmit={updateRate} className="block">
+        <p className="muted state-note">
+          {usdRate
+            ? `Current USD to NGN rate: ${formatNaira(Number(usdRate.rate))} per $1 (effective ${fmtDate(usdRate.effectiveAt)}).`
+            : "No USD to NGN rate is set yet. Products priced in dollars need it."}
+        </p>
+        <div className="field-row">
+          <Field label="New rate (NGN per $1)">
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              placeholder="e.g. 1550"
+              value={rateInput}
+              onChange={(e) => setRateInput(e.target.value)}
+            />
+          </Field>
+        </div>
+        <button className="button primary" type="submit" disabled={savingRate}>
+          {savingRate ? "Updating…" : "Update rate"}
+        </button>
+      </form>
+
       <h2>Create product</h2>
       <form onSubmit={createProduct} className="block">
         <div className="field-row">
@@ -820,7 +911,7 @@ function CatalogTab({ onNotice, onError }) {
           <Field label="Brand *">
             <input value={form.brand} onChange={setField("brand")} />
           </Field>
-          <Field label="Price (₦) *">
+          <Field label={form.currency === "USD" ? "Price ($) *" : "Price (₦) *"}>
             <input
               type="number"
               min="0.01"
@@ -828,6 +919,12 @@ function CatalogTab({ onNotice, onError }) {
               value={form.price}
               onChange={setField("price")}
             />
+          </Field>
+          <Field label="Price currency">
+            <select value={form.currency} onChange={setField("currency")}>
+              <option value="NGN">NGN (Naira)</option>
+              <option value="USD">USD (Dollar)</option>
+            </select>
           </Field>
           <Field label="Stock">
             <input
@@ -839,6 +936,13 @@ function CatalogTab({ onNotice, onError }) {
             />
           </Field>
         </div>
+        {form.currency === "USD" && (
+          <p className="muted state-note">
+            {usdRate
+              ? `Saves as ${formatNaira(Number(form.price || 0) * Number(usdRate.rate))} at ${formatNaira(Number(usdRate.rate))} per $1.`
+              : "Set a USD to NGN rate above before saving."}
+          </p>
+        )}
         <Field label="Description">
           <textarea
             rows={3}
@@ -1129,6 +1233,235 @@ function ContentTab({ onNotice, onError }) {
           {saving === "Page" ? "Creating…" : "Create page"}
         </button>
       </form>
+    </section>
+  );
+}
+
+/* 10. Categories */
+
+const EMPTY_CATEGORY_FORM = {
+  id: null,
+  name: "",
+  slug: "",
+  description: "",
+  imageUrl: "",
+  parentId: "",
+  sortOrder: "0",
+  isActive: true,
+};
+
+function CategoriesTab({ onNotice, onError }) {
+  const [categories, setCategories] = useState(null);
+  const [form, setForm] = useState(EMPTY_CATEGORY_FORM);
+  const [saving, setSaving] = useState(false);
+
+  const loadCategories = () =>
+    api("/api/categories")
+      .then((body) => setCategories(asList(body?.data)))
+      .catch((err) => {
+        setCategories([]);
+        onError(err.message);
+      });
+
+  useEffect(() => {
+    loadCategories();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setField = (key) => (e) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const parentName = (parentId) =>
+    categories?.find((c) => c.id === parentId)?.name ?? "—";
+
+  const startEdit = (category) => {
+    setForm({
+      id: category.id,
+      name: category.name ?? "",
+      slug: category.slug ?? "",
+      description: category.description ?? "",
+      imageUrl: category.imageUrl ?? "",
+      parentId: category.parentId ?? "",
+      sortOrder: String(category.sortOrder ?? 0),
+      isActive: Boolean(category.isActive),
+    });
+    onNotice(`Editing "${category.name}".`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submitCategory = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.slug.trim()) {
+      onError("Category name and slug are required.");
+      return;
+    }
+    const sortOrder = Number(form.sortOrder);
+    if (!Number.isInteger(sortOrder) || sortOrder < 0) {
+      onError("Sort order must be a non-negative integer.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const body = {
+        name: form.name.trim(),
+        slug: form.slug.trim(),
+        description: form.description || null,
+        imageUrl: form.imageUrl || null,
+        parentId: form.parentId || null,
+        sortOrder,
+        isActive: form.isActive,
+      };
+      if (form.id) {
+        await api(`/api/categories/${form.id}`, { method: "PUT", body });
+        onNotice("Category updated.");
+      } else {
+        await api("/api/categories", { method: "POST", body });
+        onNotice("Category created.");
+      }
+      setForm(EMPTY_CATEGORY_FORM);
+      await loadCategories();
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deactivateCategory = async (category) => {
+    if (
+      !window.confirm(
+        `Deactivate "${category.name}"? It will no longer appear on the storefront.`,
+      )
+    ) {
+      return;
+    }
+    try {
+      await api(`/api/categories/${category.id}`, { method: "DELETE" });
+      onNotice("Category deactivated.");
+      await loadCategories();
+    } catch (err) {
+      onError(err.message);
+    }
+  };
+
+  const isEditing = Boolean(form.id);
+
+  return (
+    <section>
+      <h2>{isEditing ? `Edit category` : "Create category"}</h2>
+      <form onSubmit={submitCategory} className="block">
+        <div className="field-row">
+          <Field label="Name *">
+            <input value={form.name} onChange={setField("name")} />
+          </Field>
+          <Field label="Slug *">
+            <input value={form.slug} onChange={setField("slug")} />
+          </Field>
+          <Field label="Parent category">
+            <select value={form.parentId} onChange={setField("parentId")}>
+              <option value="">None (top level)</option>
+              {asList(categories)
+                .filter((c) => c.id !== form.id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </select>
+          </Field>
+        </div>
+        <div className="field-row">
+          <Field label="Image URL">
+            <input value={form.imageUrl} onChange={setField("imageUrl")} />
+          </Field>
+          <Field label="Sort order">
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={form.sortOrder}
+              onChange={setField("sortOrder")}
+            />
+          </Field>
+          <Field label="Active">
+            <input
+              type="checkbox"
+              checked={form.isActive}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, isActive: e.target.checked }))
+              }
+            />
+          </Field>
+        </div>
+        <Field label="Description">
+          <textarea
+            rows={2}
+            value={form.description}
+            onChange={setField("description")}
+          />
+        </Field>
+        <button className="button primary" type="submit" disabled={saving}>
+          {saving ? "Saving…" : isEditing ? "Save changes" : "Create category"}
+        </button>
+        {isEditing && (
+          <button
+            type="button"
+            className="button"
+            style={{ marginLeft: 8 }}
+            onClick={() => setForm(EMPTY_CATEGORY_FORM)}
+          >
+            Cancel edit
+          </button>
+        )}
+      </form>
+
+      <h2>All categories</h2>
+      {categories === null ? (
+        <Spinner />
+      ) : categories.length === 0 ? (
+        <p className="muted">No categories yet. Create the first one above.</p>
+      ) : (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Slug</th>
+              <th>Parent</th>
+              <th>Sort</th>
+              <th>Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {categories.map((c, i) => (
+              <tr key={c?.id ?? i}>
+                <td>{c?.name ?? "—"}</td>
+                <td>{c?.slug ?? "—"}</td>
+                <td>{parentName(c?.parentId)}</td>
+                <td>{c?.sortOrder ?? 0}</td>
+                <td>{c?.isActive ? "Yes" : "No"}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="button"
+                    onClick={() => startEdit(c)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="button"
+                    style={{ marginLeft: 8 }}
+                    onClick={() => deactivateCategory(c)}
+                  >
+                    Deactivate
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }

@@ -7,6 +7,10 @@ import {
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
 import { logAdminActivity } from "../utils/admin-activity-log.js";
+import {
+  effectiveNgnPrice,
+  getLatestUsdNgnRate,
+} from "../utils/pricing.js";
 
 const router = Router();
 
@@ -219,11 +223,17 @@ router.get("/", async (_req, res) => {
       .limit(20)
       .all();
 
+    const usdRate = await getLatestUsdNgnRate();
+    const data = products.map((product) => ({
+      ...product,
+      price: effectiveNgnPrice(product, usdRate).toFixed(2),
+    }));
+
     res.json({
       success: true,
       message: "Products fetched successfully",
-      count: products.length,
-      data: products,
+      count: data.length,
+      data,
     });
   } catch (error) {
     console.error("Products error:", error);
@@ -696,6 +706,14 @@ router.get("/search", async (req, res) => {
       .limit(1000)
       .all();
 
+    const usdRate = await getLatestUsdNgnRate();
+    const effectivePrices = new Map(
+      products.map((product) => [
+        product.id,
+        effectiveNgnPrice(product, usdRate),
+      ]),
+    );
+
     const specifications = specName || specValue
       ? await db.orm.public.ProductSpecification.limit(2000).all()
       : [];
@@ -711,7 +729,7 @@ router.get("/search", async (req, res) => {
         !brand || product.brand.toLowerCase() === brand;
       const matchesCategory =
         !categoryId || product.categoryId === categoryId;
-      const price = Number(product.price);
+      const price = effectivePrices.get(product.id) ?? Number(product.price);
       const matchesMin =
         !Number.isFinite(minPrice) || price >= minPrice;
       const matchesMax =
@@ -739,9 +757,15 @@ router.get("/search", async (req, res) => {
     });
 
     if (sort === "price_asc") {
-      products.sort((a, b) => Number(a.price) - Number(b.price));
+      products.sort(
+        (a, b) =>
+          (effectivePrices.get(a.id) ?? 0) - (effectivePrices.get(b.id) ?? 0),
+      );
     } else if (sort === "price_desc") {
-      products.sort((a, b) => Number(b.price) - Number(a.price));
+      products.sort(
+        (a, b) =>
+          (effectivePrices.get(b.id) ?? 0) - (effectivePrices.get(a.id) ?? 0),
+      );
     } else if (sort === "newest") {
       products.sort((a, b) =>
         b.createdAt.getTime() - a.createdAt.getTime(),
@@ -755,7 +779,10 @@ router.get("/search", async (req, res) => {
     res.json({
       success: true,
       message: "Product search completed",
-      data: paginated,
+      data: paginated.map((product) => ({
+        ...product,
+        price: (effectivePrices.get(product.id) ?? Number(product.price)).toFixed(2),
+      })),
       count: paginated.length,
       pagination: {
         page,
@@ -1020,10 +1047,15 @@ router.get("/:id", async (req, res) => {
       return;
     }
 
+    const usdRate = await getLatestUsdNgnRate();
+
     res.json({
       success: true,
       message: "Product fetched successfully",
-      data: product,
+      data: {
+        ...product,
+        price: effectiveNgnPrice(product, usdRate).toFixed(2),
+      },
     });
   } catch (error) {
     console.error("Single product error:", error);

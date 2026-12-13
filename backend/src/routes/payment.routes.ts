@@ -141,6 +141,13 @@ const settleSuccessfulPayment = async (
       throw new Error("Order status changed while settling payment");
     }
 
+    await tx.orm.public.Notification.create({
+      userId: order.userId,
+      type: "PAYMENT",
+      title: "Payment confirmed",
+      body: `We received your payment of ₦${Number(payment.amount).toFixed(2)} for order ${order.orderNumber}. Your order is now being processed.`,
+    });
+
     return true;
   });
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Switches">
+  <rect width="92" height="92" rx="18" fill="#fef3e2"/>
+  <rect x="14" y="30" width="64" height="32" rx="6" fill="#f59e0b"/>
+  <g fill="#fef3e2">
+    <rect x="22" y="40" width="8" height="12" rx="2"/>
+    <rect x="34" y="40" width="8" height="12" rx="2"/>
+    <rect x="46" y="40" width="8" height="12" rx="2"/>
+    <rect x="58" y="40" width="8" height="12" rx="2"/>
+  </g>
+  <circle cx="70" cy="36" r="2.5" fill="#fef3e2"/>
+</svg>

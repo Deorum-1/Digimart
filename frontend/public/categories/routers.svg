@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Routers">
+  <rect width="92" height="92" rx="18" fill="#eaf2fc"/>
+  <rect x="16" y="48" width="60" height="18" rx="6" fill="#1377df"/>
+  <circle cx="27" cy="57" r="3" fill="#eaf2fc"/>
+  <circle cx="38" cy="57" r="3" fill="#eaf2fc"/>
+  <rect x="60" y="54" width="10" height="6" rx="2" fill="#eaf2fc"/>
+  <path d="M46 40 V26" stroke="#0b315b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M32 22 Q46 6 60 22" stroke="#0b315b" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

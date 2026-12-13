@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="IP Phones">
+  <rect width="92" height="92" rx="18" fill="#e8f4fd"/>
+  <rect x="20" y="22" width="34" height="50" rx="5" fill="#1d9bf0"/>
+  <rect x="25" y="28" width="24" height="18" rx="2" fill="#e8f4fd"/>
+  <g fill="#e8f4fd">
+    <rect x="26" y="52" width="7" height="5" rx="1.5"/>
+    <rect x="36" y="52" width="7" height="5" rx="1.5"/>
+    <rect x="46" y="52" width="7" height="5" rx="1.5"/>
+    <rect x="26" y="61" width="7" height="5" rx="1.5"/>
+    <rect x="36" y="61" width="7" height="5" rx="1.5"/>
+    <rect x="46" y="61" width="7" height="5" rx="1.5"/>
+  </g>
+  <path d="M60 30 h14 v22" stroke="#0b315b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M66 56 a7 7 0 0 0 8 8" stroke="#0b315b" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

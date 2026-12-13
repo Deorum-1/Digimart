@@ -34,7 +34,10 @@ export const environment: Environment = (() => {
     throw new Error("JWT_SECRET must be at least 32 characters");
   }
 
-  const corsOrigins = (process.env.CORS_ORIGINS ?? "http://localhost:3000")
+  const corsOrigins = (
+    process.env.CORS_ORIGINS ??
+    "http://localhost:3000,http://localhost:3001"
+  )
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);

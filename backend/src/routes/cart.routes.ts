@@ -4,6 +4,10 @@ import {
   authenticate,
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
+import {
+  effectiveNgnPrice,
+  getLatestUsdNgnRate,
+} from "../utils/pricing.js";
 
 const router = Router();
 
@@ -41,6 +45,8 @@ router.get("/", authenticate, async (req, res) => {
       .limit(100)
       .all();
 
+    const usdRate = await getLatestUsdNgnRate();
+
     const items = await Promise.all(
       cartItems.map(async (item) => {
         const products = await db.orm.public.Product
@@ -54,7 +60,7 @@ router.get("/", authenticate, async (req, res) => {
           return null;
         }
 
-        const unitPrice = Number(product.price);
+        const unitPrice = effectiveNgnPrice(product, usdRate);
         const subtotal = unitPrice * item.quantity;
 
         return {

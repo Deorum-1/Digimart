@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Laptops">
+  <rect width="92" height="92" rx="18" fill="#eef0fb"/>
+  <rect x="26" y="26" width="40" height="28" rx="4" fill="#6366f1"/>
+  <rect x="31" y="31" width="30" height="18" rx="2" fill="#eef0fb"/>
+  <path d="M18 60 H74 L68 68 H24 Z" fill="#4338ca"/>
+</svg>

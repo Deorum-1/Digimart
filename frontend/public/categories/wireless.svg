@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92" role="img" aria-label="Wireless">
+  <rect width="92" height="92" rx="18" fill="#e7f8f1"/>
+  <path d="M22 42 Q46 18 70 42" stroke="#10b981" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M31 52 Q46 37 61 52" stroke="#10b981" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <circle cx="46" cy="64" r="7" fill="#047857"/>
+</svg>
