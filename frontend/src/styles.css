@@ -588,3 +588,16 @@ footer .footer-logo { height: 46px; }
 @media (max-width: 640px) {
   .nav-actions .signup-link { display: none; }
 }
+
+/* ===== Mobile category bar: single-line labels, horizontal scroll ===== */
+@media (max-width: 640px) {
+  .category-bar .container { height: auto; min-height: 42px; gap: 18px; padding-top: 8px; padding-bottom: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .category-bar .container::-webkit-scrollbar { display: none; }
+  .category-bar .container a { white-space: nowrap; flex-shrink: 0; }
+}
+
+/* ===== Mobile category hero: smaller image ===== */
+@media (max-width: 640px) {
+  .category-hero-body img { max-width: 150px; border-radius: 12px; }
+  .category-hero { padding: 22px 0 28px; }
+}

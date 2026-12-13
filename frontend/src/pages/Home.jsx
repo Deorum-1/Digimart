@@ -189,7 +189,7 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <span className="eyebrow">HubCare services</span>
-            <h2>Achieve more with HubCare</h2>
+            <h2>Achieve more with Digital Hub</h2>
           </div>
         </div>
         <div className="services-grid">
