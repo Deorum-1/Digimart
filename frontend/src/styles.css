@@ -483,3 +483,24 @@ footer .footer-logo { height: 46px; }
   .account-menu { position: fixed; top: 120px; right: 12px; left: 12px; min-width: 0; }
   .row-actions { flex-wrap: wrap; }
 }
+
+.intro-band { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+.intro-band h2 { margin: 8px 0; font-size: 34px; }
+.intro-band p { color: #5d6b7d; max-width: 640px; line-height: 1.6; }
+.intro-band-links { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; }
+.intro-band-links a { font-weight: 800; color: #071a33; }
+.intro-band-links a span { color: #1377df; }
+.intro-band-cta { white-space: nowrap; }
+.services-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.services-grid article { background: white; border: 1px solid #e5ebf2; border-radius: 14px; padding: 26px; display: grid; gap: 10px; align-content: start; }
+.services-grid article strong { font-size: 17px; }
+.services-grid article p { color: #5d6b7d; line-height: 1.55; margin: 0; }
+.services-grid article a { font-weight: 800; color: #1377df; }
+.about-block { padding: 46px 20px 8px; max-width: 900px; margin: 0 auto; }
+.about-block h2 { font-size: 22px; margin-bottom: 12px; }
+.about-block p { color: #5d6b7d; line-height: 1.7; }
+
+@media (max-width: 900px) {
+  .intro-band { flex-direction: column; align-items: flex-start; }
+  .services-grid { grid-template-columns: 1fr; }
+}

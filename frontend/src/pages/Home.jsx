@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
-import { ProductCard, Spinner } from "../components/ui.jsx";
+import { Spinner } from "../components/ui.jsx";
 
 const FALLBACK_SLIDES = [
   {
@@ -144,11 +144,7 @@ export default function Home() {
 
   const banners = home.banners ?? [];
   const categories = home.categories ?? [];
-  const products = home.featuredProducts ?? [];
-  const manufacturers = home.manufacturers ?? [];
   const faqs = home.faqs ?? [];
-  const hot = products.slice(0, 8);
-  const newArrivals = products.slice(8, 16);
 
   return (
     <main>
@@ -159,52 +155,57 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container trust-grid" aria-label="DigiMart advantages">
+      <section className="container trust-grid" aria-label="Digital Hub NG advantages">
         <article><strong>Fast sourcing</strong><span>Verified suppliers</span></article>
         <article><strong>B2B pricing</strong><span>Volume and contract options</span></article>
         <article><strong>Technical support</strong><span>Pre-sales assistance</span></article>
         <article><strong>Secure checkout</strong><span>Protected payments</span></article>
       </section>
 
-      {categories.length > 0 && (
-        <section className="container section" id="categories">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">Browse the range</span>
-              <h2>Shop by category</h2>
-            </div>
-            <Link to="/products">View all products</Link>
-          </div>
-          <div className="category-tile-grid">
-            {categories.slice(0, 12).map((category, index) => (
-              <Link key={category.id} className="category-tile" to={`/categories/${category.slug}`}>
-                {category.imageUrl ? (
-                  <img className="tile-image" src={category.imageUrl} alt="" loading="lazy" />
-                ) : (
-                  <span className={`tile-glyph glyph-${index % 4}`}>{category.name.charAt(0)}</span>
-                )}
-                <strong>{category.name}</strong>
-                <small>Shop now &rarr;</small>
+      <section className="container section intro-band" id="about-intro">
+        <div className="intro-band-copy">
+          <span className="eyebrow">One-stop technology supplier</span>
+          <h2>We make IT procurement easier</h2>
+          <p>
+            Digital Hub NG is a Nigerian technology store that delivers hardware and
+            solutions for your business — from the first device to full deployment.
+          </p>
+          <div className="intro-band-links">
+            {categories.slice(0, 6).map((category) => (
+              <Link key={category.id} to={`/categories/${category.slug}`}>
+                {category.name} <span aria-hidden="true">&gt;</span>
               </Link>
             ))}
           </div>
-        </section>
-      )}
+        </div>
+        <Link className="button primary intro-band-cta" to="/products">Go to store now</Link>
+      </section>
 
-      {hot.length > 0 && (
-        <section className="container section" id="hot">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">Best sellers</span>
-              <h2>Hot products</h2>
-            </div>
-            <Link to="/products">View all products</Link>
+      <section className="container section services-band" aria-label="Digital Hub NG services">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">HubCare services</span>
+            <h2>Achieve more with HubCare</h2>
           </div>
-          <div className="product-grid">
-            {hot.map((product) => <ProductCard key={product.id} product={product} />)}
-          </div>
-        </section>
-      )}
+        </div>
+        <div className="services-grid">
+          <article>
+            <strong>Reliable nationwide supply</strong>
+            <p>A stocked supply chain for easy IT hardware and product purchases, delivered across Nigeria.</p>
+            <Link to="/products">Browse stock &rarr;</Link>
+          </article>
+          <article>
+            <strong>Warranty &amp; after-sales</strong>
+            <p>Every order is covered by our warranty promise, with after-sales support through the product lifecycle.</p>
+            <Link to="/faq">Warranty details &rarr;</Link>
+          </article>
+          <article>
+            <strong>Bidding &amp; tech assistance</strong>
+            <p>For larger projects we provide bidding support, technical guidance and end-to-end solutions.</p>
+            <Link to="/quote">Talk to our desk &rarr;</Link>
+          </article>
+        </div>
+      </section>
 
       <section className="quote-section" id="quote">
         <div className="container quote-grid">
@@ -217,39 +218,16 @@ export default function Home() {
         </div>
       </section>
 
-      {newArrivals.length > 0 && (
-        <section className="container section" id="new">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">Just landed</span>
-              <h2>New arrivals</h2>
-            </div>
-            <Link to="/products?sort=newest">View all</Link>
-          </div>
-          <div className="product-grid">
-            {newArrivals.map((product) => <ProductCard key={product.id} product={product} />)}
-          </div>
-        </section>
-      )}
-
-      {manufacturers.length > 0 && (
-        <section className="container section" id="brands">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">Authorised sourcing</span>
-              <h2>Featured brands</h2>
-            </div>
-          </div>
-          <div className="brand-grid">
-            {manufacturers.slice(0, 8).map((manufacturer) => (
-              <Link key={manufacturer.id} className="brand-tile" to={`/products?q=${encodeURIComponent(manufacturer.name)}`}>
-                <span className="brand-mark">{manufacturer.name.charAt(0)}</span>
-                {manufacturer.name}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="container about-block" id="about">
+        <h2>Digital Hub NG: your digital store for enterprise technology</h2>
+        <p>
+          Digital Hub NG helps businesses, schools and public institutions across Nigeria buy
+          the technology they need with confidence. From networking and security hardware to
+          computing and accessories, every product is sourced from verified suppliers and
+          backed by local support. Browse by category, compare specifications, and check out
+          securely — or request a tailored quotation for larger deployments.
+        </p>
+      </section>
 
       {faqs.length > 0 && (
         <section className="container section" id="faq">

@@ -457,3 +457,5 @@ footer .footer-logo { height: 46px; }
   .account-menu { position: fixed; top: 120px; right: 12px; left: 12px; min-width: 0; }
   .row-actions { flex-wrap: wrap; }
 }
+.admin-brand { display: inline-flex; align-items: center; gap: 10px; }
+.admin-brand img { height: 30px; width: auto; }

@@ -52,7 +52,10 @@ export default function App() {
     <>
       <div className="topbar">
         <div className="container topbar-inner">
-          <span>DigiMart Admin console</span>
+          <span className="admin-brand">
+            <img src="/digimart-logo.png" alt="Digital Hub NG — Your Digital Store" />
+            Admin console
+          </span>
           <nav>
             <button
               type="button"
