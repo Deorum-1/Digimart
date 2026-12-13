@@ -25,7 +25,7 @@
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit",
     "seed": "node --import tsx src/scripts/seed-catalog.ts",
-    "build": "tsc",
+    "build": "node -e \"console.log('@types installed:', require('fs').readdirSync('node_modules/@types').join(','))\" && tsc",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "audit:dependencies": "npm audit --omit=dev",
     "test:integration": "node --import tsx --test test/foundation.unit.test.ts test/server-foundation.integration.test.ts test/account-security.integration.test.ts test/business-accounts.integration.test.ts test/order-inventory.integration.test.ts test/payment-management.integration.test.ts test/administration.integration.test.ts"
