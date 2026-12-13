@@ -19,3 +19,4 @@ Thumbs.db
 
 # Private uploads
 backend/storage/private/
+.neon

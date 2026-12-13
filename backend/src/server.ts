@@ -147,9 +147,11 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 export { app };
+export default app;
 
-// Start server only when this module is executed directly.
-if (environment.nodeEnv !== "test") {
+// Start server only when this module is executed directly. On Vercel the
+// exported app is wrapped by the serverless function instead.
+if (environment.nodeEnv !== "test" && !process.env.VERCEL) {
   const server = app.listen(PORT, () => {
     console.log(`DigiMart API running at http://localhost:${PORT}`);
     startExchangeRateScheduler();

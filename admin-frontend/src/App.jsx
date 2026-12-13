@@ -107,7 +107,11 @@ function LoginForm({ onSignedIn }) {
       <h1>Admin sign in</h1>
       <p className="muted">
         Staff access only. The storefront is at{" "}
-        <a href="http://localhost:3000">localhost:3000</a>.
+        <a href={import.meta.env.VITE_FRONTEND_URL ?? "http://localhost:3000"}>
+          {import.meta.env.VITE_FRONTEND_URL
+            ? new URL(import.meta.env.VITE_FRONTEND_URL).host
+            : "localhost:3000"}
+        </a>.
       </p>
       <form
         className="block"
