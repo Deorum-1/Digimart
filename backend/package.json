@@ -36,6 +36,6 @@
   "devDependencies": {
     "prisma": "^8.0.0-rc.43",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^5.9.3"
   }
 }
