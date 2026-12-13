@@ -7,6 +7,9 @@
     "types": [
       "node"
     ],
+    "typeRoots": [
+      "./node_modules/@types"
+    ],
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
@@ -14,5 +17,9 @@
   },
   "include": [
     "**/*.ts"
+  ],
+  "exclude": [
+    "test",
+    "prisma.config.ts"
   ]
 }

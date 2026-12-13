@@ -42,13 +42,22 @@ export const environment: Environment = (() => {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  // Dedicated origins for the storefront and admin dashboard; both are
+  // appended to the CORS allow-list alongside CORS_ORIGINS.
+  const frontendUrl = process.env.FRONTEND_URL?.trim();
+  const adminUrl = process.env.ADMIN_URL?.trim();
+
   return {
     databaseUrl: required("DATABASE_URL"),
     jwtSecret,
     jwtIssuer: process.env.JWT_ISSUER ?? "digimart-api",
     jwtAudience: process.env.JWT_AUDIENCE ?? "digimart-client",
     port,
-    corsOrigins,
+    corsOrigins: [
+      ...corsOrigins,
+      ...(frontendUrl ? [frontendUrl] : []),
+      ...(adminUrl ? [adminUrl] : []),
+    ],
     nodeEnv: nodeEnvValue as Environment["nodeEnv"],
   };
 })();

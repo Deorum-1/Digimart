@@ -155,8 +155,8 @@ export default function Layout({ children }) {
 
       <nav className="main-nav">
         <div className="container nav-top">
-          <Link className="brand" to="/" aria-label="Digital Mart NG home">
-            <img className="brand-logo" src="/digimart-logo.svg" alt="Digital Mart NG — Your Digital Store" />
+          <Link className="brand" to="/" aria-label="Digital Hub NG home">
+            <img className="brand-logo" src="/digimart-logo.png" alt="Digital Hub NG — Your Digital Store" />
           </Link>
           <form className="search" onSubmit={submitSearch} onFocus={() => setShowSuggestions(true)}>
             <input
@@ -266,8 +266,8 @@ function Footer() {
     <footer id="support">
       <div className="container footer-grid">
         <div>
-          <Link className="brand footer-brand" to="/" aria-label="Digital Mart NG home">
-            <img className="brand-logo footer-logo" src="/digimart-logo-white.svg" alt="Digital Mart NG — Your Digital Store" />
+          <Link className="brand footer-brand" to="/" aria-label="Digital Hub NG home">
+            <img className="brand-logo footer-logo" src="/digimart-logo.png" alt="Digital Hub NG — Your Digital Store" />
           </Link>
           <p>Enterprise IT hardware, procurement and support.</p>
         </div>
