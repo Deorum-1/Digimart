@@ -4,19 +4,40 @@ import { useAuth } from "../lib/auth.jsx";
 import { api, getToken } from "../lib/api.js";
 import CartDrawer from "./CartDrawer.jsx";
 
+function CartIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="9" cy="21" r="1.6" />
+      <circle cx="19" cy="21" r="1.6" />
+      <path d="M2.5 3h2l2.6 12.4a1.6 1.6 0 0 0 1.6 1.3h9.6a1.6 1.6 0 0 0 1.6-1.3L21.5 7H6" />
+    </svg>
+  );
+}
+
+function HeartIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z" />
+    </svg>
+  );
+}
+
 function AccountMenu({ cartCount, onOpenCart }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   const cartButton = (
-    <button type="button" className="cart-btn" onClick={onOpenCart}>
-      Cart{cartCount > 0 && <span>{cartCount}</span>}
+    <button type="button" className="cart-btn icon-btn" onClick={onOpenCart} aria-label="Cart">
+      <CartIcon />
+      {cartCount > 0 && <span>{cartCount}</span>}
     </button>
   );
 
   const wishlistLink = (
-    <Link className="cart-btn" to="/account/wishlist">Wishlist</Link>
+    <Link className="cart-btn icon-btn" to="/account/wishlist" aria-label="Wishlist">
+      <HeartIcon />
+    </Link>
   );
 
   if (!user) {
@@ -68,6 +89,7 @@ export default function Layout({ children }) {
   const [cartCount, setCartCount] = useState(0);
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [usdRate, setUsdRate] = useState(null);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -185,7 +207,32 @@ export default function Layout({ children }) {
             )}
           </form>
           <AccountMenu cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
+          <button
+            type="button"
+            className="nav-burger"
+            aria-label="Menu"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
         </div>
+        {mobileOpen && (
+          <nav className="container mobile-menu" onClick={() => setMobileOpen(false)}>
+            <NavLink to="/products">Products</NavLink>
+            <NavLink to="/products?availability=in_stock">Promotions</NavLink>
+            <NavLink to="/quote">Request a quote</NavLink>
+            <NavLink to="/track">Track order</NavLink>
+            <NavLink to="/support">Support</NavLink>
+            <NavLink to="/faq">Help &amp; FAQ</NavLink>
+            <NavLink to="/business">Business portal</NavLink>
+            <NavLink to="/contact">About Us</NavLink>
+          </nav>
+        )}
         <div className="container nav-menu">
           <button
             type="button"

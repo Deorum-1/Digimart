@@ -505,3 +505,47 @@ footer .footer-logo { height: 46px; }
   .services-grid { grid-template-columns: 1fr; }
 }
 .notfound-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+
+/* ===== Mobile refinements (final overrides) ===== */
+@media (max-width: 640px) {
+  html, body { overflow-x: clip; }
+  .topbar-inner { height: auto; min-height: 34px; padding: 6px 0; flex-wrap: wrap; }
+  .nav-top { row-gap: 10px; }
+  .nav-menu { gap: 18px; font-size: 14px; scrollbar-width: none; }
+  .nav-menu::-webkit-scrollbar { display: none; }
+  .nav-actions { flex-wrap: wrap; row-gap: 8px; }
+  .nav-actions .cart-btn,
+  .nav-actions .nav-account > button { height: 36px; padding: 0 10px; font-size: 13px; }
+  .brand-logo { height: 40px; }
+  .section-heading { flex-wrap: wrap; gap: 6px; }
+  .trust-grid article { height: auto; padding: 14px 12px; }
+  .hero-slider { min-height: 250px; }
+  .hero-side { gap: 12px; }
+  .side-promo { padding: 18px; }
+  .intro-band h2 { font-size: 26px; }
+  .intro-band-cta { width: 100%; }
+  .services-grid article { padding: 18px; }
+  .quote-grid h2 { font-size: 24px; }
+  .footer-grid { gap: 30px; }
+  footer { padding: 40px 0; }
+  .center-page { padding-top: 56px; padding-bottom: 56px; }
+  .thumb-row { overflow-x: auto; padding-bottom: 4px; }
+  .pagination { flex-wrap: wrap; }
+  .data-table th, .data-table td { padding: 10px; white-space: nowrap; }
+}
+
+/* ===== Header icons and hamburger ===== */
+.nav-actions .icon-btn { width: 38px; height: 38px; padding: 0; justify-content: center; position: relative; }
+.nav-actions .icon-btn span { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; font-size: 10px; font-weight: 800; }
+.nav-burger { display: none; }
+.mobile-menu { display: none; }
+
+@media (max-width: 640px) {
+  .nav-menu { display: none; }
+  .nav-burger { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid #bfcad8; border-radius: 6px; background: white; color: #25344e; cursor: pointer; flex-shrink: 0; }
+  .nav-burger:hover { border-color: #1377df; color: #1377df; }
+  .mobile-menu { display: grid; padding: 4px 0 10px; border-bottom: 1px solid #e7ecf3; background: white; }
+  .mobile-menu a { padding: 12px 4px; border-bottom: 1px solid #eef1f5; font-weight: 700; font-size: 14px; color: #25344e; }
+  .mobile-menu a.active { color: #1377df; }
+  .mobile-menu a:last-child { border-bottom: 0; }
+}
