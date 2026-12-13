@@ -1,4 +1,4 @@
-export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5000";
+export const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 const TOKEN_KEY = "digimart.token";
 const REFRESH_KEY = "digimart.refreshToken";
