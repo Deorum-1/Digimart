@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Environment files - never commit secrets
+.env
+.env.*
+!.env.example
+
+# Logs and local files
+*.log
+*.local
+.DS_Store

@@ -1,5 +1,21 @@
 node_modules/
 dist/
+.vite/
+coverage/
+
+# Environment files - never commit secrets
 .env
+.env.*
+!.env.example
+
+# Logs
 *.log
+npm-debug.log*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+# Private uploads
 backend/storage/private/
