@@ -458,4 +458,4 @@ footer .footer-logo { height: 46px; }
   .row-actions { flex-wrap: wrap; }
 }
 .admin-brand { display: inline-flex; align-items: center; gap: 10px; }
-.admin-brand img { height: 30px; width: auto; }
+.admin-brand img { height: 30px; width: auto; mix-blend-mode: screen; border-radius: 4px; }

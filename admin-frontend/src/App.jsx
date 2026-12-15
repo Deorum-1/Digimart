@@ -53,7 +53,7 @@ export default function App() {
       <div className="topbar">
         <div className="container topbar-inner">
           <span className="admin-brand">
-            <img src="/digimart-logo.png" alt="Digital Hub NG — Your Digital Store" />
+            <img src="/digimart-logo-dark.png" alt="Digital Hub NG — Your Digital Store" />
             Admin console
           </span>
           <nav>
