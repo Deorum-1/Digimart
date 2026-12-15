@@ -8,7 +8,7 @@
     },
     "frontend": {
       "root": "frontend",
-      "framework": "vite"
+      "framework": "nextjs"
     },
     "admin-frontend": {
       "root": "admin-frontend",
