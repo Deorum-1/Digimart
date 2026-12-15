@@ -8812,6 +8812,13 @@
                   "kind": "scalar"
                 }
               },
+              "ticketNumber": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -8915,6 +8922,9 @@
                 },
                 "subject": {
                   "column": "subject"
+                },
+                "ticketNumber": {
+                  "column": "ticketNumber"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -17108,6 +17118,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "ticketNumber": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -17198,7 +17213,13 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "ticketNumber"
+                  ]
+                }
+              ]
             },
             "SupportTicketAttachment": {
               "columns": {
@@ -17786,7 +17807,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "d7a3f2daac38da8f6457010dffa3b0d8d4efb43e02e723728c9c31c3dc943fbb"
+    "storageHash": "5ec4ae0a7ea9dfe5c94e47722711384b4c01b9026a1e9c6249040bd9a3b9d1a9"
   },
   "execution": {
     "executionHash": "195e4f381218adddea6ef471275d5c94dd3d2350f551c73c423fbbec413ce8cb",

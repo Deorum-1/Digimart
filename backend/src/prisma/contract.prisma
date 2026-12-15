@@ -885,6 +885,7 @@ model ProductRelation {
 
 model SupportTicket {
   id            Uuid   @id @onCreate(uuid(7))
+  ticketNumber  Int?   @unique
   customerId    Uuid
   assignedAdminId Uuid?
   category      String

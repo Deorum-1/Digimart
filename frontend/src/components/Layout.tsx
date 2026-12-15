@@ -599,8 +599,8 @@ function ServicesDropdown() {
         <p className="services-sub">Try professional and convenient services of Digital Hub NG to push your projects into success.</p>
         <div className="services-body">
           <div className="services-col">
-            <h4>RS Services</h4>
-            <span>RSCare Customer Services</span>
+            <h4>Professional DH Services</h4>
+            <span>DHCare Customer Services</span>
             <span>Free CCIE Support</span>
             <span>How to Pay</span>
             <span>Shipping &amp; Delivery</span>

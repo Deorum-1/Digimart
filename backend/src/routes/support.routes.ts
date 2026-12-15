@@ -11,6 +11,27 @@ import { privateFileStorage } from "../services/file-storage.js";
 import { scanForMalware } from "../services/malware-scanner.js";
 
 const router = Router();
+
+// Short human-friendly ticket number (e.g. 12424). Random 5-digit with a
+// uniqueness check; the column is unique so a collision is retried.
+const TICKET_NUMBER_MIN = 10000;
+const TICKET_NUMBER_MAX = 99999;
+
+async function allocateTicketNumber(): Promise<number> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const candidate =
+      TICKET_NUMBER_MIN +
+      Math.floor(Math.random() * (TICKET_NUMBER_MAX - TICKET_NUMBER_MIN + 1));
+    const existing = await db.orm.public.SupportTicket
+      .where({ ticketNumber: candidate })
+      .first();
+    if (!existing) {
+      return candidate;
+    }
+  }
+  return TICKET_NUMBER_MIN + Math.floor(Math.random() * (TICKET_NUMBER_MAX - TICKET_NUMBER_MIN + 1));
+}
+
 const attachmentUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
@@ -50,6 +71,7 @@ router.post("/", authenticate, async (req, res) => {
     }
 
     const ticket = await db.orm.public.SupportTicket.create({
+      ticketNumber: await allocateTicketNumber(),
       customerId: authReq.user!.userId,
       category: category.trim(),
       subject: subject.trim(),

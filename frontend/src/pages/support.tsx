@@ -96,7 +96,7 @@ export default function Support() {
     setError("");
     try {
       const body = await api("/api/support", { method: "POST", body: form });
-      setCreated(`Ticket ${body?.data?.ticketNumber ?? body?.data?.id ?? ""} created.`);
+      setCreated(`Ticket #${body?.data?.ticketNumber ?? ""} created.`);
       setForm({ ...form, subject: "", description: "" });
       loadTickets();
     } catch (err: any) {
@@ -234,7 +234,7 @@ export default function Support() {
                   <tbody>
                     {tickets.map((ticket: any) => (
                       <tr key={ticket.id}>
-                        <td><small>{ticket.ticketNumber ?? ticket.id.slice(0, 8)}</small></td>
+                        <td><small>{ticket.ticketNumber ? `#${ticket.ticketNumber}` : ticket.id.slice(0, 8)}</small></td>
                         <td>{ticket.subject}</td>
                         <td><StatusPill status={ticket.status} /></td>
                         <td><StatusPill status={ticket.priority} /></td>

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'d7a3f2daac38da8f6457010dffa3b0d8d4efb43e02e723728c9c31c3dc943fbb'>;
+  StorageHashBase<'5ec4ae0a7ea9dfe5c94e47722711384b4c01b9026a1e9c6249040bd9a3b9d1a9'>;
 export type ExecutionHash =
   ExecutionHashBase<'195e4f381218adddea6ef471275d5c94dd3d2350f551c73c423fbbec413ce8cb'>;
 export type ProfileHash =
@@ -1197,6 +1197,7 @@ export namespace Models {
     priority: FieldOutputTypes['public']['SupportTicket']['priority'];
     status: FieldOutputTypes['public']['SupportTicket']['status'];
     subject: FieldOutputTypes['public']['SupportTicket']['subject'];
+    ticketNumber: FieldOutputTypes['public']['SupportTicket']['ticketNumber'];
     updatedAt: FieldOutputTypes['public']['SupportTicket']['updatedAt'];
     assignedAdmin: public_User | null;
     attachments: public_SupportTicketAttachment[];
@@ -7631,6 +7632,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly ticketNumber: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly updatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -7640,7 +7647,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['ticketNumber'] }];
               indexes: readonly [
                 {
                   readonly name: 'SupportTicket_assignedAdminId_idx_7fadc709';
@@ -13754,6 +13761,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly ticketNumber: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -13818,6 +13829,7 @@ type ContractBase = Omit<
                 readonly priority: { readonly column: 'priority' };
                 readonly status: { readonly column: 'status' };
                 readonly subject: { readonly column: 'subject' };
+                readonly ticketNumber: { readonly column: 'ticketNumber' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
