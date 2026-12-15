@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'7be9d5cab917bacbf72707eb8b6a1e58f8982ada72a79b74fb94f3b515483758'>;
+  StorageHashBase<'d7a3f2daac38da8f6457010dffa3b0d8d4efb43e02e723728c9c31c3dc943fbb'>;
 export type ExecutionHash =
-  ExecutionHashBase<'efe2e0aea91c0a53a9b225cb8756e378b1928831416de9999cc86309cfbbaef3'>;
+  ExecutionHashBase<'195e4f381218adddea6ef471275d5c94dd3d2350f551c73c423fbbec413ce8cb'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -476,6 +476,13 @@ export namespace Models {
     parent: public_Category | null;
     products: public_Product[];
     readonly [RelationKeys]?: 'children' | 'parent' | 'products';
+  };
+  export type public_CompareItem = {
+    createdAt: FieldOutputTypes['public']['CompareItem']['createdAt'];
+    id: FieldOutputTypes['public']['CompareItem']['id'];
+    productId: FieldOutputTypes['public']['CompareItem']['productId'];
+    userId: FieldOutputTypes['public']['CompareItem']['userId'];
+    readonly [RelationKeys]?: never;
   };
   export type public_ContactEnquiry = {
     createdAt: FieldOutputTypes['public']['ContactEnquiry']['createdAt'];
@@ -1322,6 +1329,7 @@ export declare const models: {
     Cart: Models.public_Cart;
     CartItem: Models.public_CartItem;
     Category: Models.public_Category;
+    CompareItem: Models.public_CompareItem;
     ContactEnquiry: Models.public_ContactEnquiry;
     ContentPage: Models.public_ContentPage;
     ContentRevision: Models.public_ContentRevision;
@@ -2624,6 +2632,52 @@ type ContractBase = Omit<
                   };
                 },
               ];
+            };
+            readonly CompareItem: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly productId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['userId', 'productId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'CompareItem_productId_idx_5858600a';
+                  readonly prefix: 'CompareItem_productId_idx';
+                  readonly columns: readonly ['productId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'CompareItem_userId_idx_a489d58a';
+                  readonly prefix: 'CompareItem_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
             };
             readonly ContactEnquiry: {
               columns: {
@@ -8204,6 +8258,10 @@ type ContractBase = Omit<
     readonly Cart: { readonly namespace: 'public' & NamespaceId; readonly model: 'Cart' };
     readonly CartItem: { readonly namespace: 'public' & NamespaceId; readonly model: 'CartItem' };
     readonly Category: { readonly namespace: 'public' & NamespaceId; readonly model: 'Category' };
+    readonly CompareItem: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'CompareItem';
+    };
     readonly ContactEnquiry: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ContactEnquiry';
@@ -9448,6 +9506,41 @@ type ContractBase = Omit<
                 readonly slug: { readonly column: 'slug' };
                 readonly sortOrder: { readonly column: 'sortOrder' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly CompareItem: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly productId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'CompareItem';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly productId: { readonly column: 'productId' };
+                readonly userId: { readonly column: 'userId' };
               };
             };
           };
@@ -14791,6 +14884,26 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'Category';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'CompareItem';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'CompareItem';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

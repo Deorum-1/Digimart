@@ -110,6 +110,73 @@ router.delete("/wishlist/:productId", authenticate, async (req, res) => {
   res.json({ success: true, message: "Product removed from wishlist" });
 });
 
+// Compare list
+const COMPARE_LIMIT = 4;
+
+router.get("/compare", authenticate, async (req, res) => {
+  const authReq = req as AuthRequest;
+  const items = await db.orm.public.CompareItem
+    .where({ userId: authReq.user!.userId })
+    .orderBy((item) => item.createdAt.asc())
+    .limit(COMPARE_LIMIT)
+    .all();
+  res.json({ success: true, message: "Compare list fetched", data: items });
+});
+
+router.post("/compare", authenticate, async (req, res) => {
+  const authReq = req as AuthRequest;
+  if (typeof req.body.productId !== "string") {
+    res.status(400).json({ success: false, message: "Product ID is required" });
+    return;
+  }
+  const product = await db.orm.public.Product
+    .where({ id: req.body.productId })
+    .first();
+  if (!product) {
+    res.status(404).json({ success: false, message: "Product not found" });
+    return;
+  }
+  const existing = await db.orm.public.CompareItem
+    .where({ userId: authReq.user!.userId, productId: product.id })
+    .first();
+  if (existing) {
+    res.status(200).json({ success: true, message: "Product already in compare list", data: existing });
+    return;
+  }
+  const current = await db.orm.public.CompareItem
+    .where({ userId: authReq.user!.userId })
+    .orderBy((item) => item.createdAt.asc())
+    .all();
+  // Keep the list bounded: drop the oldest entry when it is full.
+  if (current.length >= COMPARE_LIMIT) {
+    await db.orm.public.CompareItem.where({ id: current[0].id }).delete();
+  }
+  const item = await db.orm.public.CompareItem.create({
+    userId: authReq.user!.userId,
+    productId: product.id,
+  });
+  res.status(201).json({ success: true, message: "Product added to compare list", data: item });
+});
+
+router.delete("/compare/:productId", authenticate, async (req, res) => {
+  const authReq = req as AuthRequest;
+  const item = await db.orm.public.CompareItem
+    .where({ userId: authReq.user!.userId, productId: req.params.productId })
+    .first();
+  if (!item) {
+    res.status(404).json({ success: false, message: "Compare item not found" });
+    return;
+  }
+  await db.orm.public.CompareItem.where({ id: item.id }).delete();
+  res.json({ success: true, message: "Product removed from compare list" });
+});
+
+router.delete("/compare", authenticate, async (req, res) => {
+  const authReq = req as AuthRequest;
+  await db.orm.public.CompareItem.where({ userId: authReq.user!.userId }).delete();
+  res.json({ success: true, message: "Compare list cleared" });
+});
+
 // Recently viewed products
 router.get("/recently-viewed", authenticate, async (req, res) => {
   const authReq = req as AuthRequest;

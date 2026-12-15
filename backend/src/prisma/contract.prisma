@@ -1162,6 +1162,18 @@ model WishlistItem {
   @@index([productId])
 }
 
+model CompareItem {
+  id        Uuid @id @onCreate(uuid(7))
+  userId    Uuid
+  productId Uuid
+
+  createdAt temporal.CreatedAt
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+}
+
 model RecentlyViewedProduct {
   id        Uuid @id @onCreate(uuid(7))
   userId    Uuid

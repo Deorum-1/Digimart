@@ -52,6 +52,10 @@
       "model": "Category",
       "namespace": "public"
     },
+    "CompareItem": {
+      "model": "CompareItem",
+      "namespace": "public"
+    },
     "ContactEnquiry": {
       "model": "ContactEnquiry",
       "namespace": "public"
@@ -2013,6 +2017,60 @@
               },
               "namespaceId": "public",
               "table": "Category"
+            }
+          },
+          "CompareItem": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "productId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "productId": {
+                  "column": "productId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "CompareItem"
             }
           },
           "ContactEnquiry": {
@@ -11263,6 +11321,65 @@
                 }
               ]
             },
+            "CompareItem": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "productId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "productId"
+                  ],
+                  "name": "CompareItem_productId_idx_5858600a",
+                  "prefix": "CompareItem_productId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "CompareItem_userId_idx_a489d58a",
+                  "prefix": "CompareItem_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId",
+                    "productId"
+                  ]
+                }
+              ]
+            },
             "ContactEnquiry": {
               "columns": {
                 "createdAt": {
@@ -17669,10 +17786,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7be9d5cab917bacbf72707eb8b6a1e58f8982ada72a79b74fb94f3b515483758"
+    "storageHash": "d7a3f2daac38da8f6457010dffa3b0d8d4efb43e02e723728c9c31c3dc943fbb"
   },
   "execution": {
-    "executionHash": "efe2e0aea91c0a53a9b225cb8756e378b1928831416de9999cc86309cfbbaef3",
+    "executionHash": "195e4f381218adddea6ef471275d5c94dd3d2350f551c73c423fbbec413ce8cb",
     "mutations": {
       "defaults": [
         {
@@ -18182,6 +18299,31 @@
           "ref": {
             "entry": "Category",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "CompareItem",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "CompareItem",
+            "field": "id",
             "namespace": "public"
           }
         },
