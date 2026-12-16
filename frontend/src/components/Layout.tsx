@@ -272,7 +272,16 @@ export default function Layout({ children }) {
         {mobileOpen && (
           <div className="mobile-menu-wrap">
             <div className="drawer-backdrop" onClick={() => setMobileOpen(false)} />
-            <nav className="mobile-menu" aria-label="Mobile menu" onClick={() => setMobileOpen(false)}>
+            {/* Closes on navigation (link clicks, search submit) or dismissal
+                only — not on every tap inside, so the search field and the
+                category expanders stay usable. */}
+            <nav
+              className="mobile-menu"
+              aria-label="Mobile menu"
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest("a")) setMobileOpen(false);
+              }}
+            >
               <div className="mobile-menu-head">
                 <strong>Menu</strong>
                 <button type="button" className="drawer-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
@@ -283,7 +292,13 @@ export default function Layout({ children }) {
                 </button>
               </div>
               <div className="mobile-menu-body">
-                <form className="search mobile-search" onSubmit={submitSearch}>
+                <form
+                  className="search mobile-search"
+                  onSubmit={(event) => {
+                    submitSearch(event);
+                    setMobileOpen(false);
+                  }}
+                >
                   <input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
