@@ -1,6 +1,7 @@
 import addressRoutes from "./routes/address.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import manufacturerRoutes from "./routes/manufacturer.routes.js";
+import brandRoutes from "./routes/brands.routes.js";
 import supportRoutes from "./routes/support.routes.js";
 import inventoryRoutes from "./routes/inventory.routes.js";
 import pricingRoutes from "./routes/pricing.routes.js";
@@ -16,6 +17,7 @@ import orderRoutes from "./routes/order.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
 import completionRoutes from "./routes/completion.routes.js";
 import { db } from './prisma/db.js';
 import 'dotenv/config';
@@ -57,6 +59,7 @@ app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use('/api/products', productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/manufacturers", manufacturerRoutes);
+app.use("/api/brands", brandRoutes);
 app.use("/api/support", supportRoutes);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/pricing", pricingRoutes);
@@ -71,6 +74,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/uploads", uploadRoutes);
 app.use("/api/completion", completionRoutes);
 
 // Welcome route

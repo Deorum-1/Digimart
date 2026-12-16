@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { api, formatNaira, getToken } from "../lib/api";
 import { clearCompare, getCompareIds, removeCompare } from "../lib/compare";
 import { EmptyState, ErrorNote, Spinner } from "../components/ui";
+import SmartImage from "../components/SmartImage";
 
 export default function Compare() {
   const router = useRouter();
@@ -76,7 +77,7 @@ export default function Compare() {
                     <div className="compare-product">
                       <Link href={`/products/${product.id}`} className="compare-visual">
                         {product.imageUrl ? (
-                          <img src={product.imageUrl} alt={product.name} loading="lazy" />
+                          <SmartImage src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer" />
                         ) : (
                           <div className="device-shape"><span /><span /><span /></div>
                         )}

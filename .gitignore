@@ -20,3 +20,17 @@ Thumbs.db
 # Private uploads
 backend/storage/private/
 .neon
+
+# Catalog import artifacts
+backup/
+review/
+# Catalog import source data (large, kept locally)
+/digimart-catalog.csv
+/digimart-catalog.xlsx
+/product-brands.csv
+/product-image.csv
+/product-series.csv
+# Design review screenshots
+design-review/
+# Throwaway probe scripts
+.*.mjs

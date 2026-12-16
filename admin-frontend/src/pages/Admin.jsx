@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState } from "react";
-import { api, formatNaira } from "../lib/api.js";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { api, formatNaira, uploadImage } from "../lib/api.js";
 import {
   ErrorNote,
   SuccessNote,
@@ -8,6 +8,7 @@ import {
   Field,
   EmptyState,
 } from "../components/ui.jsx";
+import { ImageUpload } from "../components/ImageUpload.jsx";
 
 const BUSINESS_STATUSES = [
   "PENDING",
@@ -70,7 +71,7 @@ export default function Admin() {
   };
 
   return (
-    <main className="container section wide">
+    <main id="admin-main" className="container section wide">
       <h1>Admin console</h1>
 
       <div className="tab-bar">
@@ -736,6 +737,7 @@ function CatalogTab({ onNotice, onError }) {
     price: "",
     stock: "",
     currency: "NGN",
+    imageUrl: "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -831,6 +833,7 @@ function CatalogTab({ onNotice, onError }) {
           price,
           ...source,
           ...(stock !== undefined ? { stock } : {}),
+          imageUrl: form.imageUrl || undefined,
           isActive: true,
         },
       });
@@ -849,6 +852,7 @@ function CatalogTab({ onNotice, onError }) {
         price: "",
         stock: "",
         currency: "NGN",
+        imageUrl: "",
       });
       await loadProducts();
     } catch (err) {
@@ -950,6 +954,11 @@ function CatalogTab({ onNotice, onError }) {
             onChange={setField("description")}
           />
         </Field>
+        <ImageUpload
+          label="Product image"
+          value={form.imageUrl}
+          onChange={setField("imageUrl")}
+        />
         <button className="button primary" type="submit" disabled={saving}>
           {saving ? "Creating…" : "Create product"}
         </button>
@@ -970,6 +979,7 @@ function CatalogTab({ onNotice, onError }) {
               <th>Price</th>
               <th>Stock</th>
               <th>Active</th>
+              <th>Image</th>
             </tr>
           </thead>
           <tbody>
@@ -981,6 +991,16 @@ function CatalogTab({ onNotice, onError }) {
                 <td>{fmtAmount(p?.price)}</td>
                 <td>{p?.stock ?? 0}</td>
                 <td>{p?.isActive ? "Yes" : "No"}</td>
+                <td>
+                  <ProductImageCell
+                    product={p}
+                    onDone={() => {
+                      onNotice(`Image updated for ${p?.name ?? "product"}.`);
+                      loadProducts();
+                    }}
+                    onError={onError}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -991,6 +1011,62 @@ function CatalogTab({ onNotice, onError }) {
 }
 
 /* 9. Content */
+
+// Inline upload control for a product row: picks a file, uploads it, then
+// PATCHes the product's imageUrl.
+function ProductImageCell({ product, onDone, onError }) {
+  const fileInput = useRef(null);
+  const [busy, setBusy] = useState(false);
+
+  const pick = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !product?.id) return;
+    setBusy(true);
+    try {
+      const url = await uploadImage(file);
+      if (!url) throw new Error("Upload did not return an image URL");
+      await api(`/api/products/${product.id}`, {
+        method: "PUT",
+        body: { imageUrl: url },
+      });
+      onDone();
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <span className="image-cell">
+      {product?.imageUrl && (
+        <img
+          src={product.imageUrl}
+          alt=""
+          width={28}
+          height={28}
+          style={{ objectFit: "contain", verticalAlign: "middle", marginRight: 6 }}
+        />
+      )}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml"
+        style={{ display: "none" }}
+        onChange={pick}
+      />
+      <button
+        type="button"
+        className="button secondary"
+        disabled={busy}
+        onClick={() => fileInput.current?.click()}
+      >
+        {busy ? "Uploading…" : "Set image"}
+      </button>
+    </span>
+  );
+}
 
 function ContentTab({ onNotice, onError }) {
   const [banner, setBanner] = useState({
@@ -1121,12 +1197,11 @@ function ContentTab({ onNotice, onError }) {
           <Field label="Title *">
             <input value={banner.title} onChange={setBannerField("title")} />
           </Field>
-          <Field label="Image URL *">
-            <input
-              value={banner.imageUrl}
-              onChange={setBannerField("imageUrl")}
-            />
-          </Field>
+          <ImageUpload
+            label="Image URL *"
+            value={banner.imageUrl}
+            onChange={setBannerField("imageUrl")}
+          />
         </div>
         <div className="field-row">
           <Field label="Subtitle">
@@ -1371,9 +1446,11 @@ function CategoriesTab({ onNotice, onError }) {
           </Field>
         </div>
         <div className="field-row">
-          <Field label="Image URL">
-            <input value={form.imageUrl} onChange={setField("imageUrl")} />
-          </Field>
+          <ImageUpload
+            label="Image URL"
+            value={form.imageUrl}
+            onChange={setField("imageUrl")}
+          />
           <Field label="Sort order">
             <input
               type="number"

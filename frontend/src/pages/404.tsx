@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export default function NotFound() {
   useEffect(() => {
-    document.title = "Page not found — Digital Hub NG";
+    document.title = "Page not found — Digimart";
   }, []);
 
   return (

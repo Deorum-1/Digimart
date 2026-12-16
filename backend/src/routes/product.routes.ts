@@ -11,6 +11,18 @@ import {
   effectiveNgnPrice,
   getLatestUsdNgnRate,
 } from "../utils/pricing.js";
+import pg from "pg";
+
+// Dedicated pool for catalog search: filtering, sorting, counting and paging
+// run in SQL so listings stay fast at catalog scale instead of hydrating
+// every product row through the ORM.
+let searchPool: pg.Pool | null = null;
+function getSearchPool(): pg.Pool {
+  if (!searchPool) {
+    searchPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
+  }
+  return searchPool;
+}
 
 const router = Router();
 
@@ -23,6 +35,30 @@ const adminHandler = (
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+// SHOW_DRAFTS=true in non-production also exposes inactive products so drafts
+// can be reviewed before going live. Public pages otherwise show active only.
+const showDrafts = () =>
+  process.env.SHOW_DRAFTS === "true" && process.env.NODE_ENV !== "production";
+
+const publicVisibility = () => (showDrafts() ? {} : { isActive: true });
+
+// Collect a category and all descendant ids so listings cover subcategories.
+async function categorySubtreeIds(rootId: string): Promise<string[]> {
+  const categories = await db.orm.public.Category.limit(1000).all();
+  const ids = [rootId];
+  const stack = [rootId];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    for (const category of categories) {
+      if (category.parentId === current && !ids.includes(category.id)) {
+        ids.push(category.id);
+        stack.push(category.id);
+      }
+    }
+  }
+  return ids;
+}
 
 const getRequestDetails = (req: AuthRequest) => ({
   adminId: req.user!.userId,
@@ -216,10 +252,11 @@ router.get(
   },
 );
 
-// GET all active products
+// GET all products visible to the public
 router.get("/", async (_req, res) => {
   try {
-    const products = await db.orm.public.Product.where({ isActive: true })
+    const products = await db.orm.public.Product
+      .where(publicVisibility())
       .limit(20)
       .all();
 
@@ -655,27 +692,20 @@ router.get("/suggestions", async (req, res) => {
       res.json({ success: true, message: "Search suggestions", data: [] });
       return;
     }
-    const products = await db.orm.public.Product
-      .where({ isActive: true })
-      .limit(500)
-      .all();
-    const suggestions = products
-      .filter((product) =>
-        product.name.toLowerCase().includes(query) ||
-        product.sku.toLowerCase().includes(query) ||
-        (product.manufacturerPartNumber ?? "").toLowerCase().includes(query),
-      )
-      .slice(0, 10)
-      .map((product) => ({
-        id: product.id,
-        name: product.name,
-        sku: product.sku,
-        manufacturerPartNumber: product.manufacturerPartNumber,
-      }));
+    const like = `%${query}%`;
+    const result = await getSearchPool().query(
+      `SELECT id, name, sku, "manufacturerPartNumber"
+       FROM "Product"
+       WHERE ${showDrafts() ? "true" : `"isActive" = true`}
+         AND (LOWER(name) LIKE $1 OR LOWER(sku) LIKE $1 OR LOWER(COALESCE("manufacturerPartNumber", '')) LIKE $1)
+       ORDER BY "createdAt" DESC
+       LIMIT 10`,
+      [like],
+    );
     res.json({
       success: true,
       message: "Search suggestions fetched",
-      data: suggestions,
+      data: result.rows,
     });
   } catch (error) {
     console.error("Search suggestions error:", error);
@@ -683,113 +713,307 @@ router.get("/suggestions", async (req, res) => {
   }
 });
 
+const PAGE_SIZE_WHITELIST = [12, 24, 48];
+const SORT_WHITELIST = ["relevance", "newest", "price_asc", "price_desc", "name_asc"];
+const CONDITION_WHITELIST = ["NEW", "REFURBISHED", "USED"];
+// Tags are derived from product attributes rather than stored, so they stay
+// correct without an admin workflow. Each maps to a SQL predicate on `p`.
+const TAG_WHITELIST = ["on_sale", "new_arrivals", "low_stock"];
+const TAG_SQL: Record<string, string> = {
+  on_sale: `p."salePrice" IS NOT NULL AND p."salePrice" > 0 AND p."salePrice" < p.price`,
+  new_arrivals: `p."createdAt" >= NOW() - INTERVAL '30 days'`,
+  low_stock: `p.stock > 0 AND p.stock <= p."lowStockThreshold"`,
+};
+
+// Facet cache: in-memory, keyed by the filter signature (no q, sort, page or
+// pageSize) plus a catalog version so an import or reprice invalidates it.
+const FACET_CACHE_TTL_MS = 5 * 60 * 1000;
+const facetCache = new Map<string, { at: number; version: string; facets: unknown }>();
+
+function slugify(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+async function catalogVersion(): Promise<string> {
+  const result = await getSearchPool().query(
+    `SELECT COUNT(*)::int AS n, MAX("updatedAt")::text AS v FROM "Product"`,
+  );
+  return `${result.rows[0]?.n ?? 0}:${result.rows[0]?.v ?? ""}`;
+}
+
 router.get("/search", async (req, res) => {
   try {
-    const query = String(req.query.q ?? "").trim().toLowerCase();
-    const brand = String(req.query.brand ?? "").trim().toLowerCase();
-    const categoryId = String(req.query.categoryId ?? "").trim();
-    const minPrice = Number(req.query.minPrice);
-    const maxPrice = Number(req.query.maxPrice);
-    const availability = String(req.query.availability ?? "").trim().toLowerCase();
-    const specName = String(req.query.specName ?? "").trim().toLowerCase();
-    const specValue = String(req.query.specValue ?? "").trim().toLowerCase();
-    const sort = String(req.query.sort ?? "relevance").trim().toLowerCase();
-    const parsedPage = Number(req.query.page);
-    const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
-    const parsedLimit = Number(req.query.limit);
-    const limit = Number.isInteger(parsedLimit) && parsedLimit > 0
-      ? Math.min(parsedLimit, 100)
-      : 20;
+    // ---------- parse & validate ----------
+    const q = String(req.query.q ?? "").trim().toLowerCase();
+    const categorySlug = String(req.query.category ?? req.query.categorySlug ?? "").trim().toLowerCase();
+    const categoryIdRaw = String(req.query.categoryId ?? "").trim();
+    const brandRaw = String(req.query.brand ?? "").trim().toLowerCase();
+    const conditionRaw = String(req.query.condition ?? "").trim().toUpperCase();
+    const inStockRaw = String(req.query.inStock ?? "").trim().toLowerCase();
+    const availability = inStockRaw === "1" || inStockRaw === "true"
+      ? "in_stock"
+      : String(req.query.availability ?? "").trim().toLowerCase();
+    const minPriceRaw = String(req.query.minPrice ?? "").trim();
+    const maxPriceRaw = String(req.query.maxPrice ?? "").trim();
+    const sortRaw = String(req.query.sort ?? "newest").trim().toLowerCase();
+    const pageRaw = Number(req.query.page ?? 1);
+    const pageSizeRaw = req.query.pageSize ?? req.query.limit;
 
-    let products = await db.orm.public.Product
-      .where({ isActive: true })
-      .limit(1000)
-      .all();
+    if (sortRaw && !SORT_WHITELIST.includes(sortRaw)) {
+      res.status(400).json({ success: false, message: `Invalid sort "${sortRaw}". Allowed: ${SORT_WHITELIST.join(", ")}.` });
+      return;
+    }
+    if (!Number.isFinite(pageRaw) || pageRaw < 1) {
+      res.status(400).json({ success: false, message: "Invalid page. Page must be an integer >= 1." });
+      return;
+    }
+    const page = Math.floor(pageRaw);
 
-    const usdRate = await getLatestUsdNgnRate();
-    const effectivePrices = new Map(
-      products.map((product) => [
-        product.id,
-        effectiveNgnPrice(product, usdRate),
-      ]),
-    );
-
-    const specifications = specName || specValue
-      ? await db.orm.public.ProductSpecification.limit(2000).all()
-      : [];
-
-    products = products.filter((product) => {
-      const matchesQuery =
-        !query ||
-        product.name.toLowerCase().includes(query) ||
-        product.sku.toLowerCase().includes(query) ||
-        (product.manufacturerPartNumber ?? "").toLowerCase().includes(query) ||
-        product.brand.toLowerCase().includes(query);
-      const matchesBrand =
-        !brand || product.brand.toLowerCase() === brand;
-      const matchesCategory =
-        !categoryId || product.categoryId === categoryId;
-      const price = effectivePrices.get(product.id) ?? Number(product.price);
-      const matchesMin =
-        !Number.isFinite(minPrice) || price >= minPrice;
-      const matchesMax =
-        !Number.isFinite(maxPrice) || price <= maxPrice;
-      const matchesAvailability =
-        !availability ||
-        (availability === "in_stock" && product.stock > 0) ||
-        (availability === "out_of_stock" && product.stock === 0);
-      const matchesSpecifications =
-        (!specName && !specValue) ||
-        specifications.some((specification) =>
-          specification.productId === product.id &&
-          (!specName || specification.name.toLowerCase() === specName) &&
-          (!specValue || specification.value.toLowerCase().includes(specValue)),
-        );
-      return (
-        matchesQuery &&
-        matchesBrand &&
-        matchesCategory &&
-        matchesMin &&
-        matchesMax &&
-        matchesAvailability &&
-        matchesSpecifications
-      );
-    });
-
-    if (sort === "price_asc") {
-      products.sort(
-        (a, b) =>
-          (effectivePrices.get(a.id) ?? 0) - (effectivePrices.get(b.id) ?? 0),
-      );
-    } else if (sort === "price_desc") {
-      products.sort(
-        (a, b) =>
-          (effectivePrices.get(b.id) ?? 0) - (effectivePrices.get(a.id) ?? 0),
-      );
-    } else if (sort === "newest") {
-      products.sort((a, b) =>
-        b.createdAt.getTime() - a.createdAt.getTime(),
-      );
+    let pageSize: number;
+    if (pageSizeRaw === undefined || pageSizeRaw === null || pageSizeRaw === "") {
+      pageSize = 24;
+    } else {
+      // Legacy aliases map onto the whitelist; anything else is rejected.
+      const legacyMap: Record<string, number> = { "8": 12, "10": 12, "20": 24, "40": 48, "60": 48 };
+      const legacy = legacyMap[String(pageSizeRaw)];
+      if (legacy !== undefined) pageSize = legacy;
+      else {
+        const parsed = Number(pageSizeRaw);
+        if (!PAGE_SIZE_WHITELIST.includes(parsed)) {
+          res.status(400).json({ success: false, message: `Invalid pageSize "${pageSizeRaw}". Allowed: ${PAGE_SIZE_WHITELIST.join(", ")}.` });
+          return;
+        }
+        pageSize = parsed;
+      }
     }
 
-    const total = products.length;
-    const offset = (page - 1) * limit;
-    const paginated = products.slice(offset, offset + limit);
+    const conditions = conditionRaw
+      ? conditionRaw.split(",").map((entry) => entry.trim()).filter((entry) => CONDITION_WHITELIST.includes(entry))
+      : [];
+    const tags = String(req.query.tag ?? "")
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter((entry) => TAG_WHITELIST.includes(entry));
+    const price = {
+      min: minPriceRaw && Number.isFinite(Number(minPriceRaw)) ? Math.max(0, Number(minPriceRaw)) : null,
+      max: maxPriceRaw && Number.isFinite(Number(maxPriceRaw)) ? Math.max(0, Number(maxPriceRaw)) : null,
+    };
+    if (price.min !== null && price.max !== null && price.min > price.max) {
+      const swapped = price.min;
+      price.min = price.max;
+      price.max = swapped;
+    }
+
+    // Category: expand slugs/ids to descendant ids so a parent category
+    // includes products from all of its sub-categories.
+    const categoryIds: string[] = [];
+    const requestedCategoryIds = categoryIdRaw ? categoryIdRaw.split(",").map((id) => id.trim()).filter(Boolean) : [];
+    for (const id of requestedCategoryIds) {
+      for (const subtreeId of await categorySubtreeIds(id)) categoryIds.push(subtreeId);
+    }
+    if (requestedCategoryIds.length === 0 && categorySlug) {
+      const categories = await db.orm.public.Category.limit(1000).all();
+      const root = categories.find(
+        (category) =>
+          (category.slug ?? "").toLowerCase() === categorySlug ||
+          category.name.toLowerCase() === categorySlug,
+      );
+      if (root) categoryIds.push(...(await categorySubtreeIds(root.id)));
+    }
+
+    const brandList = brandRaw ? brandRaw.split(",").map((entry) => entry.trim()).filter(Boolean) : [];
+
+    // ---------- shared SQL pieces ----------
+    // Each query gets its own bind-value collector, seeded with the FX rate
+    // so the shared EFFECTIVE_PRICE_SQL can reference $1. bindFor() trims the
+    // collector to the placeholders its SQL actually uses and renumbers them
+    // contiguously (Postgres rejects $2 when $1 is never referenced).
+    const usdRate = await getLatestUsdNgnRate();
+    const EFFECTIVE_PRICE_SQL = `
+      CASE
+        WHEN p."salePrice" IS NOT NULL AND p."salePrice" > 0 THEN p."salePrice"
+        WHEN p."sourceCurrency" = 'USD' AND p."sourcePrice" IS NOT NULL AND $1::numeric IS NOT NULL
+          THEN p."sourcePrice" * $1::numeric
+        ELSE p."price"
+      END`;
+    const bindFor = (sql: string, values: unknown[]): { sql: string; values: unknown[] } => {
+      const used = [...new Set([...sql.matchAll(/\$(\d+)/g)].map((match) => Number(match[1])))]
+        .sort((a, b) => a - b);
+      const renumbered = used.map((old, index) => [old, index + 1] as const);
+      const sqlRenumbered = renumbered.length === used.length && used.every((old, index) => old === index + 1)
+        ? sql
+        : sql.replace(/\$(\d+)/g, (match, digits) => {
+            const mapped = renumbered.find(([old]) => old === Number(digits));
+            return mapped ? `$${mapped[1]}` : match;
+          });
+      return { sql: sqlRenumbered, values: used.map((old) => values[old - 1]) };
+    };
+
+    type FilterOpts = {
+      skipBrand?: boolean;
+      skipCondition?: boolean;
+      skipAvailability?: boolean;
+      skipPrice?: boolean;
+      skipTag?: boolean;
+    };
+    const buildWhere = (bind: unknown[], opts: FilterOpts = {}) => {
+      const push = (value: unknown) => {
+        bind.push(value);
+        return `$${bind.length}`;
+      };
+      const clauses: string[] = [];
+      if (!showDrafts()) clauses.push(`p."isActive" = true`);
+      if (q) {
+        const like = push(`%${q}%`);
+        clauses.push(
+          `(LOWER(p.name) LIKE ${like} OR LOWER(p.sku) LIKE ${like} OR LOWER(COALESCE(p."manufacturerPartNumber", '')) LIKE ${like})`,
+        );
+      }
+      if (brandList.length > 0 && !opts.skipBrand) clauses.push(`LOWER(p.brand) = ANY(${push(brandList)}::text[])`);
+      if (categoryIds.length > 0) clauses.push(`p."categoryId" = ANY(${push(categoryIds)}::uuid[])`);
+      if (conditions.length > 0 && !opts.skipCondition) clauses.push(`UPPER(p.condition) = ANY(${push(conditions)}::text[])`);
+      if (!opts.skipPrice) {
+        if (price.min !== null) clauses.push(`${EFFECTIVE_PRICE_SQL} >= ${push(price.min)}`);
+        if (price.max !== null) clauses.push(`${EFFECTIVE_PRICE_SQL} <= ${push(price.max)}`);
+      }
+      if (availability === "in_stock" && !opts.skipAvailability) clauses.push(`p.stock > 0`);
+      else if (availability === "out_of_stock" && !opts.skipAvailability) clauses.push(`p.stock = 0`);
+      if (tags.length > 0 && !opts.skipTag) {
+        clauses.push(`(${tags.map((tag) => `(${TAG_SQL[tag]})`).join(" OR ")})`);
+      }
+      return clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "";
+    };
+
+    // ---------- facets ----------
+    const facets: {
+      brands: { slug: string; name: string; count: number }[];
+      conditions: { value: string; count: number }[];
+      inStock: number;
+      priceRange: { min: number; max: number };
+      tags: { value: string; count: number }[];
+    } = { brands: [], conditions: [], inStock: 0, priceRange: { min: 0, max: 0 }, tags: [] };
+
+    const facetKey = !q
+      ? JSON.stringify([categoryIds.sort(), brandList.sort(), conditions, price, availability, tags, showDrafts()])
+      : null;
+    if (facetKey) {
+      const version = await catalogVersion();
+      const cached = facetCache.get(facetKey);
+      if (cached && cached.version === version && Date.now() - cached.at < FACET_CACHE_TTL_MS) {
+        Object.assign(facets, cached.facets);
+      } else {
+        const bindBrands = [usdRate];
+        const bindConditions = [usdRate];
+        const bindStock = [usdRate];
+        const bindPrice = [usdRate];
+        const bindTags = [usdRate];
+        const whereNoBrand = buildWhere(bindBrands, { skipBrand: true });
+        const whereNoCondition = buildWhere(bindConditions, { skipCondition: true });
+        const whereNoAvailability = buildWhere(bindStock, { skipAvailability: true });
+        const whereNoPrice = buildWhere(bindPrice, { skipPrice: true });
+        const whereNoTag = buildWhere(bindTags, { skipTag: true });
+        const brandsSql = `SELECT COALESCE(b.slug, '') AS slug, COALESCE(b.name, p.brand) AS name, COUNT(*)::int AS count
+             FROM "Product" p LEFT JOIN "Brand" b ON b.id = p."brandId"
+             ${whereNoBrand}
+             GROUP BY b.slug, b.name, p.brand HAVING COUNT(*) > 0 ORDER BY count DESC, name ASC`;
+        const conditionsSql = `SELECT UPPER(p.condition) AS value, COUNT(*)::int AS count
+             FROM "Product" p ${whereNoCondition}
+             GROUP BY UPPER(p.condition) HAVING COUNT(*) > 0 ORDER BY count DESC`;
+        const stockSql = `SELECT COUNT(*)::int AS count FROM "Product" p
+             ${whereNoAvailability}${whereNoAvailability ? " AND" : " WHERE"} p.stock > 0`;
+        const priceSql = `SELECT MIN(${EFFECTIVE_PRICE_SQL})::float8 AS min, MAX(${EFFECTIVE_PRICE_SQL})::float8 AS max
+             FROM "Product" p ${whereNoPrice}`;
+        const tagsSql = `SELECT
+              COUNT(*) FILTER (WHERE ${TAG_SQL.on_sale})::int AS on_sale,
+              COUNT(*) FILTER (WHERE ${TAG_SQL.new_arrivals})::int AS new_arrivals,
+              COUNT(*) FILTER (WHERE ${TAG_SQL.low_stock})::int AS low_stock
+             FROM "Product" p ${whereNoTag}`;
+        const [brandFacets, conditionFacets, stockFacet, priceFacet, tagsFacet] = await Promise.all([
+          ...[brandsSql, conditionsSql, stockSql, priceSql, tagsSql].map((facetSql, index) => {
+            const binding = bindFor(facetSql, [bindBrands, bindConditions, bindStock, bindPrice, bindTags][index]);
+            return getSearchPool().query(binding.sql, binding.values);
+          }),
+        ]);
+        // The SQL groups by the linked brand row and the raw brand text, so a
+        // brand can appear twice (e.g. "Cisco" linked + products whose brand
+        // text is "Cisco Meraki" under the Cisco brand row). Merge by slug.
+        const mergedBrandFacets = new Map<string, { slug: string; name: string; count: number }>();
+        for (const row of brandFacets.rows) {
+          const name = row.name;
+          if (!name) continue;
+          const slug = row.slug || slugify(name);
+          const key = `${slug}|${name.toLowerCase()}`;
+          const existing = mergedBrandFacets.get(key);
+          if (existing) existing.count += Number(row.count);
+          else mergedBrandFacets.set(key, { slug, name, count: Number(row.count) });
+        }
+        facets.brands = [...mergedBrandFacets.values()].sort(
+          (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+        );
+        facets.conditions = conditionFacets.rows.map((row: any) => ({ value: row.value, count: Number(row.count) }));
+        facets.inStock = Number(stockFacet.rows[0]?.count ?? 0);
+        const tagCounts = tagsFacet.rows[0] ?? {};
+        facets.tags = TAG_WHITELIST
+          .map((tag) => ({ value: tag, count: Number(tagCounts[tag] ?? 0) }))
+          .filter((entry) => entry.count > 0);
+        facets.priceRange = {
+          min: Math.floor(Number(priceFacet.rows[0]?.min ?? 0)),
+          max: Math.ceil(Number(priceFacet.rows[0]?.max ?? 0)),
+        };
+        facetCache.set(facetKey, { at: Date.now(), version, facets });
+      }
+    }
+
+    // ---------- results ----------
+    const orderBy =
+      sortRaw === "price_asc" ? `ORDER BY effective_price ASC, p.id ASC`
+      : sortRaw === "price_desc" ? `ORDER BY effective_price DESC, p.id ASC`
+      : sortRaw === "name_asc" ? `ORDER BY LOWER(p.name) ASC, p.id ASC`
+      : `ORDER BY p."createdAt" DESC, p.id ASC`;
+
+    const offset = (page - 1) * pageSize;
+    const bindResults = [usdRate];
+    const whereResults = buildWhere(bindResults);
+    const limitPlaceholder = (() => {
+      bindResults.push(pageSize);
+      return `$${bindResults.length}`;
+    })();
+    const offsetPlaceholder = (() => {
+      bindResults.push(offset);
+      return `$${bindResults.length}`;
+    })();
+    const sql = `
+      SELECT p.*, ${EFFECTIVE_PRICE_SQL} AS effective_price, COUNT(*) OVER() AS total_count
+      FROM "Product" p
+      ${whereResults}
+      ${orderBy}
+      LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`;
+
+    const resultsBinding = bindFor(sql, bindResults);
+    const result = await getSearchPool().query(resultsBinding.sql, resultsBinding.values);
+    const total = Number(result.rows[0]?.total_count ?? 0);
+    const data = result.rows.map((row: Record<string, unknown>) => {
+      const { effective_price, total_count, ...product } = row;
+      return { ...product, price: Number(effective_price).toFixed(2) };
+    });
 
     res.json({
       success: true,
       message: "Product search completed",
-      data: paginated.map((product) => ({
-        ...product,
-        price: (effectivePrices.get(product.id) ?? Number(product.price)).toFixed(2),
-      })),
-      count: paginated.length,
+      data,
+      products: data,
+      count: data.length,
+      total,
+      page,
+      pageSize,
+      facets,
       pagination: {
         page,
-        limit,
+        limit: pageSize,
+        pageSize,
         total,
-        totalPages: Math.ceil(total / limit),
-        hasNextPage: offset + limit < total,
+        totalPages: Math.ceil(total / pageSize),
+        hasNextPage: offset + pageSize < total,
         hasPreviousPage: page > 1,
       },
     });
@@ -1030,10 +1254,8 @@ router.get("/:id", async (req, res) => {
       return;
     }
 
-    const products = await db.orm.public.Product.where({
-      id,
-      isActive: true,
-    })
+    const products = await db.orm.public.Product
+      .where({ id, ...publicVisibility() })
       .limit(1)
       .all();
 
@@ -1049,12 +1271,40 @@ router.get("/:id", async (req, res) => {
 
     const usdRate = await getLatestUsdNgnRate();
 
+    // Category and brand names for breadcrumbs and related-product lookups.
+    let categoryName: string | null = null;
+    let categorySlug: string | null = null;
+    if (product.categoryId) {
+      const categories = await db.orm.public.Category
+        .where({ id: product.categoryId })
+        .limit(1)
+        .all();
+      categoryName = categories[0]?.name ?? null;
+      categorySlug = categories[0]?.slug ?? null;
+    }
+    let brandName: string | null = product.brand || null;
+    let brandSlugValue: string | null = null;
+    if (product.brandId) {
+      const brands = await db.orm.public.Brand
+        .where({ id: product.brandId })
+        .limit(1)
+        .all();
+      if (brands[0]) {
+        brandName = brands[0].name;
+        brandSlugValue = brands[0].slug;
+      }
+    }
+
     res.json({
       success: true,
       message: "Product fetched successfully",
       data: {
         ...product,
         price: effectiveNgnPrice(product, usdRate).toFixed(2),
+        categoryName,
+        categorySlug,
+        brandName,
+        brandSlug: brandSlugValue,
       },
     });
   } catch (error) {

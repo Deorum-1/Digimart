@@ -1,134 +1,96 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api } from "../lib/api";
-import { Spinner } from "../components/ui";
+import { api, serverGet } from "../lib/api";
+import { Spinner, ProductCard } from "../components/ui";
+import { TOP_BRANDS, brandSlug } from "../lib/brands";
+import Seo from "../components/Seo";
+import SmartImage from "../components/SmartImage";
+import { categoryArt } from "../lib/images";
 
-const FALLBACK_SLIDES = [
-  {
-    id: "slide-networking",
-    title: "Enterprise networking hardware",
-    subtitle: "Switches, routers and wireless from verified global suppliers — with local delivery across Nigeria.",
-    cta: "Shop products",
-    to: "/products",
-    tone: "slide-blue",
-  },
-  {
-    id: "slide-security",
-    title: "Security & firewalls built for scale",
-    subtitle: "Protect every branch and data centre with next-generation appliances and licensing support.",
-    cta: "Explore security",
-    to: "/products?q=firewall",
-    tone: "slide-orange",
-  },
-  {
-    id: "slide-procurement",
-    title: "Procurement that works like your team does",
-    subtitle: "Volume pricing, contract options and a dedicated quotation desk for large deployments.",
-    cta: "Request a quotation",
-    to: "/quote",
-    tone: "slide-navy",
-  },
+// Preferred order for the hero quick-links; matched against the live
+// top-level categories by name, with a static fallback when the API is down.
+const HERO_CATEGORY_KEYS = ["router", "switch", "firewall", "wireless", "server", "storage", "security", "access"];
+
+const FALLBACK_HERO_CATEGORIES = [
+  { name: "Routers", slug: "routers" },
+  { name: "Switches", slug: "switches" },
+  { name: "Firewalls", slug: "firewalls" },
+  { name: "Wireless", slug: "wireless" },
+  { name: "Servers", slug: "servers" },
+  { name: "Storage", slug: "storage" },
 ];
 
-function SlideContent({ slide, priority }) {
-  return (
-    <div className={`hero-slide ${slide.tone ?? "slide-blue"}`}>
-      <div className="hero-slide-copy">
-        {priority && <span className="eyebrow light">Enterprise technology partner</span>}
-        <h2>{slide.title}</h2>
-        <p>{slide.subtitle}</p>
-        {slide.to ? (
-          <Link className="button primary" href={slide.to}>{slide.cta ?? "Learn more"}</Link>
-        ) : slide.linkUrl ? (
-          <a className="button primary" href={slide.linkUrl}>{slide.cta ?? "Learn more"}</a>
-        ) : null}
-      </div>
-    </div>
-  );
+function heroCategoryLinks(categories: any[]) {
+  const topLevel = categories.filter((category) => !category.parentId);
+  const matched: any[] = [];
+  for (const key of HERO_CATEGORY_KEYS) {
+    const found = topLevel.find(
+      (category) =>
+        category.name.toLowerCase().includes(key) &&
+        !matched.some((entry) => entry.id === category.id),
+    );
+    if (found) matched.push(found);
+  }
+  for (const category of topLevel) {
+    if (matched.length >= 6) break;
+    if (!matched.some((entry) => entry.id === category.id)) matched.push(category);
+  }
+  return matched.slice(0, 6);
 }
 
-function HeroSlider({ banners }) {
-  const slides = banners.length > 0
-    ? banners.slice(0, 5).map((banner) => ({
-        id: banner.id,
-        title: banner.title,
-        subtitle: banner.subtitle ?? "",
-        cta: banner.linkUrl ? "Learn more" : undefined,
-        linkUrl: banner.linkUrl,
-        tone: "slide-blue",
-      }))
-    : FALLBACK_SLIDES;
+// Real product photos (served from /public/products) floating around the
+// hero copy on large screens, instead of drawn illustrations.
+const HERO_ART = [
+  { src: "/products/cisco-catalyst-9500.jpg", className: "art art-switch" },
+  { src: "/products/aruba-access-point.jpg", className: "art art-ap-top" },
+  { src: "/products/dell-rack-server.jpg", className: "art art-server" },
+  { src: "/products/fortinet-fortigate.jpg", className: "art art-firewall" },
+  { src: "/products/5g-router.jpg", className: "art art-router" },
+  { src: "/products/d-link-access-point.jpg", className: "art art-ap-bottom" },
+];
 
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setIndex((current) => (current + 1) % slides.length), 6000);
-    return () => clearInterval(timer);
-  }, [slides.length]);
-
-  const go = (delta) => setIndex((current) => (current + delta + slides.length) % slides.length);
-
+function ProcurementHero({ categories }: { categories: any[] }) {
+  const links = heroCategoryLinks(categories);
+  const quickLinks = links.length >= 3 ? links : FALLBACK_HERO_CATEGORIES;
   return (
-    <div className="hero-slider" aria-roledescription="carousel">
-      <div className="hero-track" style={{ transform: `translateX(-${index * 100}%)` }}>
-        {slides.map((slide, slideIndex) => (
-          <div className="hero-slide-cell" key={slide.id} aria-hidden={slideIndex !== index}>
-            <SlideContent slide={slide} priority={slideIndex === 0} />
-          </div>
+    <div className="procurement-hero">
+      <div className="procurement-art" aria-hidden="true">
+        {HERO_ART.map((art) => (
+          <span key={art.src} className={art.className}>
+            <img src={art.src} alt="" loading="lazy" />
+          </span>
         ))}
       </div>
-      <button type="button" className="hero-arrow prev" onClick={() => go(-1)} aria-label="Previous slide">&#10094;</button>
-      <button type="button" className="hero-arrow next" onClick={() => go(1)} aria-label="Next slide">&#10095;</button>
-      <div className="hero-dots">
-        {slides.map((slide, slideIndex) => (
-          <button
-            key={slide.id}
-            type="button"
-            className={slideIndex === index ? "dot active" : "dot"}
-            onClick={() => setIndex(slideIndex)}
-            aria-label={`Go to slide ${slideIndex + 1}`}
-          />
-        ))}
+      <div className="procurement-copy">
+        <h1>We Make IT Procurement Easier</h1>
+        <p>
+          Digimart delivers genuine IT hardware and solutions for your business,
+          from the first device to full deployment.
+        </p>
+        <nav className="procurement-links" aria-label="Shop by category">
+          {quickLinks.map((category) => (
+            <Link key={category.slug} href={`/categories/${category.slug}`}>
+              {category.name}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="9 5 16 12 9 19" />
+              </svg>
+            </Link>
+          ))}
+        </nav>
+        <Link className="button primary" href="/products">Go to Store Now</Link>
       </div>
     </div>
   );
 }
 
-function SidePromos({ banners, categories }) {
-  const extras = banners.slice(1, 3);
-  const [first, second] = categories;
-  return (
-    <div className="hero-side">
-      {extras.length >= 2 ? (
-        extras.map((banner) => (
-          <div className="side-promo" key={banner.id}>
-            <strong>{banner.title}</strong>
-            {banner.subtitle && <small>{banner.subtitle}</small>}
-            {banner.linkUrl && <Link href={banner.linkUrl}>Learn more</Link>}
-          </div>
-        ))
-      ) : (
-        <>
-          <div className="side-promo">
-            <strong>{first ? `Shop ${first.name}` : "Shop by category"}</strong>
-            <small>Genuine hardware, ready to ship</small>
-            <Link href={first ? `/categories/${first.slug}` : "/products"}>Browse now</Link>
-          </div>
-          <div className="side-promo alt">
-            <strong>Need volume pricing?</strong>
-            <small>Quotes back within one business day</small>
-            <Link href="/quote">Request a quote</Link>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-export default function Home() {
-  const [home, setHome] = useState(null);
+export default function Home({ initialHome, initialNew }: { initialHome?: any; initialNew?: any[] }) {
+  const [home, setHome] = useState(initialHome ?? null);
+  const [newProducts, setNewProducts] = useState<any[]>(initialNew ?? []);
 
   useEffect(() => {
+    // Skipped when the data already arrived via getServerSideProps, so the
+    // first paint is complete and the page does not shift after hydration.
+    if (initialHome) return;
     api("/api/storefront/home")
       .then((body) => setHome(body?.data ?? null))
       // Render the landing page with fallback content even when the API is
@@ -136,6 +98,10 @@ export default function Home() {
       .catch(() =>
         setHome({ banners: [], categories: [], featuredProducts: [], manufacturers: [], faqs: [] })
       );
+    api("/api/products/search?pageSize=12&sort=newest")
+      .then((body) => setNewProducts((body?.data ?? []).slice(0, 4)))
+      .catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!home) {
@@ -146,50 +112,111 @@ export default function Home() {
     );
   }
 
-  const banners = home.banners ?? [];
   const categories = home.categories ?? [];
   const faqs = home.faqs ?? [];
+  const featuredProducts = (home.featuredProducts ?? []).slice(0, 4);
+  const brandStrip = TOP_BRANDS.filter((brand) => brand.logo).slice(0, 12);
 
   return (
     <main>
+      <Seo
+        title="Digimart — Enterprise IT Hardware Store in Nigeria"
+        description="Buy switches, routers, firewalls, servers and storage from verified global brands. Nationwide delivery, B2B pricing and quotation support across Nigeria."
+        path="/"
+      />
       <section className="hero">
-        <div className="container hero-layout">
-          <HeroSlider banners={banners} />
-          <SidePromos banners={banners} categories={categories} />
+        <div className="container">
+          <ProcurementHero categories={categories} />
         </div>
       </section>
 
-      <section className="container trust-grid" aria-label="Digital Hub NG advantages">
+      <section className="container trust-grid" aria-label="Digimart advantages">
         <article><strong>Fast sourcing</strong><span>Verified suppliers</span></article>
         <article><strong>B2B pricing</strong><span>Volume and contract options</span></article>
         <article><strong>Technical support</strong><span>Pre-sales assistance</span></article>
         <article><strong>Secure checkout</strong><span>Protected payments</span></article>
       </section>
 
-      <section className="container section intro-band" id="about-intro">
-        <div className="intro-band-copy">
-          <span className="eyebrow">One-stop technology supplier</span>
-          <h2>We make IT procurement easier</h2>
-          <p>
-            Digital Hub NG is a Nigerian technology store that delivers hardware and
-            solutions for your business — from the first device to full deployment.
-          </p>
-          <div className="intro-band-links">
-            {categories.slice(0, 6).map((category) => (
-              <Link key={category.id} href={`/categories/${category.slug}`}>
-                {category.name} <span aria-hidden="true">&gt;</span>
+      <section className="container section" aria-label="Shop by category">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">Categories</span>
+            <h2>Shop by category</h2>
+          </div>
+          <Link href="/products">All products</Link>
+        </div>
+        <div className="category-tiles">
+          {categories.slice(0, 10).map((category) => (
+            <Link key={category.id} className="category-tile" href={`/categories/${category.slug}`}>
+              {(() => {
+                const art = categoryArt(category.slug);
+                const tileImage = category.imageUrl || art;
+                return tileImage ? (
+                  <SmartImage src={category.imageUrl || art} fallbackSrc={art} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="category-tile-fallback" aria-hidden="true">{category.name.charAt(0)}</span>
+                );
+              })()}
+              <strong>{category.name}</strong>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {featuredProducts.length > 0 && (
+        <section className="container section" aria-label="Featured products">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">Picked for you</span>
+              <h2>Featured products</h2>
+            </div>
+            <Link href="/products">View all</Link>
+          </div>
+          <div className="product-grid">
+            {featuredProducts.map((product) => <ProductCard key={product.id} product={product} />)}
+          </div>
+        </section>
+      )}
+
+      {newProducts.length > 0 && (
+        <section className="container section" aria-label="New arrivals">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">Just landed</span>
+              <h2>New arrivals</h2>
+            </div>
+            <Link href="/products?sort=newest">View all</Link>
+          </div>
+          <div className="product-grid">
+            {newProducts.map((product) => <ProductCard key={product.id} product={product} />)}
+          </div>
+        </section>
+      )}
+
+      {brandStrip.length > 0 && (
+        <section className="container section" aria-label="Shop by brand">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">Global brands</span>
+              <h2>Shop by brand</h2>
+            </div>
+            <Link href="/brands">All brands</Link>
+          </div>
+          <div className="brand-strip">
+            {brandStrip.map((brand) => (
+              <Link key={brand.name} className="brand-strip-cell" href={`/brands/${brandSlug(brand.name)}`}>
+                <img src={brand.logo} alt={`${brand.name} logo`} loading="lazy" />
               </Link>
             ))}
           </div>
-        </div>
-        <Link className="button primary intro-band-cta" href="/products">Go to store now</Link>
-      </section>
+        </section>
+      )}
 
-      <section className="container section services-band" aria-label="Digital Hub NG services">
+      <section className="container section services-band" aria-label="Digimart services">
         <div className="section-heading">
           <div>
             <span className="eyebrow">HubCare services</span>
-            <h2>Achieve more with Digital Hub</h2>
+            <h2>Achieve more with Digimart</h2>
           </div>
         </div>
         <div className="services-grid">
@@ -223,9 +250,9 @@ export default function Home() {
       </section>
 
       <section className="container about-block" id="about">
-        <h2>Digital Hub NG: your digital store for enterprise technology</h2>
+        <h2>Digimart: your digital store for enterprise technology</h2>
         <p>
-          Digital Hub NG helps businesses, schools and public institutions across Nigeria buy
+          Digimart helps businesses, schools and public institutions across Nigeria buy
           the technology they need with confidence. From networking and security hardware to
           computing and accessories, every product is sourced from verified suppliers and
           backed by local support. Browse by category, compare specifications, and check out
@@ -254,4 +281,17 @@ export default function Home() {
       )}
     </main>
   );
+}
+
+export async function getServerSideProps() {
+  const [home, newest] = await Promise.all([
+    serverGet("/api/storefront/home"),
+    serverGet("/api/products/search?pageSize=12&sort=newest"),
+  ]);
+  return {
+    props: {
+      initialHome: home?.data ?? null,
+      initialNew: (newest?.data ?? []).slice(0, 4),
+    },
+  };
 }

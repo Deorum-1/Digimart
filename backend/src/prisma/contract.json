@@ -24,6 +24,10 @@
       "model": "AutomationJob",
       "namespace": "public"
     },
+    "Brand": {
+      "model": "Brand",
+      "namespace": "public"
+    },
     "Business": {
       "model": "Business",
       "namespace": "public"
@@ -953,6 +957,109 @@
               },
               "namespaceId": "public",
               "table": "AutomationJob"
+            }
+          },
+          "Brand": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "description": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "logoUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "slug": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "products": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "brandId"
+                  ]
+                },
+                "to": {
+                  "model": "Product",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "description": {
+                  "column": "description"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "logoUrl": {
+                  "column": "logoUrl"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "slug": {
+                  "column": "slug"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Brand"
             }
           },
           "Business": {
@@ -4837,8 +4944,15 @@
                   "kind": "scalar"
                 }
               },
+              "brandId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "categoryId": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
@@ -4872,6 +4986,13 @@
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "fxRateUsed": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
                   "kind": "scalar"
                 }
               },
@@ -4938,6 +5059,30 @@
                   "kind": "scalar"
                 }
               },
+              "priceSource": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "priceUpdatedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "priceUsdSource": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar"
+                }
+              },
               "salePrice": {
                 "nullable": true,
                 "type": {
@@ -4999,6 +5144,22 @@
               }
             },
             "relations": {
+              "brandRef": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "brandId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Brand",
+                  "namespace": "public"
+                }
+              },
               "cartItems": {
                 "cardinality": "1:N",
                 "on": {
@@ -5016,7 +5177,7 @@
               },
               "category": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "categoryId"
@@ -5232,6 +5393,9 @@
                 "brand": {
                   "column": "brand"
                 },
+                "brandId": {
+                  "column": "brandId"
+                },
                 "categoryId": {
                   "column": "categoryId"
                 },
@@ -5246,6 +5410,9 @@
                 },
                 "description": {
                   "column": "description"
+                },
+                "fxRateUsed": {
+                  "column": "fxRateUsed"
                 },
                 "id": {
                   "column": "id"
@@ -5273,6 +5440,15 @@
                 },
                 "price": {
                   "column": "price"
+                },
+                "priceSource": {
+                  "column": "priceSource"
+                },
+                "priceUpdatedAt": {
+                  "column": "priceUpdatedAt"
+                },
+                "priceUsdSource": {
+                  "column": "priceUsdSource"
                 },
                 "salePrice": {
                   "column": "salePrice"
@@ -10487,6 +10663,70 @@
               },
               "uniques": []
             },
+            "Brand": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "description": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "logoUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "slug": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "name"
+                  ]
+                },
+                {
+                  "columns": [
+                    "slug"
+                  ]
+                }
+              ]
+            },
             "Business": {
               "columns": {
                 "businessType": {
@@ -13735,10 +13975,15 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "brandId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "categoryId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
                 },
                 "compareAtPrice": {
                   "codecId": "pg/numeric@1",
@@ -13765,6 +14010,11 @@
                 "description": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": true
+                },
+                "fxRateUsed": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
                   "nullable": true
                 },
                 "id": {
@@ -13824,6 +14074,28 @@
                   "dataType": "pg/numeric",
                   "nullable": false
                 },
+                "priceSource": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "manual"
+                  },
+                  "nullable": false
+                },
+                "priceUpdatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "priceUsdSource": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true
+                },
                 "salePrice": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
@@ -13879,6 +14151,26 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "Product_brandId_idx_02e95397"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "brandId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Product"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Brand"
+                  }
+                },
+                {
+                  "index": {
                     "name": "Product_categoryId_idx_15c304f2"
                   },
                   "onDelete": "restrict",
@@ -13919,6 +14211,14 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "brandId"
+                  ],
+                  "name": "Product_brandId_idx_02e95397",
+                  "prefix": "Product_brandId_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "brand"
@@ -17807,10 +18107,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5ec4ae0a7ea9dfe5c94e47722711384b4c01b9026a1e9c6249040bd9a3b9d1a9"
+    "storageHash": "5bbb13c7a0f223bf93821a0e451b1cbae4bf98c7a310d3118fd0e3b3e5406a1a"
   },
   "execution": {
-    "executionHash": "195e4f381218adddea6ef471275d5c94dd3d2350f551c73c423fbbec413ce8cb",
+    "executionHash": "7e413c1f019cda44fb9458b3ee307be8b68b6136170f0dd57238f6f81af06457",
     "mutations": {
       "defaults": [
         {
@@ -17997,6 +18297,52 @@
           },
           "ref": {
             "entry": "AutomationJob",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Brand",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Brand",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Brand",
             "field": "updatedAt",
             "namespace": "public"
           }

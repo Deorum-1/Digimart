@@ -85,5 +85,43 @@ export const api = async (path, { method = "GET", body, retry = true } = {}) => 
   return payload;
 };
 
+// Uploads an image file to POST /api/uploads (multipart) and returns the
+// hosted URL to store in an imageUrl field. Follows the same refresh-on-401
+// behaviour as api().
+export const uploadImage = async (file, retry = true) => {
+  const form = new FormData();
+  form.append("file", file);
+  const headers = {};
+  const token = getToken();
+  if (token) headers.authorization = `Bearer ${token}`;
+
+  const response = await fetch(`${API_URL}/api/uploads`, {
+    method: "POST",
+    headers,
+    body: form,
+  });
+
+  if (response.status === 401 && retry && getRefreshToken()) {
+    try {
+      await refreshSession();
+      return uploadImage(file, false);
+    } catch {
+      clearTokens();
+    }
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status, payload?.message ?? "Image upload failed");
+  }
+  return payload?.data?.url ?? null;
+};
+
 export const formatNaira = (value) =>
   `₦${Number(value ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;

@@ -112,6 +112,19 @@ export default function Layout({ children }) {
   const { user } = useAuth();
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     const query = search.trim();
     if (query.length < 2) {
       setSuggestions([]);
@@ -193,22 +206,27 @@ export default function Layout({ children }) {
 
   return (
     <div className="site-shell">
+      <a className="skip-link" href="#main">Skip to content</a>
       <header className="topbar">
         <div className="container topbar-inner">
-          <span className="fx-rate">Secure enterprise delivery across Nigeria</span>
+          <span className="fx-rate">Nationwide delivery in 2–5 business days</span>
           <nav>
             <Link href="/track">Track order</Link>
-            <Link href="/support">Support</Link>
+            <Link href="/support">Contact us</Link>
+            <a href="https://wa.me/2348000000000" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href="tel:+2348000000000">+234 800 000 0000</a>
             <Link href="/quote">Request a quote</Link>
-            <Link href="/business">Business account</Link>
           </nav>
         </div>
       </header>
 
-      <nav className="main-nav">
+      {/* The scroll-triggered sticky header takes over past 240px, so the
+          full nav must stop sticking to avoid both rendering on top of
+          each other at the same position. */}
+      <nav className={`main-nav${scrolled ? " nav-suppressed" : ""}`}>
         <div className="container nav-top">
-          <Link className="brand" href="/" aria-label="Digital Hub NG home">
-            <img className="brand-logo" src="/digimart-logo.png" alt="Digital Hub NG — Your Digital Store" />
+          <Link className="brand" href="/" aria-label="Digimart home">
+            <img className="brand-logo" src="/digimart-logo.png" alt="Digimart — Your Digital Store" />
           </Link>
           <form className="search" onSubmit={submitSearch} onFocus={() => setShowSuggestions(true)}>
             <input
@@ -252,41 +270,71 @@ export default function Layout({ children }) {
           <AccountMenu cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
         </div>
         {mobileOpen && (
-          <nav className="container mobile-menu" onClick={() => setMobileOpen(false)}>
-            <form className="search mobile-search" onSubmit={submitSearch}>
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="I'm looking for..."
-                aria-label="Search products"
-              />
-              <button type="submit" aria-label="Search">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <line x1="16.5" y1="16.5" x2="21" y2="21" />
-                </svg>
-              </button>
-            </form>
-            <button
-              type="button"
-              className="mobile-cart"
-              onClick={() => {
-                setMobileOpen(false);
-                setCartOpen(true);
+          <div className="mobile-menu-wrap">
+            <div className="drawer-backdrop" onClick={() => setMobileOpen(false)} />
+            {/* Closes on navigation (link clicks, search submit) or dismissal
+                only — not on every tap inside, so the search field and the
+                category expanders stay usable. */}
+            <nav
+              className="mobile-menu"
+              aria-label="Mobile menu"
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest("a")) setMobileOpen(false);
               }}
             >
-              Cart{cartCount > 0 ? ` (${cartCount})` : ""}
-            </button>
-            <Link href="/products">Products</Link>
-            <Link href="/products?availability=in_stock">Promotions</Link>
-            <Link href="/account/wishlist">Wishlist</Link>
-            <Link href="/quote">Request a quote</Link>
-            <Link href="/track">Track order</Link>
-            <Link href="/support">Support</Link>
-            <Link href="/faq">Help &amp; FAQ</Link>
-            <Link href="/business">Business portal</Link>
-            <Link href="/contact">About Us</Link>
-          </nav>
+              <div className="mobile-menu-head">
+                <strong>Menu</strong>
+                <button type="button" className="drawer-close" aria-label="Close menu" onClick={() => setMobileOpen(false)}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                    <line x1="5" y1="5" x2="19" y2="19" />
+                    <line x1="19" y1="5" x2="5" y2="19" />
+                  </svg>
+                </button>
+              </div>
+              <div className="mobile-menu-body">
+                <form
+                  className="search mobile-search"
+                  onSubmit={(event) => {
+                    submitSearch(event);
+                    setMobileOpen(false);
+                  }}
+                >
+                  <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="I'm looking for..."
+                    aria-label="Search products"
+                  />
+                  <button type="submit" aria-label="Search">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                    </svg>
+                  </button>
+                </form>
+                <MobileCategories />
+                <button
+                  type="button"
+                  className="mobile-cart"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    setCartOpen(true);
+                  }}
+                >
+                  Cart{cartCount > 0 ? ` (${cartCount})` : ""}
+                </button>
+                <Link href="/products">Products</Link>
+                <Link href="/products?availability=in_stock">Promotions</Link>
+                <Link href="/account/wishlist">Wishlist</Link>
+                <Link href="/quote">Request a quote</Link>
+                <Link href="/track">Track order</Link>
+                <Link href="/support">Support</Link>
+                <Link href="/faq">Help &amp; FAQ</Link>
+                <Link href="/business">Business portal</Link>
+                <Link href="/contact">About Us</Link>
+              </div>
+            </nav>
+          </div>
         )}
         <div className="container nav-menu">
           <button
@@ -363,9 +411,7 @@ export default function Layout({ children }) {
         )}
       </nav>
 
-      <CategoryBar />
-
-      {children}
+      <main id="main">{children}</main>
 
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} onCountChange={setCartCount} />
 
@@ -396,124 +442,129 @@ export default function Layout({ children }) {
   );
 }
 
-const CATEGORY_MENU = [
-  {
-    name: "Routers",
-    brands: ["Cisco Routers", "Juniper Routers", "Huawei Routers", "H3C Routers", "Mikrotik Routers", "Ruijie Routers", "Ubiquiti Routers", "D-Link Routers"],
-    cats: ["Service Provider Edge Routers", "WAN Aggregation and Internet Edge Routers", "Enterprise Integrated Branch Routers", "Small Business Routers", "Industrial Routers", "AR G3 Routers"],
-    hot: ["Cisco 4000 ISR", "Cisco ASR 1000 Routers", "Cisco ASR 9000 Router", "Cisco 1900 ISR", "Cisco 2900 ISR"],
-  },
-  {
-    name: "Switches",
-    brands: ["Cisco Switches", "Huawei Switches", "Arista Switches", "Juniper Switches", "HPE Aruba Switches", "Alcatel-Lucent Switches", "Ruijie Switches", "Dell Switches"],
-    cats: ["Access Switches", "Convergence Switches", "Data Center Switches", "Core and Distribution Switches", "SMB Switches", "Industrial Ethernet Switches", "Cisco Catalyst 9200 Series", "Cisco Catalyst 9300 Series", "Cisco Nexus Series"],
-    hot: ["Cisco Catalyst 9200 Switches", "Cisco Catalyst 9300 Switches", "Cisco Nexus 9000 Switches", "Cisco Catalyst 2960 Switches", "Arista 7050X Series Switches"],
-  },
-  {
-    name: "Firewalls",
-    brands: ["Fortinet Firewalls", "Cisco Firewalls", "Huawei Firewalls", "SonicWall Firewalls", "Juniper Security", "Palo Alto Firewalls", "Check Point Firewalls", "Hillstone Firewalls"],
-    cats: ["Cisco ASA 5500 Series", "Cisco Firepower 1000/2100/4100/7000/9300 Series", "FortiGate NGFW Entry-level", "FortiGate NGFW Middle-range", "FortiWeb Web Application Firewalls", "Juniper SRX Series", "Huawei NGFW", "Huawei DDoS Protection"],
-    hot: ["Cisco ASA 5500 Series", "Cisco Firepower 2100 Series", "Cisco Firepower 9300 Series", "Fortinet FortiGate NGFW Entry Level Series", "Palo Alto PA 5200 Series"],
-  },
-  {
-    name: "Wireless",
-    brands: ["Cisco Access Points", "HPE Aruba Access Points", "Huawei Access Points", "Ruckus Access Points", "Fortinet Wireless", "Ubiquiti Access Points", "Extreme Wireless", "Mikrotik Wireless"],
-    cats: ["Indoor Access Points", "Outdoor Access Points", "SMB Access Points", "WLAN Controllers", "Wireless Bridges", "AP Antennas"],
-    hot: ["Cisco 2800 Access Points", "Cisco 3800 Access Points", "HPE Aruba 530 WiFi 6 Access Points", "Ruckus WiFi 6 Access Points", "Huawei AirEngine WiFi 6 Access Points"],
-  },
-  {
-    name: "AI Computing",
-    brands: ["NVIDIA", "Dell", "Huawei", "Supermicro", "xFusion", "Lenovo", "Inspur", "ASUS"],
-    cats: ["AI Servers", "AI Accelerators", "AI Workstations", "GPU Servers", "Rack Systems"],
-    hot: ["NVIDIA AI Solutions", "Inspur AI Solutions", "Dell Precision Workstation", "Dell Tower Workstation"],
-  },
-  {
-    name: "Unified Communications",
-    brands: ["Cisco Unified Communications", "Huawei Unified Communication", "Polycom Unified Communications", "Alcatel-Lucent Unified Communications", "Fortinet Unified Communications", "Avaya"],
-    cats: ["IP Phones", "Cisco 7800 IP Phone", "Cisco 8800 IP Phone", "Cisco 6800 IP Phone", "Huawei IP Phones", "UC Solutions", "Video Conferencing", "Network Management"],
-    hot: ["Cisco 7800 IP Phones", "Cisco 8800 IP Phones", "Cisco 6800 IP Phones", "Huawei IP Phones", "Polycom Unified Communications"],
-  },
-  {
-    name: "Networking Accessories",
-    brands: ["Cisco Modules & Cards", "Huawei Modules & Cards", "HPE Aruba Options", "Juniper Options", "NVIDIA Mellanox Options", "Dell Options"],
-    cats: ["Optical Transceivers & Cables", "SFP Transceivers", "SFP+ Transceivers", "QSFP+ Transceivers", "Network Modules", "Networking Licenses", "Power Supplies"],
-    hot: ["Cisco 100 Gigabit Optical Modules", "Cisco 40 Gigabit Optical Modules", "Cisco Catalyst 9000 Modules Cards", "Cisco Catalyst 9300 Switch Licenses", "Cisco Catalyst 9000 Power Supplies"],
-  },
-  {
-    name: "Servers",
-    brands: ["Dell Servers", "HPE Servers", "Lenovo Servers", "Supermicro Servers", "Inspur Servers", "xFusion Servers", "Huawei Servers", "Cisco Servers"],
-    cats: ["Rack Servers", "Tower Servers", "Blade Servers", "GPU Servers", "Server Systems", "HPC Servers", "Server Processors", "Server Memories"],
-    hot: ["Dell PowerEdge R740 Server", "Dell PowerEdge R740xd Server", "Dell PowerEdge R750 Servers", "HPE ProLiant DL360 Gen10 Servers", "HPE Apollo Servers"],
-  },
-  {
-    name: "Storages",
-    brands: ["Dell Storage", "HPE Storage", "Huawei Storage", "NetApp Storage", "Synology Storage", "QNAP Storage", "Lenovo Storage", "Kioxia Storage"],
-    cats: ["DAS Storage", "NAS Storage", "SAN Storage", "Hybrid Flash Storage", "Storage Switches", "Storage Controllers", "Storage Licenses"],
-    hot: ["HPE MSA Storages", "HPE Nimble Storages", "HPE 3PAR Storages", "HPE StoreOnce Storages", "HPE StoreVirtual Storages"],
-  },
-  {
-    name: "Optical Access Network",
-    brands: ["Huawei OLT", "ZTE OLT", "FiberHome OLT", "Cisco Catalyst PON"],
-    cats: ["OLT", "ONU & ONT", "MDU", "ODN", "Optical Splitters", "GPON ONT"],
-    hot: ["Huawei OLT", "Huawei ONT", "ZTE PON OLT", "ZTE PON ONT", "FiberHome OLT Series"],
-  },
-  {
-    name: "Optical Transmission Network",
-    brands: ["Huawei OptiX", "ZTE OptiX", "FiberHome Optical", "Cisco MSPP"],
-    cats: ["Huawei MSTP", "Huawei WDM/OTN", "Huawei PTN", "ZTE OTN", "Optical Devices"],
-    hot: ["Huawei OSN 9800", "Huawei OSN 1800", "Huawei OSN 500", "Huawei WDM OTN", "Huawei PTN"],
-  },
-  {
-    name: "Video Surveillance",
-    brands: ["Hikvision Video Surveillance", "Dahua Video Surveillance", "Huawei Video Surveillance"],
-    cats: ["IP Cameras", "Network Video Recorders", "Digital Video Recorders", "PTZ Cameras", "Video Surveillance Accessories"],
-    hot: ["4MP IP Cameras", "8MP IP Cameras", "16 Channel NVR", "32 Channel DVR", "8MP PTZ"],
-  },
-  {
-    name: "Cyber Security",
-    brands: ["Palo Alto", "Fortinet", "Hillstone", "Check Point", "Sophos", "WatchGuard", "MoreSec"],
-    cats: ["Next-Generation Firewalls", "Sandboxing", "SIEM", "Endpoint Security", "Cloud Security", "Application Security"],
-    hot: ["Palo Alto PA-1420", "FortiGate 200F", "Hillstone E-series", "Check Point 6200", "Sophos XGS 2100"],
-  },
-  {
-    name: "Data Protection",
-    brands: ["Veeam", "Dell Data Protection", "HPE Data Protection", "information2 Data Protection", "Synology"],
-    cats: ["Backup Software", "Backup Appliances", "Disaster Recovery", "Data Platforms"],
-    hot: ["Veeam Data Platform", "Dell DD9400", "HPE StoreOnce 3620"],
-  },
-];
+
+function MobileCategories() {
+  const [categories, setCategories] = useState<any[]>([]);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    api("/api/categories")
+      .then((body) => setCategories(body?.data ?? []))
+      .catch(() => setCategories([]));
+  }, []);
+
+  const tops = categories.filter((category) => !category.parentId);
+
+  return (
+    <div className="mobile-cats">
+      {tops.map((category) => {
+        const children = categories.filter((child) => child.parentId === category.id);
+        const open = openId === category.id;
+        if (children.length === 0) {
+          return (
+            <Link key={category.id} className="mobile-cat-head" href={`/categories/${category.slug}`}>
+              {category.name}
+            </Link>
+          );
+        }
+        return (
+          <div key={category.id} className="mobile-cat">
+            <button
+              type="button"
+              className="mobile-cat-head"
+              aria-expanded={open}
+              onClick={() => setOpenId(open ? null : category.id)}
+            >
+              {category.name}
+              <svg
+                className={open ? "acc-chevron open" : "acc-chevron"}
+                width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            {open && (
+              <div className="mobile-cat-body">
+                <Link href={`/categories/${category.slug}`}>All {category.name}</Link>
+                {children.map((child) => (
+                  <Link key={child.id} href={`/categories/${child.slug}`}>{child.name}</Link>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 
 function ProductsMegaMenu() {
+  const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState(null);
   const [products, setProducts] = useState([]);
-  const [banner, setBanner] = useState(null);
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    api("/api/products/search?limit=100")
-      .then((body) => setProducts(body?.data ?? []))
+    api("/api/categories")
+      .then((body) => setCategories(body?.data ?? []))
       .catch(() => undefined);
-    api("/api/banners")
-      .then((body) => setBanner((body?.data ?? [])[0] ?? null))
+    api("/api/products/search?pageSize=24&sort=newest")
+      .then((body) => setProducts(body?.data ?? []))
       .catch(() => undefined);
   }, []);
 
+  // Brands relevant to the hovered category: only brands with products in
+  // that category (sub-categories included), most products first.
+  const tops = categories
+    .filter((category) => !category.parentId)
+    .filter((category) => {
+      const children = categories.filter((child) => child.parentId === category.id);
+      const direct = Number(category.productCount ?? 0);
+      const inChildren = children.reduce(
+        (sum, child) => sum + Number(child.productCount ?? 0),
+        0,
+      );
+      return children.length > 0 || direct + inChildren > 0;
+    });
+  const current = tops[active] ?? null;
+  const currentId = current?.id ?? "";
+  const children = current
+    ? categories.filter((category) => category.parentId === current.id)
+    : [];
   const hotModels = products.slice(0, 5);
-  const category = CATEGORY_MENU[active];
+
+  useEffect(() => {
+    let cancelled = false;
+    setBrands(null);
+    const url = currentId ? `/api/brands?categoryId=${currentId}` : "/api/brands";
+    api(url)
+      .then((body) => {
+        if (!cancelled) setBrands((body?.data ?? []).slice(0, 12));
+      })
+      .catch(() => {
+        if (!cancelled) setBrands([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentId]);
 
   return (
     <div className="cat-drawer mega-menu">
       <div className="mega-col expert-col">
         <h4>All Categories</h4>
-        {CATEGORY_MENU.map((item, index) => (
+        {tops.length === 0 && <p className="mega-empty">Loading categories...</p>}
+        {tops.map((category, index) => (
           <button
-            key={item.name}
+            key={category.id}
             type="button"
             className={index === active ? "cat-item active" : "cat-item"}
             onMouseEnter={() => setActive(index)}
             onClick={() => setActive(index)}
             aria-expanded={index === active}
           >
-            {item.name}
+            {category.name}
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
               <polyline points="9 5 16 12 9 19" />
             </svg>
@@ -540,29 +591,30 @@ function ProductsMegaMenu() {
         </div>
       </div>
       <div className="mega-col">
-        <h4>By Brands</h4>
-        {category.brands.map((name) => (
-          <Link key={name} href={`/products?q=${encodeURIComponent(name)}`}>{name}</Link>
+        <h4>By Brands{current ? ` in ${current.name}` : ""}</h4>
+        {brands === null && <p className="mega-empty">Loading brands...</p>}
+        {Array.isArray(brands) && brands.map((brand) => (
+          <Link key={brand.id} href={`/brands/${brand.slug}`}>
+            {brand.name}
+            {Boolean(brand.productCount) && <span className="mega-count"> ({brand.productCount})</span>}
+          </Link>
         ))}
+        {Array.isArray(brands) && brands.length === 0 && <p className="mega-empty">No brands yet.</p>}
       </div>
       <div className="mega-col">
         <h4>By Categories</h4>
-        {category.cats.map((name) => (
-          <Link key={name} href={`/products?q=${encodeURIComponent(name)}`}>{name}</Link>
-        ))}
+        {current ? (
+          <>
+            <Link className="mega-all" href={`/categories/${current.slug}`}>All {current.name}</Link>
+            {children.map((category) => (
+              <Link key={category.id} href={`/categories/${category.slug}`}>{category.name}</Link>
+            ))}
+            {children.length === 0 && <p className="mega-empty">No sub-categories yet.</p>}
+          </>
+        ) : null}
       </div>
       <div className="mega-col mega-side">
-        {banner && (
-          <Link className="mega-promo" href={banner.linkUrl || "/products"}>
-            <strong>{banner.title}</strong>
-            {banner.imageUrl && <img src={banner.imageUrl} alt={banner.title} loading="lazy" />}
-          </Link>
-        )}
-        <h4>Hot Series of {category.name}:</h4>
-        {category.hot.map((name) => (
-          <Link key={name} href={`/products?q=${encodeURIComponent(name)}`}>{name}</Link>
-        ))}
-        <h4 className="mega-gap">Hot Models:</h4>
+        <h4>Hot Models:</h4>
         {hotModels.length > 0
           ? hotModels.map((product) => (
               <Link key={product.id} href={`/products/${product.id}`}>{product.name}</Link>
@@ -572,6 +624,7 @@ function ProductsMegaMenu() {
     </div>
   );
 }
+
 
 function BrandsDropdown() {
   return (
@@ -811,58 +864,53 @@ function StickyHeader({ search, setSearch, submitSearch, cartCount, onOpenCart }
   );
 }
 
-function CategoryBar() {
-  const [categories, setCategories] = useState([]);
-  useEffect(() => {
-    api("/api/categories")
-      .then((body) => setCategories((body?.data ?? []).slice(0, 8)))
-      .catch(() => undefined);
-  }, []);
-  return (
-    <div className="category-bar">
-      <div className="container">
-        {categories.length > 0 ? (
-          categories.map((category) => (
-            <Link href={`/categories/${category.slug}`} key={category.id}>
-              {category.name}
-            </Link>
-          ))
-        ) : (
-          ["Switches", "Firewalls", "Servers", "Access Points", "Storage", "Cables"].map((name) => (
-            <Link href={`/products?q=${encodeURIComponent(name)}`} key={name}>{name}</Link>
-          ))
-        )}
-      </div>
-    </div>
-  );
-}
-
 function Footer() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [categories, setCategories] = useState([]);
+  useEffect(() => {
+    api("/api/categories")
+      .then((body) =>
+        setCategories((body?.data ?? []).filter((category) => !category.parentId).slice(0, 8)))
+      .catch(() => undefined);
+  }, []);
   return (
     <footer id="support">
       <div className="container footer-grid">
         <div>
-          <Link className="brand footer-brand" href="/" aria-label="Digital Hub NG home">
-            <img className="brand-logo footer-logo" src="/digimart-logo-dark.png" alt="Digital Hub NG — Your Digital Store" />
+          <Link className="brand footer-brand" href="/" aria-label="Digimart home">
+            <img className="brand-logo footer-logo" src="/digimart-logo-dark.png" alt="Digimart — Your Digital Store" />
           </Link>
           <p>Enterprise IT hardware, procurement and support.</p>
+          <p className="footer-contact">
+            <a href="mailto:support@digimart.ng">support@digimart.ng</a>
+            <br />
+            <a href="tel:+2348000000000">+234 800 000 0000</a>
+            <br />
+            <span>Lagos, Nigeria</span>
+          </p>
         </div>
-        <div>
-          <h3>Shop</h3>
+        <details className="footer-col" open>
+          <summary><h3>Categories</h3></summary>
+          {categories.map((category) => (
+            <Link key={category.id} href={`/categories/${category.slug}`}>{category.name}</Link>
+          ))}
+        </details>
+        <details className="footer-col" open>
+          <summary><h3>Shop</h3></summary>
           <Link href="/products">All products</Link>
           <Link href="/products?availability=in_stock">In stock</Link>
+          <Link href="/brands">Brands</Link>
           <Link href="/quote">Request a quote</Link>
-        </div>
-        <div>
-          <h3>Support</h3>
+        </details>
+        <details className="footer-col" open>
+          <summary><h3>Support</h3></summary>
           <Link href="/support">Contact us</Link>
           <Link href="/faq">FAQ</Link>
           <Link href="/pages/returns">Returns</Link>
-        </div>
-        <div>
-          <h3>Newsletter</h3>
+        </details>
+        <details className="footer-col" open>
+          <summary><h3>Newsletter</h3></summary>
           <form className="newsletter" onSubmit={async (event) => {
             event.preventDefault();
             try {
@@ -885,7 +933,24 @@ function Footer() {
             <button type="submit">Join</button>
           </form>
           <small>{message}</small>
+        </details>
+      </div>
+      <div className="container footer-bottom">
+        <div className="payment-icons" aria-label="Accepted payments">
+          <span className="pay-badge">Paystack</span>
+          <span className="pay-badge">Visa</span>
+          <span className="pay-badge">Mastercard</span>
+          <span className="pay-badge">Verve</span>
+          <span className="pay-badge">Bank transfer</span>
         </div>
+        <div className="footer-social" aria-label="Social links">
+          <a href="https://wa.me/2348000000000" aria-label="WhatsApp">WhatsApp</a>
+          <a href="https://facebook.com" aria-label="Facebook">Facebook</a>
+          <a href="https://instagram.com" aria-label="Instagram">Instagram</a>
+          <a href="https://x.com" aria-label="X">X</a>
+          <a href="https://linkedin.com" aria-label="LinkedIn">LinkedIn</a>
+        </div>
+        <small className="footer-copy">&copy; {new Date().getFullYear()} Digimart. All rights reserved.</small>
       </div>
     </footer>
   );

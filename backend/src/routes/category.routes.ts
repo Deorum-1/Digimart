@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import { Pool } from "pg";
 import {
   authenticate,
   authorize,
@@ -10,23 +11,37 @@ import { logAdminActivity } from "../utils/admin-activity-log.js";
 
 const router = Router();
 
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+});
+
 const getRequestDetails = (req: AuthRequest) => ({
   adminId: req.user!.userId,
   ipAddress: req.ip,
   userAgent: req.get("user-agent") ?? null,
 });
 
-// GET all active categories
+// GET all active categories with direct product counts.
 router.get("/", async (_req, res) => {
   try {
-    const categories = await db.orm.public.Category
-      .where({ isActive: true })
-      .limit(100)
-      .all();
-    categories.sort((a, b) =>
-      a.sortOrder - b.sortOrder ||
-      a.name.localeCompare(b.name),
-    );
+    const result = await pool.query(`
+      SELECT c.*,
+             COALESCE(p."productCount", 0)::int AS "productCount"
+      FROM "Category" c
+      LEFT JOIN (
+        SELECT "categoryId", COUNT(*)::int AS "productCount"
+        FROM "Product"
+        WHERE "isActive" = true
+        GROUP BY "categoryId"
+      ) p ON p."categoryId" = c.id
+      WHERE c."isActive" = true
+      ORDER BY c."sortOrder" ASC, c.name ASC
+    `);
+    const categories = result.rows.map((row) => ({
+      ...row,
+      productCount: Number(row.productCount ?? 0),
+    }));
 
     res.json({
       success: true,

@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { api, formatNaira, getToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { ErrorNote, Spinner, StatusPill, SuccessNote, Field } from "@/components/ui";
+import { ErrorNote, Spinner, StatusPill, SuccessNote, Field, ProductListRow } from "@/components/ui";
+import Seo from "@/components/Seo";
+import SmartImage from "@/components/SmartImage";
 
 export default function ProductDetail() {
   const router = useRouter();
@@ -21,6 +23,12 @@ export default function ProductDetail() {
   const [inWishlist, setInWishlist] = useState(false);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
   const [reviewNote, setReviewNote] = useState("");
+  const [tab, setTab] = useState<"description" | "specs" | "shipping">("description");
+  const [related, setRelated] = useState<any[]>([]);
+  const [activeImage, setActiveImage] = useState<string | null>(null);
+
+  const hasDescription = Boolean(product?.description);
+  const activeTab = tab === "description" && !hasDescription ? "specs" : tab;
 
   const loadReviews = () => {
     api(`/api/reviews/product/${id}`).catch(() => null).then((body: any) => {
@@ -31,6 +39,7 @@ export default function ProductDetail() {
   useEffect(() => {
     setLoading(true);
     setInWishlist(false);
+    setActiveImage(null);
     Promise.all([
       api(`/api/products/${id}`),
       api(`/api/products/${id}/media`).catch(() => null),
@@ -47,6 +56,15 @@ export default function ProductDetail() {
         setReviews(reviewBody?.data?.reviews ?? []);
         if (wishlistBody?.data) {
           setInWishlist(wishlistBody.data.some((item: any) => item.productId === id));
+        }
+        const detailData = detail?.data;
+        if (detailData?.categoryId) {
+          api(`/api/products/search?categoryId=${detailData.categoryId}&limit=5&sort=newest`)
+            .then((body: any) =>
+              setRelated((body?.data ?? []).filter((item: any) => item.id !== id).slice(0, 4)))
+            .catch(() => setRelated([]));
+        } else {
+          setRelated([]);
         }
       })
       .catch((err: any) => setError(err.message))
@@ -125,39 +143,131 @@ export default function ProductDetail() {
 
   return (
     <main className="container section">
+      <Seo
+        title={product.name}
+        description={product.description ?? `${product.name} — ${formatNaira(price)} at Digimart. ${product.stock > 0 ? "In stock" : "Out of stock"} with nationwide delivery across Nigeria.`}
+        path={`/products/${product.slug ?? product.id}`}
+        image={product.imageUrl}
+        product={product}
+      />
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/">Home</Link> / <Link href="/products">Products</Link> / <span>{product.name}</span>
+        <Link href="/">Home</Link> / <Link href="/products">Products</Link>
+        {product.categorySlug && (
+          <>
+            {" / "}
+            <Link href={`/categories/${product.categorySlug}`}>{product.categoryName ?? "Category"}</Link>
+          </>
+        )}
+        {" / "}
+        <span>{product.name}</span>
       </nav>
 
       <div className="detail-grid">
         <div className="detail-media">
-          {product.imageUrl ? (
-            <img src={product.imageUrl} alt={product.name} />
-          ) : media.length > 0 ? (
-            <img src={media[0].url ?? media[0].imageUrl} alt={product.name} />
-          ) : (
-            <div className="device-shape large"><span /><span /><span /></div>
-          )}
-          {media.length > 1 && (
+          <div className="detail-zoom">
+            <SmartImage
+              src={activeImage ?? product.imageUrl ?? media[0]?.url ?? ""}
+              alt={product.name}
+              referrerPolicy="no-referrer"
+            />
+          </div>
+          {media.length > 0 && (
             <div className="thumb-row">
-              {media.slice(0, 4).map((item: any) => (
-                <img key={item.id} src={item.url ?? item.imageUrl} alt="" />
-              ))}
+              {[product.imageUrl, ...media.map((item: any) => item.url ?? item.imageUrl)]
+                .filter(Boolean)
+                .filter((url: string, index: number, all: string[]) => all.indexOf(url) === index)
+                .slice(0, 6)
+                .map((url: string) => (
+                  <button
+                    key={url}
+                    type="button"
+                    className={url === (activeImage ?? product.imageUrl) ? "thumb active" : "thumb"}
+                    onClick={() => setActiveImage(url)}
+                    aria-label="View product image"
+                  >
+                    <SmartImage src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                  </button>
+                ))}
             </div>
           )}
         </div>
 
         <div className="detail-info">
-          <span className="product-tag">{product.brand}</span>
+          <span className="product-tag">
+            {product.brandSlug ? (
+              <Link href={`/brands/${product.brandSlug}`}>{product.brandName ?? product.brand}</Link>
+            ) : (
+              product.brandName ?? product.brand
+            )}
+          </span>
           <h1>{product.name}</h1>
-          <p className="muted">SKU {product.sku} · MPN {product.manufacturerPartNumber ?? "—"}</p>
+          <p className="muted">SKU {product.sku} · MPN {product.manufacturerPartNumber ?? "—"} · Condition {product.condition ?? "NEW"}</p>
           <div className="price large">{formatNaira(price)}
             {product.salePrice && <s>{formatNaira(product.price)}</s>}
           </div>
           <p><StatusPill status={product.stock > 0 ? "ACTIVE" : "REJECTED"} />
             <span className="muted"> {product.stock > 0 ? `${product.stock} in stock` : "Currently out of stock"}</span></p>
 
-          {product.description && <p className="detail-desc">{product.description}</p>}
+          <div className="detail-tabs">
+            <div className="tab-row" role="tablist">
+              {hasDescription && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "description"}
+                  className={activeTab === "description" ? "active" : ""}
+                  onClick={() => setTab("description")}
+                >
+                  Description
+                </button>
+              )}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "specs"}
+                className={activeTab === "specs" ? "active" : ""}
+                onClick={() => setTab("specs")}
+              >
+                Specifications
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "shipping"}
+                className={activeTab === "shipping" ? "active" : ""}
+                onClick={() => setTab("shipping")}
+              >
+                Shipping &amp; returns
+              </button>
+            </div>
+            <div className="tab-panel">
+              {activeTab === "description" ? (
+                <p className="detail-desc">{product.description}</p>
+              ) : activeTab === "specs" ? (
+                specs.length > 0 ? (
+                  <table className="spec-table">
+                    <tbody>
+                      {specs.map((spec: any) => (
+                        <tr key={spec.id}>
+                          <th>{spec.name}</th>
+                          <td>{spec.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p className="muted">No specifications have been added for this product yet.</p>
+                )
+              ) : (
+                <div className="shipping-info">
+                  <p><strong>Delivery:</strong> 2&ndash;5 business days nationwide. Large deployments can be scheduled with our logistics desk at checkout or via quotation.</p>
+                  <p><strong>Pickup:</strong> Collect from our Lagos office at no extra cost &mdash; choose pickup when checking out and we will confirm readiness by email or WhatsApp.</p>
+                  <p><strong>Returns:</strong> Report faults within 7 days of delivery for a replacement or refund. Items must be in original packaging with all accessories. Opened software, licences and special-order items are not returnable.</p>
+                  <p><strong>Warranty:</strong> Covered by the manufacturer&rsquo;s warranty. Reach our support desk and we handle the claim for you.</p>
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="detail-actions">
             <label className="field inline">
@@ -202,23 +312,31 @@ export default function ProductDetail() {
             </div>
           )}
 
-          {specs.length > 0 && (
-            <div className="detail-block">
-              <h3>Technical specifications</h3>
-              <table className="spec-table">
-                <tbody>
-                  {specs.map((spec: any) => (
-                    <tr key={spec.id}>
-                      <th>{spec.name}</th>
-                      <td>{spec.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </div>
       </div>
+
+      <div className="mobile-buy-bar">
+        <span className="mobile-buy-price">{formatNaira(price)}</span>
+        <button
+          type="button"
+          className="button primary"
+          onClick={addToCart}
+          disabled={product.stock === 0}
+        >
+          {product.stock > 0 ? "Add to cart" : "Out of stock"}
+        </button>
+      </div>
+
+      {related.length > 0 && (
+        <section className="section">
+          <h2>Related products</h2>
+          <div className="product-list">
+            {related.map((item: any) => (
+              <ProductListRow key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="section">
         <h2>Customer reviews</h2>

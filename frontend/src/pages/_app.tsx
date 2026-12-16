@@ -2,9 +2,16 @@ import type { AppProps } from "next/app";
 import { useEffect } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
+import { Inter } from "next/font/google";
 import "../styles.css";
 import { AuthProvider } from "../lib/auth";
 import Layout from "../components/Layout";
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
@@ -23,9 +30,11 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="theme-color" content="#071a33" />
         <link rel="icon" type="image/png" href="/digimart-mark.png" />
       </Head>
-      <Layout>
-        <Component {...pageProps} />
-      </Layout>
+      <div className={inter.variable}>
+        <Layout>
+          <Component {...pageProps} />
+        </Layout>
+      </div>
     </AuthProvider>
   );
 }

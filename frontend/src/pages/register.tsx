@@ -55,17 +55,17 @@ export default function Register() {
           </Field>
         </div>
         <Field label="Email">
-          <input type="email" required value={form.email} onChange={update("email")} />
+          <input type="email" required autoComplete="email" value={form.email} onChange={update("email")} />
         </Field>
         <Field label="Phone (optional)">
           <input value={form.phone} onChange={update("phone")} />
         </Field>
         <div className="field-row">
           <Field label="Password">
-            <input type="password" required minLength={8} value={form.password} onChange={update("password")} />
+            <input type="password" required autoComplete="new-password" minLength={8} value={form.password} onChange={update("password")} />
           </Field>
           <Field label="Confirm password">
-            <input type="password" required value={form.confirm} onChange={update("confirm")} />
+            <input type="password" required autoComplete="new-password" value={form.confirm} onChange={update("confirm")} />
           </Field>
         </div>
         <ErrorNote error={error} />
