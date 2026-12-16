@@ -50,10 +50,11 @@ export default function App() {
 
   return (
     <>
+      <a className="skip-link" href="#admin-main">Skip to content</a>
       <div className="topbar">
         <div className="container topbar-inner">
           <span className="admin-brand">
-            <img src="/digimart-logo-dark.png" alt="Digital Hub NG — Your Digital Store" />
+            <img src={`${import.meta.env.BASE_URL}digimart-logo-dark.png`} alt="Digital Hub NG — Your Digital Store" />
             Admin console
           </span>
           <nav>

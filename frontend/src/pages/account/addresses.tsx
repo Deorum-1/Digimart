@@ -90,16 +90,16 @@ function Addresses() {
         <h2>{editingId ? "Edit address" : "Add an address"}</h2>
         <form onSubmit={submit} className="block">
           <Field label="Label" value={form.label} onChange={set("label")} placeholder="Home, Office…" />
-          <Field label="Full name" value={form.fullName} onChange={set("fullName")} required />
-          <Field label="Phone" value={form.phone} onChange={set("phone")} required />
-          <Field label="Street address" value={form.street} onChange={set("street")} required />
+          <Field label="Full name" value={form.fullName} onChange={set("fullName")} required autoComplete="name" />
+          <Field label="Phone" value={form.phone} onChange={set("phone")} required type="tel" autoComplete="tel" />
+          <Field label="Street address" value={form.street} onChange={set("street")} required autoComplete="street-address" />
           <div className="field-row">
-            <Field label="City" value={form.city} onChange={set("city")} required />
-            <Field label="State" value={form.state} onChange={set("state")} required />
+            <Field label="City" value={form.city} onChange={set("city")} required autoComplete="address-level2" />
+            <Field label="State" value={form.state} onChange={set("state")} required autoComplete="address-level1" />
           </div>
           <div className="field-row">
-            <Field label="Postal code" value={form.postalCode} onChange={set("postalCode")} />
-            <Field label="Country" value={form.country} onChange={set("country")} required />
+            <Field label="Postal code" value={form.postalCode} onChange={set("postalCode")} autoComplete="postal-code" />
+            <Field label="Country" value={form.country} onChange={set("country")} required autoComplete="country-name" />
           </div>
           <label className="field inline">
             <input type="checkbox" checked={form.isDefault} onChange={set("isDefault")} />

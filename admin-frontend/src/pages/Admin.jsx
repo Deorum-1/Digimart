@@ -70,7 +70,7 @@ export default function Admin() {
   };
 
   return (
-    <main className="container section wide">
+    <main id="admin-main" className="container section wide">
       <h1>Admin console</h1>
 
       <div className="tab-bar">

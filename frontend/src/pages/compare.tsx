@@ -76,7 +76,7 @@ export default function Compare() {
                     <div className="compare-product">
                       <Link href={`/products/${product.id}`} className="compare-visual">
                         {product.imageUrl ? (
-                          <img src={product.imageUrl} alt={product.name} loading="lazy" />
+                          <img src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer" />
                         ) : (
                           <div className="device-shape"><span /><span /><span /></div>
                         )}

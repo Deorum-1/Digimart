@@ -1,6 +1,7 @@
 import addressRoutes from "./routes/address.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import manufacturerRoutes from "./routes/manufacturer.routes.js";
+import brandRoutes from "./routes/brands.routes.js";
 import supportRoutes from "./routes/support.routes.js";
 import inventoryRoutes from "./routes/inventory.routes.js";
 import pricingRoutes from "./routes/pricing.routes.js";
@@ -57,6 +58,7 @@ app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use('/api/products', productRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/manufacturers", manufacturerRoutes);
+app.use("/api/brands", brandRoutes);
 app.use("/api/support", supportRoutes);
 app.use("/api/inventory", inventoryRoutes);
 app.use("/api/pricing", pricingRoutes);

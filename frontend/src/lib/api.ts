@@ -94,3 +94,18 @@ export const api = async (path: string, { method = "GET", body, retry = true }: 
 
 export const formatNaira = (value: unknown) =>
   `₦${Number(value ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+// Server-side fetch for getServerSideProps: calls the backend directly using
+// the same address the rewrites proxy to (BACKEND_URL), so the first HTML
+// response already contains the page data. Returns null when unreachable —
+// pages then fall back to their client-side fetch.
+export const serverGet = async (path: string): Promise<any | null> => {
+  const base = (process.env.BACKEND_URL ?? "http://localhost:5000").replace(/\/+$/, "");
+  try {
+    const response = await fetch(`${base}${path}`, { headers: { accept: "application/json" } });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+};

@@ -15,6 +15,7 @@
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
+    "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
@@ -24,11 +25,15 @@
   "scripts": {
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit",
-    "seed": "node --import tsx src/scripts/seed-catalog.ts",
+    "seed": "node --import tsx scripts/import-catalog.ts",
+    "catalog:import": "node --import tsx scripts/import-catalog.ts",
+    "catalog:enrich": "node --import tsx scripts/enrich-catalog.ts",
+    "reprice": "node --import tsx scripts/reprice.ts",
+    "catalog:place": "node scripts/place-catalog.mjs",
     "build": "node -e \"console.log('@types installed:', require('fs').readdirSync('node_modules/@types').join(','))\" && tsc",
     "typecheck": "tsc --noEmit -p tsconfig.typecheck.json",
     "audit:dependencies": "npm audit --omit=dev",
-    "test:integration": "node --import tsx --test test/foundation.unit.test.ts test/server-foundation.integration.test.ts test/account-security.integration.test.ts test/business-accounts.integration.test.ts test/order-inventory.integration.test.ts test/payment-management.integration.test.ts test/administration.integration.test.ts"
+    "test:integration": "node --import tsx --test test/foundation.unit.test.ts test/server-foundation.integration.test.ts test/catalog-search.integration.test.ts test/account-security.integration.test.ts test/business-accounts.integration.test.ts test/order-inventory.integration.test.ts test/payment-management.integration.test.ts test/administration.integration.test.ts"
   },
   "overrides": {
     "tar": "^8.0.2"

@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { api } from "../../lib/api";
-import { findBrand, brandContent } from "../../lib/brands";
 import { useQueryParams } from "../../lib/useQueryParams";
 import { ProductListRow, ErrorNote, Spinner, EmptyState } from "../../components/ui";
+import Seo from "../../components/Seo";
 
 const SORTS = [
   ["relevance", "Position"],
@@ -18,9 +18,9 @@ export default function Brand() {
   const router = useRouter();
   const slug = typeof router.query.slug === "string" ? router.query.slug : "";
   const { params, setParams } = useQueryParams();
-  const brand = router.isReady ? findBrand(slug) : null;
+  const [brand, setBrand] = useState<any>(null);
+  const [notFound, setNotFound] = useState(false);
   const [data, setData] = useState<any>(null);
-  const [categories, setCategories] = useState<any[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -33,16 +33,26 @@ export default function Brand() {
     q: params.get("q") ?? "",
     minPrice: params.get("minPrice") ?? "",
     maxPrice: params.get("maxPrice") ?? "",
+    condition: params.get("condition") ?? "",
+    availability: params.get("availability") ?? "",
   };
 
   useEffect(() => {
-    api("/api/categories")
-      .then((body: any) => setCategories((body?.data ?? []).filter((category: any) => !category.parentId)))
-      .catch(() => undefined);
-  }, []);
+    if (!router.isReady || !slug) return;
+    setBrand(null);
+    setNotFound(false);
+    api(`/api/brands/${encodeURIComponent(slug)}`)
+      .then((body: any) => {
+        if (body?.data) setBrand(body.data);
+        else setNotFound(true);
+      })
+      .catch(() => setNotFound(true));
+  }, [slug, router.isReady]);
 
   useEffect(() => {
     if (!brand) return;
+    // Ignore the response if the filters changed while it was in flight.
+    let cancelled = false;
     setLoading(true);
     setError("");
     const search = new URLSearchParams();
@@ -54,11 +64,20 @@ export default function Brand() {
     search.set("page", String(page));
     search.set("limit", String(limit));
     api(`/api/products/search?${search}`)
-      .then((body: any) => setData(body))
-      .catch((err: any) => setError(err.message))
-      .finally(() => setLoading(false));
+      .then((body: any) => {
+        if (!cancelled) setData(body);
+      })
+      .catch((err: any) => {
+        if (!cancelled) setError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug, params, router.isReady]);
+  }, [brand?.id, slug, params, router.isReady]);
 
   useEffect(() => {
     setPriceDraft({
@@ -88,7 +107,7 @@ export default function Brand() {
 
   if (!router.isReady) return <main className="container section"><Spinner /></main>;
 
-  if (!brand) {
+  if (notFound || !brand) {
     return (
       <main className="container section">
         <EmptyState
@@ -100,14 +119,21 @@ export default function Brand() {
     );
   }
 
-  const content = brandContent(brand.name);
   const products = data?.data ?? [];
   const pagination = data?.pagination ?? { total: 0, page: 1, totalPages: 1 };
 
   return (
     <main className="container section catalog">
+      <Seo
+        title={`${brand.name} Products`}
+        description={brand.description ?? `Buy genuine ${brand.name} products at Digimart — ${brand.productCount ?? ""} items in stock with nationwide delivery across Nigeria.`}
+        path={`/brands/${brand.slug ?? brand.name.toLowerCase()}`}
+        image={brand.logoUrl}
+      />
       <nav className="brand-crumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
+        <span>/</span>
+        <Link href="/brands">Brands</Link>
         <span>/</span>
         <strong>{brand.name}</strong>
       </nav>
@@ -115,29 +141,11 @@ export default function Brand() {
       <header className="brand-hero">
         <div className="brand-hero-main">
           <div className="brand-hero-head">
-            {brand.logo && <img className="brand-hero-logo" src={brand.logo} alt={brand.name} />}
+            {brand.logoUrl && <img className="brand-hero-logo" src={brand.logoUrl} alt={brand.name} />}
             <h1>{brand.name}</h1>
           </div>
-          <p className="brand-intro">{content.intro}</p>
-
-          <h2>{brand.name} Features &amp; Benefits</h2>
-          <ul className="brand-features">
-            {content.features.map((feature: string) => (
-              <li key={feature}>{feature}</li>
-            ))}
-          </ul>
-
-          <h2>Why {brand.name}?</h2>
-          <p className="brand-why">{content.why}</p>
-
-          <h2>Learn more:</h2>
-          <div className="brand-learn">
-            {content.learnMore.map(([label, term]: [string, string]) => (
-              <Link key={label} href={`/products?brand=${encodeURIComponent(brand.name)}&q=${encodeURIComponent(term)}`}>
-                {label}
-              </Link>
-            ))}
-          </div>
+          {brand.description && <p className="brand-intro">{brand.description}</p>}
+          <p className="muted">{pagination.total ?? products.length} products from {brand.name}</p>
         </div>
         <aside className="experts-card">
           <h3>Ask Our Experts</h3>
@@ -150,16 +158,15 @@ export default function Brand() {
         </aside>
       </header>
 
-      <button type="button" className="filters-toggle" onClick={() => setShowFilters(!showFilters)}>
-        {showFilters ? "Hide filters" : "Show filters"}
+      <button
+        type="button"
+        className={showFilters ? "filters-toggle open" : "filters-toggle"}
+        aria-expanded={showFilters}
+        onClick={() => setShowFilters(!showFilters)}
+      >
+        Filters
       </button>
       <aside className={showFilters ? "filters open" : "filters brand-side"}>
-        <h3>Categories</h3>
-        <nav className="brand-side-cats">
-          {categories.map((category: any) => (
-            <Link key={category.id} href={`/categories/${category.slug}`}>{category.name}</Link>
-          ))}
-        </nav>
         <h3>Shopping Options</h3>
         <span className="brand-side-label">Price</span>
         <form className="brand-price-form" onSubmit={applyPrice}>
@@ -185,7 +192,24 @@ export default function Brand() {
           </div>
           <button type="submit" className="linklike">OK</button>
         </form>
-        {(query.minPrice || query.maxPrice || query.q) && (
+        <label className="field">
+          <span>Condition</span>
+          <select value={query.condition} onChange={(event) => update("condition", event.target.value)}>
+            <option value="">Any</option>
+            <option value="NEW">New</option>
+            <option value="REFURBISHED">Refurbished</option>
+            <option value="USED">Used</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Availability</span>
+          <select value={query.availability} onChange={(event) => update("availability", event.target.value)}>
+            <option value="">Any</option>
+            <option value="in_stock">In stock</option>
+            <option value="out_of_stock">Out of stock</option>
+          </select>
+        </label>
+        {(query.minPrice || query.maxPrice || query.q || query.condition || query.availability) && (
           <button
             type="button"
             className="linklike"
@@ -219,8 +243,8 @@ export default function Brand() {
         {loading ? <Spinner /> : products.length === 0 ? (
           <EmptyState
             title={`No ${brand.name} products matched`}
-            hint="Try removing the price filter or browsing all brands."
-            action={<Link className="button primary" href="/products">All products</Link>}
+            hint="Try removing filters or browsing all brands."
+            action={<Link className="button primary" href="/brands">All brands</Link>}
           />
         ) : (
           <div className="product-list">

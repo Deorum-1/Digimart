@@ -72,10 +72,24 @@ model Category {
   updatedAt   temporal.UpdatedAt
 }
 
+model Brand {
+  id          Uuid      @id @onCreate(uuid(7))
+  name        String    @unique
+  slug        String    @unique
+  logoUrl     String?
+  description String?
+
+  products    Product[]
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+}
+
 model Product {
   id          Uuid      @id @onCreate(uuid(7))
-  categoryId  Uuid
+  categoryId  Uuid?
   manufacturerId Uuid?
+  brandId     Uuid?
   name        String
   slug        String    @unique
   sku         String    @unique
@@ -90,12 +104,17 @@ model Product {
   sourceCurrency String @default("NGN")
   salePrice   Decimal?
   compareAtPrice Decimal?
+  priceUsdSource Decimal?
+  fxRateUsed  Decimal?
+  priceSource String    @default("manual")
+  priceUpdatedAt DateTime?
   stock       Int       @default(0)
   lowStockThreshold Int @default(5)
   imageUrl    String?
   isActive    Boolean   @default(true)
 
-  category    Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brandRef    Brand?    @relation(fields: [brandId], references: [id], onDelete: SetNull)
   manufacturer Manufacturer? @relation(fields: [manufacturerId], references: [id], onDelete: Restrict)
   cartItems   CartItem[]
   orderItems  OrderItem[]
@@ -117,6 +136,7 @@ model Product {
   @@index([categoryId])
   @@index([manufacturerId])
   @@index([brand])
+  @@index([brandId])
 }
 
 model Cart {

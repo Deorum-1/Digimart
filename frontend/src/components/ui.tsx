@@ -13,7 +13,7 @@ export function ProductCard({ product }: any) {
       <Link href={`/products/${product.id}`} className="product-visual">
         <span className="product-tag">{product.brand ?? "Enterprise"}</span>
         {product.imageUrl ? (
-          <img src={product.imageUrl} alt={product.name} loading="lazy" />
+          <img src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <div className="device-shape"><span /><span /><span /></div>
         )}
@@ -97,7 +97,7 @@ export function ProductListRow({ product, onRemoveWishlist }: any) {
     <article className="product-row">
       <Link href={`/products/${product.id}`} className="product-row-visual">
         {product.imageUrl ? (
-          <img src={product.imageUrl} alt={product.name} loading="lazy" />
+          <img src={product.imageUrl} alt={product.name} loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <div className="device-shape"><span /><span /><span /></div>
         )}
@@ -164,6 +164,37 @@ export function ProductListRow({ product, onRemoveWishlist }: any) {
         </div>
       </div>
     </article>
+  );
+}
+
+// Placeholder cards shown while a filtered result set loads, so the page
+// keeps its shape instead of flashing empty.
+export function SkeletonCard() {
+  return (
+    <div className="product-card skeleton-card" aria-hidden="true">
+      <div className="skeleton skeleton-visual" />
+      <div className="product-info">
+        <div className="skeleton skeleton-line short" />
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-line short" />
+      </div>
+    </div>
+  );
+}
+
+export function SkeletonRow() {
+  return (
+    <div className="product-row skeleton-card" aria-hidden="true">
+      <div className="skeleton skeleton-visual" />
+      <div className="product-row-info">
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-line short" />
+      </div>
+      <div className="product-row-buy">
+        <div className="skeleton skeleton-line" />
+        <div className="skeleton skeleton-line short" />
+      </div>
+    </div>
   );
 }
 
