@@ -116,13 +116,38 @@ export default function Layout({ children }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMobileOpen(false);
     };
+    // CSS hides the mobile menu at >640px; close the drawer too so the
+    // backdrop and body scroll lock are released on rotate/resize.
+    const media = window.matchMedia("(min-width: 641px)");
+    const onBreakpoint = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileOpen(false);
+    };
+    const onChange = (event: MediaQueryListEvent) => onBreakpoint(event);
+    if (media.matches) setMobileOpen(false);
+    media.addEventListener("change", onChange);
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
+      media.removeEventListener("change", onChange);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
   }, [mobileOpen]);
+
+  // Reopen every footer section when the layout becomes desktop-width, so a
+  // section collapsed on mobile is visible again without relying on `open`.
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 769px)");
+    const openAll = () => {
+      if (!media.matches) return;
+      document.querySelectorAll<HTMLDetailsElement>("details.footer-col").forEach((details) => {
+        details.open = true;
+      });
+    };
+    openAll();
+    media.addEventListener("change", openAll);
+    return () => media.removeEventListener("change", openAll);
+  }, []);
 
   useEffect(() => {
     const query = search.trim();
@@ -890,26 +915,26 @@ function Footer() {
             <span>Lagos, Nigeria</span>
           </p>
         </div>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Categories</h3></summary>
           {categories.map((category) => (
             <Link key={category.id} href={`/categories/${category.slug}`}>{category.name}</Link>
           ))}
         </details>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Shop</h3></summary>
           <Link href="/products">All products</Link>
           <Link href="/products?availability=in_stock">In stock</Link>
           <Link href="/brands">Brands</Link>
           <Link href="/quote">Request a quote</Link>
         </details>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Support</h3></summary>
           <Link href="/support">Contact us</Link>
           <Link href="/faq">FAQ</Link>
           <Link href="/pages/returns">Returns</Link>
         </details>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Newsletter</h3></summary>
           <form className="newsletter" onSubmit={async (event) => {
             event.preventDefault();

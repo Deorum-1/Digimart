@@ -48,6 +48,9 @@ const routes = [
 
 const WIDTHS = [320, 375, 768, 1024, 1440];
 const OVERFLOW_WIDTHS = [320, 375, 768];
+// Accessibility scans run at both a mobile and a desktop width.
+const AXE_WIDTHS = [375, 1280];
+const MODE_WIDTHS = mode === "shots" ? WIDTHS : mode === "axe" ? AXE_WIDTHS : OVERFLOW_WIDTHS;
 
 const browser = await chromium.launch();
 
@@ -95,7 +98,7 @@ for (const [path, name] of routes) {
   const context = await browser.newContext();
   const page = await context.newPage();
   console.error(`-> ${name} (${path})`);
-  for (const width of (mode === "shots" ? WIDTHS : OVERFLOW_WIDTHS)) {
+  for (const width of MODE_WIDTHS) {
     await page.setViewportSize({ width, height: 850 });
     try {
       await page.goto(base + path, { waitUntil: "load", timeout: 45000 });

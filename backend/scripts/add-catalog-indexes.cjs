@@ -10,9 +10,11 @@
 //    - every public query's base predicate `p."isActive" = true`, plus the
 //      "In stock only" facet and availability filters (stock > 0 / = 0).
 // 3. idx_product_trgm_name / _sku / _mpn (GIN, trigram)
-//    - the q= search: ILIKE '%term%' against name, sku and
-//      "manufacturerPartNumber". Trigram GIN indexes make %wildcard% ILIKE
-//      use an index instead of a sequential scan.
+//    - the q= search and suggestions use LOWER(name) LIKE '%term%',
+//      LOWER(sku) and LOWER(COALESCE("manufacturerPartNumber", '')); the
+//      expression indexes below match those expressions exactly so the GIN
+//      trigram lookup is usable. Existing indexes with the old definitions
+//      are dropped and recreated, since IF NOT EXISTS would keep the old one.
 //
 // Category and brand columns already have indexes from the Prisma schema,
 // so nothing is added for them here.
@@ -24,9 +26,12 @@ const statements = [
   `CREATE EXTENSION IF NOT EXISTS pg_trgm`,
   `CREATE INDEX IF NOT EXISTS idx_product_price ON "Product"(price)`,
   `CREATE INDEX IF NOT EXISTS idx_product_active_stock ON "Product"("isActive", stock)`,
-  `CREATE INDEX IF NOT EXISTS idx_product_trgm_name ON "Product" USING gin (name gin_trgm_ops)`,
-  `CREATE INDEX IF NOT EXISTS idx_product_trgm_sku ON "Product" USING gin (sku gin_trgm_ops)`,
-  `CREATE INDEX IF NOT EXISTS idx_product_trgm_mpn ON "Product" USING gin ("manufacturerPartNumber" gin_trgm_ops)`,
+  `DROP INDEX IF EXISTS idx_product_trgm_name`,
+  `DROP INDEX IF EXISTS idx_product_trgm_sku`,
+  `DROP INDEX IF EXISTS idx_product_trgm_mpn`,
+  `CREATE INDEX idx_product_trgm_name ON "Product" USING gin (LOWER(name) gin_trgm_ops)`,
+  `CREATE INDEX idx_product_trgm_sku ON "Product" USING gin (LOWER(sku) gin_trgm_ops)`,
+  `CREATE INDEX idx_product_trgm_mpn ON "Product" USING gin (LOWER(COALESCE("manufacturerPartNumber", '')) gin_trgm_ops)`,
 ];
 
 (async () => {

@@ -8,8 +8,10 @@
  *   3. Flag price outliers: converted products whose USD source price is more
  *      than 8x the median of their product series (series with median >= US$20)
  *      -> review/flagged-prices-pass2.csv. These stay inactive.
- *   4. Activate converted products that are neither outliers nor still
- *      Uncategorised. Manual products are never touched.
+ *   4. Do NOT publish converted products: enrichment is non-publishing.
+ *      Converted products stay in whatever isActive state an admin left them
+ *      in (including products the import left inactive pending price review).
+ *      Manual products are never touched.
  *
  * Usage:
  *   npm run catalog:enrich [-- --dry-run]
@@ -78,7 +80,28 @@ function readCsv(filePath: string): Row[] {
 const slugify = (s: string) =>
   s.trim().toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
 
+// TLS policy: local connections stay plain (matching the documented
+// DATABASE_URL); remote connections verify the server certificate. A private
+// CA can be supplied via PG_SSL_CA (PEM contents).
+function pgClientConfig(url: string): pg.ClientConfig {
+  let hostname = '';
+  try { hostname = new URL(url).hostname; } catch { /* keep empty */ }
+  const isLocal = ['localhost', '127.0.0.1', '::1'].includes(hostname);
+  const config: pg.ClientConfig = { connectionString: url };
+  if (!isLocal) {
+    const ca = process.env.PG_SSL_CA;
+    config.ssl = ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true };
+  }
+  return config;
+}
+
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// RFC 4180 field encoding for the review CSVs.
+const csvField = (value: unknown) => {
+  const text = value == null ? '' : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+const csvRow = (fields: unknown[]) => fields.map(csvField).join(',');
 const median = (nums: number[]): number => {
   if (nums.length === 0) return 0;
   const s = [...nums].sort((a, b) => a - b);
@@ -166,8 +189,10 @@ async function main() {
   }
   console.log(`Loaded ${csvBySku.size} price rows from digimart-catalog.csv`);
 
-  const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+  const client = new pg.Client(pgClientConfig(url));
   await client.connect();
+  let committed = false;
+  let uncatId = '';
   try {
     await client.query('BEGIN');
 
@@ -175,7 +200,7 @@ async function main() {
       `SELECT "id", "name" FROM "Category" WHERE "parentId" IS NULL`,
     );
     const topIdByName = new Map(cats.rows.map((c) => [c.name.toLowerCase(), c.id] as const));
-    const uncatId = topIdByName.get('uncategorised');
+    uncatId = topIdByName.get('uncategorised') ?? '';
     if (!uncatId) throw new Error('Uncategorised top category not found');
 
     const brands = await client.query<{ id: string; name: string }>(`SELECT "id", "name" FROM "Brand"`);
@@ -216,6 +241,10 @@ async function main() {
 
     // Pass B: classify every converted product.
     const brandUpdates: { id: string; brandId: string; brandName: string }[] = [];
+    // Dry-run only: proposed brands are tracked by name (once per brand) and
+    // assignments are counted without requiring a database id.
+    const proposedBrands = new Set<string>();
+    let proposedBrandAssignments = 0;
     const catUpdates: { id: string; categoryId: string }[] = [];
     const outliers: { id: string; sku: string; name: string; series: string; baseUsd: number; seriesMedian: number }[] = [];
     const newBrands = new Map<string, string>(); // lower name -> id
@@ -231,7 +260,10 @@ async function main() {
       if (created) return created;
       const slug = slugify(name);
       if (DRY_RUN) {
-        console.log(`  [dry-run] would create Brand "${name}" (slug: ${slug})`);
+        if (!proposedBrands.has(lower)) {
+          proposedBrands.add(lower);
+          console.log(`  [dry-run] would create Brand "${name}" (slug: ${slug})`);
+        }
         return null;
       }
       const res = await client.query<{ id: string }>(
@@ -260,25 +292,29 @@ async function main() {
         if (brandDef) {
           const brandId = await ensureBrandId(brandDef.name);
           if (brandId) brandUpdates.push({ id: p.id, brandId, brandName: brandDef.name });
+          else if (DRY_RUN) proposedBrandAssignments++;
         } else {
           stillNoBrand++;
         }
       }
 
-      // 2. Category for Uncategorised products.
+      // 2. Category for Uncategorised products. Candidates are tried in
+      // precedence order (CSV top, series, brand, keyword) and the first one
+      // that resolves to an existing category other than Uncategorised wins.
       const inUncat = p.categoryId === uncatId;
       if (inUncat) {
-        let top = csv.top ? (RS_TOP_MAPPING[csv.top] ?? csv.top) : '';
-        if (!top && csv.series) top = seriesTop.get(csv.series.toLowerCase()) ?? '';
-        if (!top) {
-          const def = brandDef ?? brandDefs.find((d) => d.regex.test(p.name));
-          if (def && def.categories.size === 1) top = [...def.categories][0];
+        const candidates: string[] = [];
+        if (csv.top) candidates.push(RS_TOP_MAPPING[csv.top] ?? csv.top);
+        if (csv.series) candidates.push(seriesTop.get(csv.series.toLowerCase()) ?? '');
+        const def = brandDef ?? brandDefs.find((d) => d.regex.test(p.name));
+        if (def && def.categories.size === 1) candidates.push([...def.categories][0]);
+        candidates.push(keywordTop(csv.series) ?? '', keywordTop(p.name) ?? '');
+        let catId: string | undefined;
+        for (const candidate of candidates) {
+          if (!candidate) continue;
+          const resolved = topIdByName.get(candidate.toLowerCase());
+          if (resolved && resolved !== uncatId) { catId = resolved; break; }
         }
-        if (!top) {
-          // Keyword fallback over the series name, then the product name.
-          top = keywordTop(csv.series) ?? keywordTop(p.name) ?? '';
-        }
-        const catId = top ? topIdByName.get(top.toLowerCase()) : undefined;
         if (catId) catUpdates.push({ id: p.id, categoryId: catId });
         else stillUncat++;
       }
@@ -298,9 +334,10 @@ async function main() {
     }
 
     const outlierIds = new Set(outliers.map((o) => o.id));
+    const catUpdateIds = new Set(catUpdates.map((c) => c.id));
     const uncatAfter = new Set(
       products.rows
-        .filter((p) => p.categoryId === uncatId && !catUpdates.some((c) => c.id === p.id))
+        .filter((p) => p.categoryId === uncatId && !catUpdateIds.has(p.id))
         .map((p) => p.id),
     );
     const toActivate = products.rows.filter(
@@ -309,8 +346,8 @@ async function main() {
 
     // Report.
     console.log('\n--- Enrichment plan ---');
-    console.log(`Brand assignments: ${brandUpdates.length}`);
-    console.log(`New brands to create: ${newBrands.size}${DRY_RUN ? '' : ''}`);
+    console.log(`Brand assignments: ${DRY_RUN ? proposedBrandAssignments : brandUpdates.length}`);
+    console.log(`New brands to create: ${DRY_RUN ? proposedBrands.size : newBrands.size}`);
     console.log(`Category re-mappings out of Uncategorised: ${catUpdates.length}`);
     console.log(`Products staying Uncategorised (stay inactive): ${uncatAfter.size}`);
     console.log(`Price outliers flagged (stay inactive): ${outliers.length}`);
@@ -320,7 +357,10 @@ async function main() {
     if (outliers.length) {
       fs.mkdirSync(path.dirname(OUTLIER_CSV), { recursive: true });
       const lines = outliers.map(
-        (o) => `${o.sku},"${o.name.replace(/"/g, '""')}","${o.series}",${o.baseUsd},${o.seriesMedian},${MANUAL_OUTLIER_SKUS.has(o.sku.toLowerCase()) ? 'manually flagged' : 'price > 8x series median'}`,
+        (o) => csvRow([
+          o.sku, o.name, o.series, o.baseUsd, o.seriesMedian,
+          MANUAL_OUTLIER_SKUS.has(o.sku.toLowerCase()) ? 'manually flagged' : 'price > 8x series median',
+        ]),
       );
       fs.writeFileSync(OUTLIER_CSV, 'sku,name,series,base_usd,series_median_usd,reason\n' + lines.join('\n') + '\n');
       console.log(`Outliers written -> ${OUTLIER_CSV}`);
@@ -329,10 +369,12 @@ async function main() {
     if (DRY_RUN) {
       console.log('\nDry run: no database changes written.');
       await client.query('ROLLBACK');
+      committed = true; // rolled back intentionally; not an error path
       return;
     }
 
-    // Apply updates in batches.
+    // Apply updates in batches. Each predicate re-checks eligibility so a
+    // concurrent admin edit (brand, category, price source) is never overwritten.
     const CHUNK = 200;
     for (let i = 0; i < brandUpdates.length; i += CHUNK) {
       const chunk = brandUpdates.slice(i, i + CHUNK);
@@ -340,7 +382,10 @@ async function main() {
       const params = chunk.flatMap((u) => [u.id, u.brandId, u.brandName]);
       await client.query(
         `UPDATE "Product" p SET "brandId" = v."brandId", "brand" = v."brandName", "updatedAt" = now()
-         FROM (VALUES ${values}) AS v("id", "brandId", "brandName") WHERE p."id" = v."id"`,
+         FROM (VALUES ${values}) AS v("id", "brandId", "brandName")
+         WHERE p."id" = v."id"
+           AND p."priceSource" = 'converted'
+           AND p."brandId" IS NULL`,
         params,
       );
     }
@@ -350,25 +395,27 @@ async function main() {
       const params = chunk.flatMap((u) => [u.id, u.categoryId]);
       await client.query(
         `UPDATE "Product" p SET "categoryId" = v."categoryId", "updatedAt" = now()
-         FROM (VALUES ${values}) AS v("id", "categoryId") WHERE p."id" = v."id"`,
-        params,
+         FROM (VALUES ${values}) AS v("id", "categoryId")
+         WHERE p."id" = v."id"
+           AND p."priceSource" = 'converted'
+           AND p."categoryId" = $${chunk.length * 2 + 1}::uuid`,
+        [...params, uncatId],
       );
     }
 
-    // Activate everything converted that is not an outlier and not Uncategorised.
-    const res = await client.query(
-      `UPDATE "Product" SET "isActive" = TRUE, "updatedAt" = now()
-       WHERE "priceSource" = 'converted' AND "isActive" = FALSE
-         AND "categoryId" IS DISTINCT FROM $1
-         AND "id" <> ALL($2::uuid[])`,
-      [uncatId, [...outlierIds]],
-    );
-    console.log(`\nActivated ${res.rowCount} converted products.`);
-    console.log(`Left inactive: ${outlierIds.size} outliers + ${uncatAfter.size} still Uncategorised.`);
+    // Enrichment never publishes: isActive stays as the admin left it.
+    console.log(`\nEnrichment is non-publishing: ${toActivate.length} converted product(s) remain inactive pending price approval.`);
 
     await client.query('COMMIT');
+    committed = true;
+  } catch (err) {
+    if (!committed) await client.query('ROLLBACK');
+    throw err;
+  }
 
-    // Final counts.
+  // Final counts are reported outside the rollback handler: a failure here
+  // must not claim the already-committed enrichment was rolled back.
+  try {
     const counts = await client.query(`
       SELECT
         (SELECT COUNT(*) FROM "Product") AS products,
@@ -381,9 +428,9 @@ async function main() {
     `, [uncatId]);
     console.log('\n--- Final counts ---');
     console.log(counts.rows[0]);
-  } catch (err) {
-    await client.query('ROLLBACK');
-    throw err;
+  } catch (countErr) {
+    console.error('Enrichment updates committed, but the final count report failed:', countErr);
+    process.exitCode = 1;
   } finally {
     await client.end();
   }

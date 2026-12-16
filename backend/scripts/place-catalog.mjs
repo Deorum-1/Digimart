@@ -79,7 +79,9 @@ const CATEGORY_RULES = [
 // ---------- brand rules ----------
 
 const BRAND_RULES = [
-  [/meraki|^cis:mx/i, () => ({ brand: 'Cisco Meraki', slug: 'cisco' })],
+  // The importer generates "cisco-meraki" when no explicit slug is supplied,
+  // so resolve Meraki products to that brand (creating it if needed).
+  [/meraki|^cis:mx/i, () => ({ brand: 'Cisco Meraki', slug: 'cisco-meraki' })],
   [/(^|\W)(er-|es-|uap-|us-|edgerouter|edgeswitch|unifi)/i, () => ({ brand: 'Ubiquiti', slug: 'ubiquiti' })],
   [/\d{6}-b21/i, () => ({ brand: 'HPE', slug: 'hpe' })],
   [/neutral|generic|^default|mpo|odu-|odf|ampof|ampom/i, () => ({ brand: 'Neutral', slug: 'neutral' })],
@@ -120,7 +122,7 @@ for (const p of noBrand) {
   }
   if (match) {
     const brandId = match.slug === 'neutral' ? neutralId
-      : (await client.query(`select id from "Brand" where slug = $1`, [match.slug])).rows[0]?.id;
+      : (await ensureBrand(match.brand, match.slug));
     if (brandId) {
       stats.branded++;
       if (!DRY_RUN) {

@@ -26,7 +26,7 @@
   "scripts": {
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit",
-    "seed": "node --import tsx scripts/import-catalog.ts",
+    "seed": "node --import tsx scripts/seed-catalog.ts",
     "catalog:import": "node --import tsx scripts/import-catalog.ts",
     "catalog:enrich": "node --import tsx scripts/enrich-catalog.ts",
     "reprice": "node --import tsx scripts/reprice.ts",

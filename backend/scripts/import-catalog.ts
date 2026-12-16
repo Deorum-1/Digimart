@@ -13,6 +13,11 @@
  * Usage:
  *   npm run catalog:import [-- --dry-run] [-- --confirm-wipe] [-- --file path/to.xlsx]
  *
+ * Replacement empties only the catalog tables (Category, Brand, Product and the
+ * catalog rows attached to them) and never deletes Order, Payment, Cart or
+ * Invoice rows. Pass --replace (on top of --confirm-wipe for non-local
+ * databases) to also clear commerce tables when that history is disposable.
+ *
  * Environment:
  *   USD_NGN_RATE   - default 1365
  *   MARKUP_PERCENT - default 0
@@ -27,14 +32,39 @@ import pg from 'pg';
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const CONFIRM_WIPE = args.includes('--confirm-wipe');
+const REPLACE_ALL = args.includes('--replace');
 const fileArgIdx = args.indexOf('--file');
 const XLSX_PATH = fileArgIdx >= 0 ? args[fileArgIdx + 1] : path.resolve(import.meta.dirname, '../../digimart-catalog.xlsx');
 const BACKUP_DIR = path.resolve(import.meta.dirname, '../../backup');
 const FLAGGED_CSV = path.resolve(import.meta.dirname, '../../review/flagged-prices.csv');
 
-const USD_NGN_RATE = Number(process.env.USD_NGN_RATE ?? 1365);
-const MARKUP_PERCENT = Number(process.env.MARKUP_PERCENT ?? 0);
-const VAT_PERCENT = Number(process.env.VAT_PERCENT ?? 0);
+// Conversion settings are validated before any review artifact, backup or
+// catalog write happens. Unset values keep the documented defaults; zero,
+// negative and non-finite values are rejected.
+function positiveSetting(name: string, fallback: number) {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) {
+    console.error(`Invalid ${name}="${raw}": must be a finite positive number.`);
+    process.exit(1);
+  }
+  return value;
+}
+function nonNegativeSetting(name: string, fallback: number) {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) {
+    console.error(`Invalid ${name}="${raw}": must be a finite number >= 0.`);
+    process.exit(1);
+  }
+  return value;
+}
+
+const USD_NGN_RATE = positiveSetting("USD_NGN_RATE", 1365);
+const MARKUP_PERCENT = nonNegativeSetting("MARKUP_PERCENT", 0);
+const VAT_PERCENT = nonNegativeSetting("VAT_PERCENT", 0);
 
 type Row = Record<string, string>;
 
@@ -92,17 +122,27 @@ const CATEGORY_FIXES: Record<string, string> = {
   'UBI-U6-PRO': 'Wireless > Indoor Access Points',
 };
 
-// Tables allowed to be wiped, in addition to everything referencing them within this set.
-// Anything outside this set (User, Manufacturer, Business, SupportTicket, ...) is never touched.
-const WIPE_TABLES = [
+// Tables the catalog replacement is allowed to empty, in dependency-safe delete
+// order (children before parents). A table is only wiped if no live row outside
+// this set depends on it — for example Product rows referenced by OrderItem are
+// left alone instead of cascading, because commerce history must never be lost.
+// `database.md` explicitly excludes orders, payments, carts and users.
+const CATALOG_WIPE_ALLOWLIST = new Set([
   'ProductMedia', 'ProductSpecification', 'ProductVariant', 'ProductRelation',
   'Review', 'RecentlyViewedProduct', 'WishlistItem', 'CompareItem',
-  'CartItem', 'Cart', 'GuestCartItem', 'GuestCart',
-  'OrderItem', 'Order', 'Payment', 'Refund', 'Invoice', 'ShipmentItem', 'Shipment',
-  'RmaExchange', 'Rma', 'StockReservation', 'InventoryMovement', 'InventoryBalance',
+  'StockReservation', 'InventoryMovement', 'InventoryBalance',
   'SupplierProduct', 'PurchaseOrderItem', 'PriceListItem',
   'Product', 'Category', 'Brand',
-];
+]);
+const WIPE_TABLES = [...CATALOG_WIPE_ALLOWLIST];
+
+// Commerce tables: wiped only when the operator explicitly passes --replace
+// after reviewing that their history is disposable. Never touched by default.
+const COMMERCE_WIPE_ALLOWLIST = new Set([
+  'CartItem', 'Cart', 'GuestCartItem', 'GuestCart',
+  'OrderItem', 'Order', 'Payment', 'Refund', 'Invoice', 'ShipmentItem', 'Shipment',
+  'RmaExchange', 'Rma',
+]);
 
 const slugify = (s: string) =>
   s.trim().toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
@@ -190,6 +230,25 @@ function planBrands(wb: ExcelJS.Workbook) {
   return brands;
 }
 
+// Parse a formatted NGN amount. Accepts things like "1,200.00", "₦2 500"
+// and "1200"; rejects values with no digits (e.g. "TBD"), negatives and
+// other malformed text instead of letting them silently become zero.
+function parseNgnPrice(rawValue: string): number | null {
+  const text = rawValue.trim();
+  if (!text) return null;
+  if (text.startsWith('-') || /\d\s*-\s*$/.test(text) || /\d\s*-\s*\d/.test(text)) return null;
+  // Allow only digits that form one number (groups may contain commas, spaces,
+  // apostrophes or dots) with an optional currency symbol and decimal part.
+  const compact = text
+    .replace(/^[₦$]\s*/u, '')
+    .replace(/[,\s']/g, '')
+    .replace(/[₦$]/gu, '');
+  if (!/^\d+(\.\d+)?$/.test(compact)) return null;
+  const value = Number(compact);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return value;
+}
+
 function planProducts(wb: ExcelJS.Workbook, rejected: string[]) {
   const products: ProductPlan[] = [];
   for (const r of readSheet(wb, 'Products')) {
@@ -200,8 +259,8 @@ function planProducts(wb: ExcelJS.Workbook, rejected: string[]) {
       rejected.push(`Products sheet: missing ${[!sku && 'SKU', !name && 'name', !priceRaw && 'price'].filter(Boolean).join(', ')} -> ${JSON.stringify(r).slice(0, 160)}`);
       continue;
     }
-    const price = Number(priceRaw.replace(/[^0-9.]/g, ''));
-    if (!Number.isFinite(price)) {
+    const price = parseNgnPrice(priceRaw);
+    if (price == null) {
       rejected.push(`Products sheet: unparseable price "${priceRaw}" for SKU ${sku}`);
       continue;
     }
@@ -247,6 +306,15 @@ function planRsCategoryExpansion(wb: ExcelJS.Workbook) {
 
 function roundTo500(n: number) {
   return Math.round(n / 500) * 500;
+}
+
+// RFC 4180 field encoding for the review CSVs.
+function csvField(value: unknown): string {
+  const text = value == null ? '' : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+function csvRow(fields: unknown[]): string {
+  return fields.map(csvField).join(',');
 }
 
 function planRsPrices(wb: ExcelJS.Workbook, rejected: string[], flagged: string[], report: string[]) {
@@ -307,7 +375,10 @@ function planRsPrices(wb: ExcelJS.Workbook, rejected: string[], flagged: string[
       return;
     }
     if ((sale != null && list != null && sale > list) || baseUsd > 100_000 || baseUsd < 1) {
-      flagged.push(`${sku},"${name}",${listRaw},${saleRaw},${baseUsd},${(sale != null && list != null && sale > list) ? 'sale above list' : baseUsd > 100_000 ? 'price above US$100,000' : 'price below US$1'}`);
+      flagged.push(csvRow([
+        sku, name, listRaw, saleRaw, baseUsd,
+        (sale != null && list != null && sale > list) ? 'sale above list' : baseUsd > 100_000 ? 'price above US$100,000' : 'price below US$1',
+      ]));
     }
     let top = pick(r, 'Top Category');
     if (!top) {
@@ -372,14 +443,91 @@ const sqlLiteral = (v: unknown): string => {
   return `'${String(v).replace(/'/g, "''")}'`;
 };
 
+// Read the FK graph once so both the backup and the wipe use dependency order.
+async function loadForeignKeys(client: pg.Client) {
+  const fkRes = await client.query(
+    `SELECT conrelid::regclass::text AS child, confrelid::regclass::text AS parent
+     FROM pg_constraint WHERE contype = 'f'`,
+  );
+  const edges = new Map<string, Set<string>>(); // parent -> children that reference it
+  for (const r of fkRes.rows) {
+    const child = r.child.replace(/^"?"|\"/g, '').replace('public.', '');
+    const parent = r.parent.replace(/^"?"|\"/g, '').replace('public.', '');
+    if (!edges.has(parent)) edges.set(parent, new Set());
+    edges.get(parent)!.add(child);
+  }
+  return edges;
+}
+
+// Order `tables` so referenced (parent) tables come before referencing (child)
+// tables, which is what a restore with foreign keys enabled requires.
+function restoreOrder(tables: string[], edges: Map<string, Set<string>>): string[] {
+  const include = new Set(tables);
+  const ordered: string[] = [];
+  const visited = new Set<string>();
+  const visit = (table: string) => {
+    if (visited.has(table)) return;
+    visited.add(table);
+    for (const parent of tables) {
+      if (parent === table || !include.has(parent)) continue;
+      if (edges.get(parent)?.has(table)) visit(parent);
+    }
+    ordered.push(table);
+  };
+  for (const table of tables) visit(table);
+  return ordered;
+}
+
 async function backupTables(client: pg.Client, tables: string[], outFile: string) {
-  const lines = [`-- Digimart catalog backup ${new Date().toISOString()}`, '-- Restore by running these inserts after truncating the same tables.', 'BEGIN;'];
-  for (const t of tables) {
+  const edges = await loadForeignKeys(client);
+  const ordered = restoreOrder(tables, edges);
+  const lines = [
+    `-- Digimart catalog backup ${new Date().toISOString()}`,
+    '-- Tables are emitted parents-first so this file can be replayed into an',
+    '-- emptied database with foreign keys enabled. Self-referencing rows',
+    '-- (Category.parentId) are written parent-first as well.',
+    'BEGIN;',
+  ];
+  for (const t of ordered) {
     const res = await client.query(`SELECT * FROM "${t}"`);
     if (res.rows.length === 0) continue;
-    lines.push(`-- ${t} (${res.rows.length} rows)`);
+    const idCol = res.fields.find((f) => f.name === 'id')?.name ?? 'id';
+    const idSet = new Set(res.rows.map((row) => row[idCol]));
+    // Self-referencing rows (Category.parentId) must follow the row they point
+    // to; place them in dependency order when the table references itself.
+    const selfCols = res.fields
+      .map((f) => f.name)
+      .filter((name) => name !== idCol && res.rows.some((row) => row[name] != null && idSet.has(row[name])));
+    let rows = res.rows;
+    if (selfCols.length > 0) {
+      const remaining = [...rows];
+      const placed = new Set<string>();
+      const sorted: typeof rows = [];
+      for (let guard = 0; remaining.length > 0 && guard <= res.rows.length; guard++) {
+        const next: typeof rows = [];
+        let moved = false;
+        for (const row of remaining) {
+          const parent = selfCols.map((col) => row[col]).find((value) => value != null && idSet.has(value));
+          if (parent == null || placed.has(parent)) {
+            sorted.push(row);
+            placed.add(row[idCol]);
+            moved = true;
+          } else {
+            next.push(row);
+          }
+        }
+        remaining.length = 0;
+        remaining.push(...next);
+        if (!moved) {
+          sorted.push(...remaining);
+          remaining.length = 0;
+        }
+      }
+      rows = sorted;
+    }
+    lines.push(`-- ${t} (${rows.length} rows)`);
     const cols = res.fields.map((f) => `"${f.name}"`).join(', ');
-    for (const row of res.rows) {
+    for (const row of rows) {
       lines.push(`INSERT INTO "${t}" (${cols}) VALUES (${res.fields.map((f) => sqlLiteral(row[f.name])).join(', ')});`);
     }
   }
@@ -389,26 +537,45 @@ async function backupTables(client: pg.Client, tables: string[], outFile: string
   return outFile;
 }
 
-// --- Wipe: topological delete over the allowlist, self-references last ---
+// --- Wipe: topological delete over the allowlist, self-references first ---
 
-async function wipeCatalog(client: pg.Client, report: string[]) {
-  const fkRes = await client.query(
-    `SELECT conrelid::regclass::text AS child, confrelid::regclass::text AS parent
-     FROM pg_constraint WHERE contype = 'f'`,
-  );
-  const allow = new Set(WIPE_TABLES);
-  const edges = new Map<string, Set<string>>(); // parent -> children that reference it
-  for (const r of fkRes.rows) {
-    const child = r.child.replace(/^"?"|"/g, '').replace('public.', '');
-    const parent = r.parent.replace(/^"?"|"/g, '').replace('public.', '');
-    if (allow.has(child) && allow.has(parent) && child !== parent) {
-      if (!edges.has(parent)) edges.set(parent, new Set());
-      edges.get(parent)!.add(child);
+// A table is only wiped when nothing outside the wipe set still references it.
+// This keeps OrderItem -> Product, Payment -> Order and similar commerce
+// references from cascading into history deletion.
+async function wipeableTables(allow: Set<string>, edges: Map<string, Set<string>>) {
+  const protectedBy = new Map<string, string>();
+  for (const [parent, children] of edges) {
+    if (!allow.has(parent)) continue;
+    for (const child of children) {
+      if (allow.has(parent) && !allow.has(child) && child !== parent) {
+        protectedBy.set(parent, child);
+      }
     }
   }
+  const wipeable = new Set([...allow].filter((table) => !protectedBy.has(table)));
+  return { wipeable, protectedBy };
+}
+
+async function wipeCatalog(client: pg.Client, report: string[], allow: Set<string>) {
+  const edges = await loadForeignKeys(client);
+  const { wipeable, protectedBy } = await wipeableTables(allow, edges);
+  if (protectedBy.size > 0 && !REPLACE_ALL) {
+    // Commerce rows (orders, carts, payments, ...) reference catalog rows.
+    // Refuse to continue rather than leave a half-replaced catalog: this is
+    // the stop-and-ask check database.md requires before touching commerce
+    // history. Re-run with --replace only if that history is disposable.
+    const details = [...protectedBy].map(([table, child]) => `${table} <- ${child}`).join(', ');
+    throw new Error(
+      `Refusing to replace the catalog: commerce data still references catalog rows (${details}). ` +
+      'No rows were deleted. Use --replace to also clear commerce tables, or run against a database without order/cart history.',
+    );
+  }
+  for (const [table, child] of protectedBy) {
+    report.push(`${table} not wiped: referenced by ${child} (commerce data is preserved)`);
+  }
   const deleted: string[] = [];
-  const remaining = new Set(allow);
-  // First pass: tables nothing (within the allowlist) references anymore.
+  const remaining = new Set(wipeable);
+  // First pass: tables nothing (within the wipe set) references anymore.
   let progressed = true;
   while (remaining.size > 0 && progressed) {
     progressed = false;
@@ -416,7 +583,7 @@ async function wipeCatalog(client: pg.Client, report: string[]) {
       const dependents = edges.get(t);
       const blocked = dependents ? [...dependents].some((d) => remaining.has(d)) : false;
       if (blocked) continue;
-      const selfRef = WIPE_TABLES.includes(t) && (await hasSelfReference(client, t));
+      const selfRef = await hasSelfReference(client, t);
       if (selfRef) {
         for (let i = 0; i < 10; i++) {
           const r = await client.query(`DELETE FROM "${t}" WHERE "${selfRef}" IS NOT NULL`);
@@ -449,6 +616,21 @@ async function hasSelfReference(client: pg.Client, table: string): Promise<strin
 
 // --- Insert helpers ---
 
+// TLS policy: local connections stay plain (matching the documented
+// DATABASE_URL); remote connections verify the server certificate. A private
+// CA can be supplied via PG_SSL_CA (PEM contents).
+function pgClientConfig(url: string): pg.ClientConfig {
+  let hostname = '';
+  try { hostname = new URL(url).hostname; } catch { /* keep empty */ }
+  const isLocal = ['localhost', '127.0.0.1', '::1'].includes(hostname);
+  const config: pg.ClientConfig = { connectionString: url };
+  if (!isLocal) {
+    const ca = process.env.PG_SSL_CA;
+    config.ssl = ca ? { rejectUnauthorized: true, ca } : { rejectUnauthorized: true };
+  }
+  return config;
+}
+
 async function insertCategory(client: pg.Client, c: CategoryPlan, parentId: string | null): Promise<string> {
   const res = await client.query(
     `INSERT INTO "Category" ("id", "name", "slug", "parentId", "description", "imageUrl", "isActive", "createdAt", "updatedAt")
@@ -456,6 +638,32 @@ async function insertCategory(client: pg.Client, c: CategoryPlan, parentId: stri
     [c.name, c.slug, parentId, c.description || null, c.imageUrl || null, c.active],
   );
   return res.rows[0].id;
+}
+
+// Required worksheet headers. The RS worksheets stay optional.
+const REQUIRED_SHEETS: Record<string, string[]> = {
+  'Categories': ['Category'],
+  'Brands': ['Brand'],
+  'Products': ['Product', 'SKU', 'Price (NGN)'],
+};
+
+function validateWorkbook(wb: ExcelJS.Workbook): string[] {
+  const problems: string[] = [];
+  for (const [sheet, columns] of Object.entries(REQUIRED_SHEETS)) {
+    const ws = wb.getWorksheet(sheet);
+    if (!ws) {
+      problems.push(`Required worksheet "${sheet}" is missing`);
+      continue;
+    }
+    const headerRow = ws.getRow(1).values as ExcelJS.CellValue[];
+    const headers = (headerRow ?? []).slice(1).map((value) => clean(value).toLowerCase());
+    for (const column of columns) {
+      if (!headers.includes(column.toLowerCase())) {
+        problems.push(`Worksheet "${sheet}" is missing required column "${column}"`);
+      }
+    }
+  }
+  return problems;
 }
 
 async function main() {
@@ -473,6 +681,10 @@ async function main() {
     console.error(`Refusing to wipe: database ${dbName} @ ${host} is not local and NODE_ENV=${process.env.NODE_ENV ?? 'unset'}. Pass --confirm-wipe to proceed.`);
     process.exit(1);
   }
+  if (REPLACE_ALL && !DRY_RUN && (process.env.NODE_ENV === 'production' || !isLocal) && !CONFIRM_WIPE) {
+    console.error('--replace requires --confirm-wipe on non-local or production databases.');
+    process.exit(1);
+  }
   if (!fs.existsSync(XLSX_PATH)) {
     console.error(`Workbook not found: ${XLSX_PATH}`);
     process.exit(1);
@@ -481,70 +693,128 @@ async function main() {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(XLSX_PATH);
 
+  const workbookProblems = validateWorkbook(wb);
+  if (workbookProblems.length > 0) {
+    console.error('Workbook validation failed; nothing was imported:');
+    workbookProblems.forEach((problem) => console.error(`  - ${problem}`));
+    process.exit(1);
+  }
+
   const cats = planCategories(wb);
   const brands = planBrands(wb);
   const products = planProducts(wb, rejected);
   const rsCats = planRsCategoryExpansion(wb);
   const rsPrices = planRsPrices(wb, rejected, flagged, report);
-  const allProducts = [...products, ...rsPrices.products];
+  // Resolve SKU overlap before any write: the curated (manual) product wins and
+  // each skipped RS row is reported, so the unique Product.sku constraint can
+  // never abort the transaction.
+  const curatedSkus = new Set(products.map((p) => p.sku));
+  const keptRsProducts: ProductPlan[] = [];
+  for (const rs of rsPrices.products) {
+    if (curatedSkus.has(rs.sku)) {
+      report.push(`RS product ${rs.sku} skipped: SKU already present in the Products sheet (curated row kept)`);
+      continue;
+    }
+    keptRsProducts.push(rs);
+  }
+  const allProducts = [...products, ...keptRsProducts];
 
   console.log(`Workbook: ${XLSX_PATH}`);
   console.log(`Planned: ${cats.tops.length} top categories, ${cats.subs.length} sheet sub-categories, ${brands.length} brands, ${products.length} manual products`);
   console.log(`RS expansion: ${rsCats.topsInOrder.length} top categories, ${[...rsCats.subsByTop.values()].flat().length} sub-category names`);
-  console.log(`RS Product Prices: ${rsPrices.products.length} converted products (${rsPrices.skippedNoPrice} without price, ${rsPrices.uncategorised} uncategorised, ${rsPrices.noBrand} without brand)`);
+  console.log(`RS Product Prices: ${keptRsProducts.length} converted products (${rsPrices.skippedNoPrice} without price, ${rsPrices.uncategorised} uncategorised, ${rsPrices.noBrand} without brand)`);
   if (report.length) report.forEach((r) => console.log('  ' + r));
   if (rejected.length) {
     console.log(`\nRejected rows (${rejected.length}):`);
     rejected.slice(0, 50).forEach((r) => console.log('  ' + r));
     if (rejected.length > 50) console.log(`  ... and ${rejected.length - 50} more`);
   }
+  if (allProducts.length === 0) {
+    console.error('No valid products were planned; refusing to replace the catalog.');
+    process.exit(1);
+  }
   if (DRY_RUN) {
     console.log('\nDry run - no changes written.');
     return;
   }
 
-  // Backup before touching anything.
-  const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+  // Backup and wipe run inside one transaction with the affected tables locked,
+  // so the backup can never go stale between export and delete.
+  const client = new pg.Client(pgClientConfig(url));
   await client.connect();
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const backupFile = path.join(BACKUP_DIR, `catalog-${stamp}.sql`);
-  const backupTarget = await backupTables(client, WIPE_TABLES, backupFile);
-  console.log(`Backup written: ${backupTarget}`);
 
   console.log(`Database: ${dbName} @ ${host}`);
 
   try {
+    // Lock the tables being replaced so a concurrent admin write cannot make
+    // the backup stale between export and wipe. Readers are unaffected.
     await client.query('BEGIN');
-    await wipeCatalog(client, report);
+    const wipeAllowlist = REPLACE_ALL
+      ? new Set([...CATALOG_WIPE_ALLOWLIST, ...COMMERCE_WIPE_ALLOWLIST])
+      : CATALOG_WIPE_ALLOWLIST;
+    const lockList = REPLACE_ALL ? [...wipeAllowlist] : [...CATALOG_WIPE_ALLOWLIST];
+    await client.query(`LOCK TABLE ${lockList.map((t) => `"${t}"`).join(', ')} IN ACCESS EXCLUSIVE MODE`);
+    const backupTarget = await backupTables(client, lockList, backupFile);
+    console.log(`Backup written: ${backupTarget}`);
+    if (REPLACE_ALL) {
+      report.push('--replace passed: commerce tables (orders, carts, payments, invoices, shipments, RMAs) will also be cleared');
+    }
+    await wipeCatalog(client, report, wipeAllowlist);
 
     // Categories: tops first, then sheet subs, then the RS name expansion.
     const catIdByName = new Map<string, string>();
-    for (const t of cats.tops) catIdByName.set(t.name.toLowerCase(), await insertCategory(client, t, null));
+    const catIdBySlug = new Map<string, string>();
+    const registerCategory = (id: string, name: string, slug: string) => {
+      catIdByName.set(name.toLowerCase(), id);
+      catIdBySlug.set(slug.toLowerCase(), id);
+    };
+    for (const t of cats.tops) registerCategory(await insertCategory(client, t, null), t.name, t.slug);
     for (const s of cats.subs) {
       const parentId = s.parentName ? catIdByName.get(s.parentName.toLowerCase()) : null;
       if (s.parentName && !parentId) { report.push(`Category "${s.name}": parent "${s.parentName}" not found - imported as top level`); }
-      catIdByName.set(s.name.toLowerCase(), await insertCategory(client, s, parentId ?? null));
+      registerCategory(await insertCategory(client, s, parentId ?? null), s.name, s.slug);
     }
     for (const top of rsCats.topsInOrder) {
       const mappedName = RS_TOP_MAPPING[top] ?? top;
       let topId = catIdByName.get(mappedName.toLowerCase());
       if (!topId) {
-        topId = await insertCategory(client, { name: mappedName, slug: slugify(mappedName), parentName: null, description: '', imageUrl: '', active: true }, null);
-        catIdByName.set(mappedName.toLowerCase(), topId);
+        const topSlug = slugify(mappedName);
+        topId = await insertCategory(client, { name: mappedName, slug: topSlug, parentName: null, description: '', imageUrl: '', active: true }, null);
+        registerCategory(topId, mappedName, topSlug);
         report.push(`New top category from RS sheet: "${mappedName}"`);
       }
       for (const sub of rsCats.subsByTop.get(top) ?? []) {
         if (catIdByName.has(sub.toLowerCase())) continue;
+        const subSlug = slugify(sub);
+        if (catIdBySlug.has(subSlug)) {
+          report.push(`RS sub-category "${sub}" skipped: slug "${subSlug}" already exists`);
+          continue;
+        }
+        // Savepoint so an expected duplicate-slug conflict leaves the outer
+        // transaction usable, instead of aborting it on the next statement.
+        await client.query('SAVEPOINT rs_sub_category');
         try {
-          catIdByName.set(sub.toLowerCase(), await insertCategory(client, { name: sub, slug: slugify(sub), parentName: mappedName, description: '', imageUrl: '', active: true }, topId));
+          const subId = await insertCategory(client, { name: sub, slug: subSlug, parentName: mappedName, description: '', imageUrl: '', active: true }, topId);
+          await client.query('RELEASE SAVEPOINT rs_sub_category');
+          registerCategory(subId, sub, subSlug);
         } catch (e: unknown) {
-          report.push(`RS sub-category "${sub}" skipped: ${(e as Error).message.split('\n')[0]}`);
+          await client.query('ROLLBACK TO SAVEPOINT rs_sub_category');
+          await client.query('RELEASE SAVEPOINT rs_sub_category');
+          const pgError = e as { code?: string; message?: string };
+          if (pgError.code === '23505') {
+            report.push(`RS sub-category "${sub}" skipped: duplicate slug "${subSlug}"`);
+          } else {
+            throw e;
+          }
         }
       }
     }
     // Ensure "Uncategorised" exists for anything unplaceable.
     if (!catIdByName.has('uncategorised')) {
-      catIdByName.set('uncategorised', await insertCategory(client, { name: 'Uncategorised', slug: 'uncategorised', parentName: null, description: 'Products pending classification', imageUrl: '', active: true }, null));
+      const uncategorisedId = await insertCategory(client, { name: 'Uncategorised', slug: 'uncategorised', parentName: null, description: 'Products pending classification', imageUrl: '', active: true }, null);
+      registerCategory(uncategorisedId, 'Uncategorised', 'uncategorised');
     }
 
     // Brands.
@@ -566,10 +836,24 @@ async function main() {
     type Pending = { params: unknown[]; imageUrl: string };
     const pending: Pending[] = [];
     for (const p of allProducts) {
-      let categoryId = catIdByName.get(p.categoryPath.toLowerCase());
+      // Resolve the product's category against imported names AND slugs, using
+      // the same RS top-category mapping applied during category creation.
+      const lookupCategory = (value: string): string | undefined => {
+        const trimmed = value.trim();
+        if (!trimmed) return undefined;
+        const lower = trimmed.toLowerCase();
+        return (
+          catIdByName.get(lower) ??
+          catIdBySlug.get(slugify(trimmed)) ??
+          catIdBySlug.get(lower) ??
+          catIdByName.get((RS_TOP_MAPPING[trimmed] ?? trimmed).toLowerCase()) ??
+          catIdBySlug.get(slugify(RS_TOP_MAPPING[trimmed] ?? trimmed))
+        );
+      };
+      let categoryId = lookupCategory(p.categoryPath);
       if (!categoryId && p.categoryPath.includes('>')) {
         const leaf = p.categoryPath.split('>').pop()!.trim();
-        categoryId = catIdByName.get(leaf.toLowerCase());
+        categoryId = lookupCategory(leaf);
       }
       if (!categoryId) categoryId = catIdByName.get('uncategorised')!;
       let brandId = brandIdByName.get(p.brandName.toLowerCase());

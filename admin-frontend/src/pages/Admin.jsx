@@ -740,6 +740,7 @@ function CatalogTab({ onNotice, onError }) {
     imageUrl: "",
   });
   const [saving, setSaving] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const loadProducts = () =>
     api("/api/products/search?limit=20")
@@ -800,6 +801,10 @@ function CatalogTab({ onNotice, onError }) {
 
   const createProduct = async (e) => {
     e.preventDefault();
+    if (imageUploading) {
+      onError("Wait for the product image upload to finish before creating the product.");
+      return;
+    }
     const enteredPrice = Number(form.price);
     if (!form.categoryId || !enteredPrice) {
       onError("A category and a positive price are required.");
@@ -958,9 +963,11 @@ function CatalogTab({ onNotice, onError }) {
           label="Product image"
           value={form.imageUrl}
           onChange={setField("imageUrl")}
+          resetKey="create-product"
+          onBusyChange={setImageUploading}
         />
-        <button className="button primary" type="submit" disabled={saving}>
-          {saving ? "Creating…" : "Create product"}
+        <button className="button primary" type="submit" disabled={saving || imageUploading}>
+          {saving ? "Creating…" : imageUploading ? "Uploading image…" : "Create product"}
         </button>
       </form>
 
@@ -1023,15 +1030,22 @@ function ProductImageCell({ product, onDone, onError }) {
     event.target.value = "";
     if (!file || !product?.id) return;
     setBusy(true);
+    let uploadedUrl = null;
     try {
       const url = await uploadImage(file);
       if (!url) throw new Error("Upload did not return an image URL");
+      uploadedUrl = url;
       await api(`/api/products/${product.id}`, {
         method: "PUT",
         body: { imageUrl: url },
       });
       onDone();
     } catch (err) {
+      // The image was uploaded but the product update failed: remove the
+      // orphaned public object so it is not left without a catalog reference.
+      if (uploadedUrl) {
+        api("/api/uploads", { method: "DELETE", body: { url: uploadedUrl } }).catch(() => undefined);
+      }
       onError(err.message);
     } finally {
       setBusy(false);
@@ -1093,6 +1107,7 @@ function ContentTab({ onNotice, onError }) {
     status: "DRAFT",
   });
   const [saving, setSaving] = useState("");
+  const [bannerImageUploading, setBannerImageUploading] = useState(false);
 
   const setIn = (setter) => (key) => (e) =>
     setter((f) => ({
@@ -1118,6 +1133,10 @@ function ContentTab({ onNotice, onError }) {
 
   const createBanner = (e) => {
     e.preventDefault();
+    if (bannerImageUploading) {
+      onError("Wait for the banner image upload to finish before creating the banner.");
+      return;
+    }
     submit(
       "Banner",
       "/api/storefront/admin/banners",
@@ -1201,6 +1220,8 @@ function ContentTab({ onNotice, onError }) {
             label="Image URL *"
             value={banner.imageUrl}
             onChange={setBannerField("imageUrl")}
+            resetKey="banner-form"
+            onBusyChange={setBannerImageUploading}
           />
         </div>
         <div className="field-row">
@@ -1232,8 +1253,8 @@ function ContentTab({ onNotice, onError }) {
             />
           </Field>
         </div>
-        <button className="button primary" type="submit" disabled={saving === "Banner"}>
-          {saving === "Banner" ? "Creating…" : "Create banner"}
+        <button className="button primary" type="submit" disabled={saving === "Banner" || bannerImageUploading}>
+          {saving === "Banner" ? "Creating…" : bannerImageUploading ? "Uploading image…" : "Create banner"}
         </button>
       </form>
 
@@ -1329,6 +1350,11 @@ function CategoriesTab({ onNotice, onError }) {
   const [categories, setCategories] = useState(null);
   const [form, setForm] = useState(EMPTY_CATEGORY_FORM);
   const [saving, setSaving] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
+  // Changes whenever the edited record or form generation changes, so a pending
+  // upload started for one category cannot overwrite another category's image.
+  const [formGeneration, setFormGeneration] = useState(0);
+  const nextFormGeneration = () => setFormGeneration((g) => g + 1);
 
   const loadCategories = () =>
     api("/api/categories")
@@ -1350,6 +1376,7 @@ function CategoriesTab({ onNotice, onError }) {
     categories?.find((c) => c.id === parentId)?.name ?? "—";
 
   const startEdit = (category) => {
+    nextFormGeneration();
     setForm({
       id: category.id,
       name: category.name ?? "",
@@ -1366,6 +1393,10 @@ function CategoriesTab({ onNotice, onError }) {
 
   const submitCategory = async (e) => {
     e.preventDefault();
+    if (imageUploading) {
+      onError("Wait for the image upload to finish before saving the category.");
+      return;
+    }
     if (!form.name.trim() || !form.slug.trim()) {
       onError("Category name and slug are required.");
       return;
@@ -1394,6 +1425,7 @@ function CategoriesTab({ onNotice, onError }) {
         onNotice("Category created.");
       }
       setForm(EMPTY_CATEGORY_FORM);
+      nextFormGeneration();
       await loadCategories();
     } catch (err) {
       onError(err.message);
@@ -1450,6 +1482,8 @@ function CategoriesTab({ onNotice, onError }) {
             label="Image URL"
             value={form.imageUrl}
             onChange={setField("imageUrl")}
+            resetKey={`category-${form.id ?? "new"}-${formGeneration}`}
+            onBusyChange={setImageUploading}
           />
           <Field label="Sort order">
             <input
@@ -1477,15 +1511,18 @@ function CategoriesTab({ onNotice, onError }) {
             onChange={setField("description")}
           />
         </Field>
-        <button className="button primary" type="submit" disabled={saving}>
-          {saving ? "Saving…" : isEditing ? "Save changes" : "Create category"}
+        <button className="button primary" type="submit" disabled={saving || imageUploading}>
+          {saving ? "Saving…" : imageUploading ? "Uploading image…" : isEditing ? "Save changes" : "Create category"}
         </button>
         {isEditing && (
           <button
             type="button"
             className="button"
             style={{ marginLeft: 8 }}
-            onClick={() => setForm(EMPTY_CATEGORY_FORM)}
+            onClick={() => {
+              nextFormGeneration();
+              setForm(EMPTY_CATEGORY_FORM);
+            }}
           >
             Cancel edit
           </button>

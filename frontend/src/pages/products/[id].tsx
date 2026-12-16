@@ -59,7 +59,7 @@ export default function ProductDetail() {
         }
         const detailData = detail?.data;
         if (detailData?.categoryId) {
-          api(`/api/products/search?categoryId=${detailData.categoryId}&limit=5&sort=newest`)
+          api(`/api/products/search?categoryId=${detailData.categoryId}&pageSize=12&sort=newest`)
             .then((body: any) =>
               setRelated((body?.data ?? []).filter((item: any) => item.id !== id).slice(0, 4)))
             .catch(() => setRelated([]));
@@ -146,7 +146,7 @@ export default function ProductDetail() {
       <Seo
         title={product.name}
         description={product.description ?? `${product.name} — ${formatNaira(price)} at Digimart. ${product.stock > 0 ? "In stock" : "Out of stock"} with nationwide delivery across Nigeria.`}
-        path={`/products/${product.slug ?? product.id}`}
+        path={`/products/${product.id}`}
         image={product.imageUrl}
         product={product}
       />

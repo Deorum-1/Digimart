@@ -14,7 +14,8 @@ const SORTS = [
   ["price_desc", "Price: high to low"],
   ["newest", "Newest"],
 ];
-const PAGE_SIZES = [10, 15, 20, 25];
+// The search API accepts page sizes 12, 24 and 48 only.
+const PAGE_SIZES = [12, 24, 48];
 
 export default function Brand() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function Brand() {
   const { params, setParams } = useQueryParams();
   const [brand, setBrand] = useState<any>(null);
   const [notFound, setNotFound] = useState(false);
+  const [brandLoading, setBrandLoading] = useState(true);
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -30,7 +32,8 @@ export default function Brand() {
 
   const page = Number(params.get("page") ?? 1);
   const sort = params.get("sort") ?? "relevance";
-  const limit = Number(params.get("show") ?? 10);
+  const rawLimit = Number(params.get("show") ?? 24);
+  const limit = PAGE_SIZES.includes(rawLimit) ? rawLimit : 24;
   const query = {
     q: params.get("q") ?? "",
     minPrice: params.get("minPrice") ?? "",
@@ -41,14 +44,27 @@ export default function Brand() {
 
   useEffect(() => {
     if (!router.isReady || !slug) return;
+    // Ignore a lookup that resolves after the slug changed, so a late response
+    // (or rejection) for brand A cannot overwrite brand B's state.
+    let cancelled = false;
     setBrand(null);
     setNotFound(false);
+    setBrandLoading(true);
     api(`/api/brands/${encodeURIComponent(slug)}`)
       .then((body: any) => {
+        if (cancelled) return;
         if (body?.data) setBrand(body.data);
         else setNotFound(true);
       })
-      .catch(() => setNotFound(true));
+      .catch(() => {
+        if (!cancelled) setNotFound(true);
+      })
+      .finally(() => {
+        if (!cancelled) setBrandLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [slug, router.isReady]);
 
   useEffect(() => {
@@ -107,7 +123,7 @@ export default function Brand() {
     setParams(next);
   };
 
-  if (!router.isReady) return <main className="container section"><Spinner /></main>;
+  if (!router.isReady || brandLoading) return <main className="container section"><Spinner /></main>;
 
   if (notFound || !brand) {
     return (

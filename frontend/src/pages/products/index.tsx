@@ -15,6 +15,13 @@ const SORTS = [
 ];
 
 const PAGE_SIZES = ["12", "24", "48"];
+// Legacy ?show= values map onto the whitelisted page sizes.
+const LEGACY_PAGE_SIZES: Record<string, string> = { "8": "12", "10": "12", "20": "24", "40": "48", "60": "48" };
+// Normalize any URL pageSize to a supported size before using it as a render
+// count or sending it to the API (so ?pageSize=1000000 or Infinity is safe).
+function normalizePageSize(raw: string): string {
+  return LEGACY_PAGE_SIZES[raw] ?? (PAGE_SIZES.includes(raw) ? raw : "24");
+}
 
 export default function Products() {
   const { params, setParams } = useQueryParams();
@@ -35,7 +42,7 @@ export default function Products() {
     availability: params.get("availability") ?? "",
     tag: params.get("tag") ?? "",
     sort: params.get("sort") ?? "",
-    pageSize: params.get("pageSize") ?? params.get("limit") ?? "24",
+    pageSize: normalizePageSize(params.get("pageSize") ?? params.get("limit") ?? "24"),
     page: Number(params.get("page") ?? 1),
   };
   const sort = query.sort || (query.q ? "relevance" : "newest");
@@ -162,6 +169,18 @@ export default function Products() {
 
   const clearAll = () => setParams(new URLSearchParams(query.q ? { q: query.q } : {}));
 
+  // Commit both price bounds in a single URL update so the second bound cannot
+  // restore the previous minPrice from a stale snapshot; page is cleared too.
+  const updatePrice = (next: { minPrice: string; maxPrice: string }) => {
+    const search = new URLSearchParams(params);
+    if (next.minPrice) search.set("minPrice", next.minPrice);
+    else search.delete("minPrice");
+    if (next.maxPrice) search.set("maxPrice", next.maxPrice);
+    else search.delete("maxPrice");
+    search.delete("page");
+    setParams(search);
+  };
+
   const pageSize = Number(query.pageSize) || 24;
   const showingFrom = total === 0 ? 0 : (paginationPage - 1) * pageSize + 1;
   const showingTo = Math.min(paginationPage * pageSize, total);
@@ -255,6 +274,7 @@ export default function Products() {
         minPrice={query.minPrice}
         maxPrice={query.maxPrice}
         onChange={update}
+        onPriceRangeChange={updatePrice}
         onClearAll={clearAll}
         activeCount={activeChips.length}
         totalResults={total}

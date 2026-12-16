@@ -311,7 +311,9 @@ footer { background: var(--navy-900); color: var(--on-dark); padding: 48px 0; }
 .footer-col summary::after { content: "+"; color: var(--on-dark-accent); font-weight: 900; font-size: 18px; line-height: 1; }
 .footer-col[open] summary::after { content: "\2212"; }
 @media (min-width: 769px) {
-  .footer-col summary { cursor: default; pointer-events: none; }
+  /* Summaries stay interactive so a section closed on mobile can be reopened;
+     the marker is hidden and sections are shown open via JS on breakpoint. */
+  .footer-col summary { cursor: pointer; }
   .footer-col summary::after { content: none; }
 }
 .footer-grid p { line-height: 1.6; }

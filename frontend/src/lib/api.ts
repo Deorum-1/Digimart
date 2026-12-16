@@ -101,11 +101,20 @@ export const formatNaira = (value: unknown) =>
 // pages then fall back to their client-side fetch.
 export const serverGet = async (path: string): Promise<any | null> => {
   const base = (process.env.BACKEND_URL ?? "http://localhost:5000").replace(/\/+$/, "");
+  // A stalled backend must not hang SSR: bound the whole call (including
+  // reading the body) and fall back to the client fetch when the deadline hits.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
   try {
-    const response = await fetch(`${base}${path}`, { headers: { accept: "application/json" } });
+    const response = await fetch(`${base}${path}`, {
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    });
     if (!response.ok) return null;
     return await response.json();
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 };

@@ -15,7 +15,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
     UPDATE "Product"
     SET stock = 5 + abs(hashtext(id::text)) % 46,
         "updatedAt" = now()
-    WHERE "isActive" = true AND stock = 0
+    WHERE "isActive" = true AND stock = 0 AND "priceSource" = 'converted'
     RETURNING id
   `);
   const after = await pool.query(

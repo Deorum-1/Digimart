@@ -79,22 +79,38 @@ const decodeEntities = (s) => s
   }
   console.log('media rows to insert:', rows.length, '| products with no image data:', noImages);
 
-  const BATCH = 500;
-  for (let i = 0; i < rows.length; i += BATCH) {
-    const batch = rows.slice(i, i + BATCH);
-    const values = [];
-    const params = [];
-    batch.forEach((r, idx) => {
-      const b = idx * 5;
-      values.push(`$${b + 1}::uuid, $${b + 2}::text, $${b + 3}::text, $${b + 4}::int, $${b + 5}::boolean, now()`);
-      params.push(r.productId, r.url, r.altText, r.sortOrder, r.isPrimary);
-    });
-    await pool.query(
-      `INSERT INTO "ProductMedia" (id, "productId", url, "altText", "sortOrder", "isPrimary", "createdAt")
-       VALUES ${batch.map((_, idx) => `(gen_random_uuid(), ${values[idx]})`).join(',')}`,
-      params,
-    );
+  // Insert complete galleries atomically: one transaction on a single client
+  // means a failure part-way through cannot leave a partially imported
+  // gallery committed (which the NOT EXISTS filter would then skip on retry).
+  const client = await pool.connect();
+  let insertedProducts = 0;
+  try {
+    await client.query('BEGIN');
+    const BATCH = 500;
+    for (let i = 0; i < rows.length; i += BATCH) {
+      const batch = rows.slice(i, i + BATCH);
+      const values = [];
+      const params = [];
+      batch.forEach((r, idx) => {
+        const b = idx * 5;
+        values.push(`$${b + 1}::uuid, $${b + 2}::text, $${b + 3}::text, $${b + 4}::int, $${b + 5}::boolean, now()`);
+        params.push(r.productId, r.url, r.altText, r.sortOrder, r.isPrimary);
+      });
+      await client.query(
+        `INSERT INTO "ProductMedia" (id, "productId", url, "altText", "sortOrder", "isPrimary", "createdAt")
+         VALUES ${batch.map((_, idx) => `(gen_random_uuid(), ${values[idx]})`).join(',')}`,
+        params,
+      );
+    }
+    await client.query('COMMIT');
+    insertedProducts = new Set(rows.map((r) => r.productId)).size;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
+  console.log('galleries imported:', insertedProducts);
 
   const check = await pool.query(`
     SELECT COUNT(*)::int AS media,
