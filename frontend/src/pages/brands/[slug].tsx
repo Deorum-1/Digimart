@@ -5,6 +5,8 @@ import { api } from "../../lib/api";
 import { useQueryParams } from "../../lib/useQueryParams";
 import { ProductListRow, ErrorNote, Spinner, EmptyState } from "../../components/ui";
 import Seo from "../../components/Seo";
+import SmartImage from "../../components/SmartImage";
+import { brandArt } from "../../lib/images";
 
 const SORTS = [
   ["relevance", "Position"],
@@ -141,7 +143,14 @@ export default function Brand() {
       <header className="brand-hero">
         <div className="brand-hero-main">
           <div className="brand-hero-head">
-            {brand.logoUrl && <img className="brand-hero-logo" src={brand.logoUrl} alt={brand.name} />}
+            {(brand.logoUrl || brandArt(brand.slug)) && (
+              <SmartImage
+                className="brand-hero-logo"
+                src={brand.logoUrl || brandArt(brand.slug)}
+                fallbackSrc={brandArt(brand.slug)}
+                alt={brand.name}
+              />
+            )}
             <h1>{brand.name}</h1>
           </div>
           {brand.description && <p className="brand-intro">{brand.description}</p>}

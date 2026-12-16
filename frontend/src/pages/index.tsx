@@ -4,6 +4,8 @@ import { api, serverGet } from "../lib/api";
 import { Spinner, ProductCard } from "../components/ui";
 import { TOP_BRANDS, brandSlug } from "../lib/brands";
 import Seo from "../components/Seo";
+import SmartImage from "../components/SmartImage";
+import { categoryArt } from "../lib/images";
 
 // Preferred order for the hero quick-links; matched against the live
 // top-level categories by name, with a static fallback when the API is down.
@@ -146,11 +148,15 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
         <div className="category-tiles">
           {categories.slice(0, 10).map((category) => (
             <Link key={category.id} className="category-tile" href={`/categories/${category.slug}`}>
-              {category.imageUrl ? (
-                <img src={category.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
-              ) : (
-                <span className="category-tile-fallback" aria-hidden="true">{category.name.charAt(0)}</span>
-              )}
+              {(() => {
+                const art = categoryArt(category.slug);
+                const tileImage = category.imageUrl || art;
+                return tileImage ? (
+                  <SmartImage src={category.imageUrl || art} fallbackSrc={art} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="category-tile-fallback" aria-hidden="true">{category.name.charAt(0)}</span>
+                );
+              })()}
               <strong>{category.name}</strong>
             </Link>
           ))}

@@ -5,6 +5,7 @@ import { api, formatNaira, getToken } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ErrorNote, Spinner, StatusPill, SuccessNote, Field, ProductListRow } from "@/components/ui";
 import Seo from "@/components/Seo";
+import SmartImage from "@/components/SmartImage";
 
 export default function ProductDetail() {
   const router = useRouter();
@@ -164,7 +165,7 @@ export default function ProductDetail() {
       <div className="detail-grid">
         <div className="detail-media">
           <div className="detail-zoom">
-            <img
+            <SmartImage
               src={activeImage ?? product.imageUrl ?? media[0]?.url ?? ""}
               alt={product.name}
               referrerPolicy="no-referrer"
@@ -184,7 +185,7 @@ export default function ProductDetail() {
                     onClick={() => setActiveImage(url)}
                     aria-label="View product image"
                   >
-                    <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                    <SmartImage src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
                   </button>
                 ))}
             </div>

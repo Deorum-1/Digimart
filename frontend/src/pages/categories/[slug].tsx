@@ -5,6 +5,8 @@ import { api, serverGet } from "@/lib/api";
 import { ProductListRow, ProductCard, ErrorNote, EmptyState, SkeletonCard, SkeletonRow } from "@/components/ui";
 import CatalogFilters, { filterChipLabels, type Facets } from "@/components/CatalogFilters";
 import Seo from "@/components/Seo";
+import SmartImage from "@/components/SmartImage";
+import { categoryArt } from "@/lib/images";
 
 const SORTS = [
   ["newest", "Newest"],
@@ -216,9 +218,19 @@ export default function Category({ initialCategories, initialData }: { initialCa
                 <Link className="button ghost" href="/quote">Request a quote</Link>
               </div>
             </div>
-            {category.imageUrl && (
-              <img src={category.imageUrl} alt={category.name} loading="lazy" referrerPolicy="no-referrer" />
-            )}
+            {(() => {
+              const art = categoryArt(category.slug);
+              const heroImage = category.imageUrl || art;
+              return heroImage ? (
+                <SmartImage
+                  src={category.imageUrl || art}
+                  fallbackSrc={art}
+                  alt={category.name}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : null;
+            })()}
           </div>
         </div>
       </section>
@@ -229,7 +241,13 @@ export default function Category({ initialCategories, initialData }: { initialCa
           <div className="subcategory-grid">
             {children.map((child: any) => (
               <Link key={child.id} className="subcategory-card" href={`/categories/${child.slug}`}>
-                {child.imageUrl && <img src={child.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+                {(() => {
+                  const art = categoryArt(child.slug);
+                  const childImage = child.imageUrl || art;
+                  return childImage ? (
+                    <SmartImage src={child.imageUrl || art} fallbackSrc={art} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                  ) : null;
+                })()}
                 <div>
                   <strong>{child.name}</strong>
                   {child.description && <small>{child.description}</small>}

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "../../lib/api";
 import { ErrorNote, Spinner } from "../../components/ui";
+import SmartImage from "../../components/SmartImage";
+import { brandArt } from "../../lib/images";
 
 export default function Brands() {
   const [brands, setBrands] = useState<any[]>(null);
@@ -30,7 +32,9 @@ export default function Brands() {
         <div className="subcategory-grid">
           {brands.map((brand) => (
             <Link key={brand.id} className="subcategory-card" href={`/brands/${brand.slug}`}>
-              {brand.logoUrl && <img src={brand.logoUrl} alt="" loading="lazy" />}
+              {(brand.logoUrl || brandArt(brand.slug)) && (
+                <SmartImage src={brand.logoUrl || brandArt(brand.slug)} fallbackSrc={brandArt(brand.slug)} alt="" loading="lazy" />
+              )}
               <div>
                 <strong>{brand.name}</strong>
                 {brand.productCount > 0 && <small>{brand.productCount} products</small>}
