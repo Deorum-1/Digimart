@@ -58,6 +58,8 @@ type CatalogFiltersProps = {
   // Commit both price bounds in a single URL update, so the second bound cannot
   // overwrite the first with a stale snapshot.
   onPriceRangeChange?: (next: { minPrice: string; maxPrice: string }) => void;
+  // Main brands shown as quick-filter chips above the full brand list.
+  mainBrands?: string[];
   onClearAll: () => void;
   activeCount: number;
   totalResults: number;
@@ -79,6 +81,7 @@ export default function CatalogFilters({
   maxPrice,
   onChange,
   onPriceRangeChange,
+  mainBrands = [],
   onClearAll,
   activeCount,
   totalResults,
@@ -370,6 +373,7 @@ export default function CatalogFilters({
         )}
       </section>
 
+      {(mainBrands.length > 0 || brandList.length > 0) && (
       <section className="acc-section">
         <button
           type="button"
@@ -382,6 +386,27 @@ export default function CatalogFilters({
         </button>
         {openSections.brand && (
           <div className="acc-body">
+            {mainBrands.length > 0 && (
+              <div className="quick-brands" aria-label="Main brands">
+                <small className="muted quick-brands-label">Popular brands</small>
+                <div className="quick-brand-chips">
+                  {mainBrands.map((name) => {
+                    const checked = selectedBrands.includes(name);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        className={checked ? "brand-chip active" : "brand-chip"}
+                        aria-pressed={checked}
+                        onClick={() => toggleBrand(name)}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {manyBrands && (
               <input
                 type="search"
@@ -425,6 +450,7 @@ export default function CatalogFilters({
           </div>
         )}
       </section>
+      )}
 
       {(facets?.tags?.length ?? 0) > 0 && (
         <section className="acc-section">

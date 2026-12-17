@@ -31,6 +31,9 @@ export default function Products() {
   const [loading, setLoading] = useState(true);
   const [previous, setPrevious] = useState<any[]>([]);
   const [openSections, setOpenSections] = useState({ category: true });
+  // Sub-category ids the user has expanded in the Category filter. Collapsed by
+  // default so the filter shows only main categories until asked.
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
 
   const query = {
     q: params.get("q") ?? "",
@@ -117,13 +120,50 @@ export default function Products() {
 
   const categoryName = (id: string) =>
     categories.find((category) => category.id === id)?.name ?? id;
+  // Only main categories that have products (directly or in their
+  // subcategories), plus any currently selected, are shown so empty or
+  // placeholder categories don't clutter the filter.
+  const subtreeProductCount = (category: any) => {
+    let count = Number(category.productCount ?? 0);
+    for (const child of categories) {
+      if (child.parentId === category.id) count += Number(child.productCount ?? 0);
+    }
+    return count;
+  };
   const topCategories = categories
     .filter((category) => !category.parentId)
+    .filter((category) => (category.name ?? "").toLowerCase() !== "uncategorised")
+    .filter((category) => {
+      const hasProducts = subtreeProductCount(category) > 0;
+      const hasSelectedChild = selectedCategoryIds.some((id) => {
+        const entry = categories.find((c) => c.id === id);
+        return entry && (entry.id === category.id || entry.parentId === category.id);
+      });
+      const isSelected = selectedCategoryIds.includes(category.id);
+      return hasProducts || isSelected || hasSelectedChild;
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
   const childCategories = (parentId: string) =>
     categories
       .filter((category) => category.parentId === parentId)
+      .filter((category) => Number(category.productCount ?? 0) > 0 || selectedCategoryIds.includes(category.id))
       .sort((a, b) => a.name.localeCompare(b.name));
+  const toggleExpandedCategory = (id: string) =>
+    setExpandedCategories((current) => {
+      const next = current.includes(id)
+        ? current.filter((entry) => entry !== id)
+        : [...current, id];
+      // Keep children of an expanded main category in sync when a child is selected.
+      return next;
+    });
+
+  // Main brands for the quick-filter chips: the most common brand names in the
+  // current facet results (falling back to the selected brands).
+  const mainBrands = (facets?.brands ?? [])
+    .filter((brand) => brand.count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 8)
+    .map((brand) => brand.name);
 
   const inStockOnly = query.availability === "in_stock";
   const activeChips = [
@@ -211,38 +251,70 @@ export default function Products() {
       </button>
       {openSections.category && (
         <div className="acc-body category-list">
-          {topCategories.map((top) => (
-            <div className="cat-group" key={top.id}>
-              <label className="acc-check cat-top">
-                <input
-                  type="checkbox"
-                  checked={selectedCategoryIds.includes(top.id)}
-                  onChange={() => {
-                    const next = selectedCategoryIds.includes(top.id)
-                      ? selectedCategoryIds.filter((id) => id !== top.id)
-                      : [...selectedCategoryIds, top.id];
-                    update("categoryId", next.join(","));
-                  }}
-                />
-                {top.name}
-              </label>
-              {childCategories(top.id).map((child) => (
-                <label className="acc-check cat-child" key={child.id}>
-                  <input
-                    type="checkbox"
-                    checked={selectedCategoryIds.includes(child.id)}
-                    onChange={() => {
-                      const next = selectedCategoryIds.includes(child.id)
-                        ? selectedCategoryIds.filter((id) => id !== child.id)
-                        : [...selectedCategoryIds, child.id];
-                      update("categoryId", next.join(","));
-                    }}
-                  />
-                  {child.name}
-                </label>
-              ))}
-            </div>
-          ))}
+          {topCategories.map((top) => {
+            const children = childCategories(top.id);
+            const expanded = expandedCategories.includes(top.id);
+            const hasSelectedChild = children.some((child) => selectedCategoryIds.includes(child.id));
+            return (
+              <div className="cat-group" key={top.id}>
+                <div className="cat-row">
+                  <label className="acc-check cat-top">
+                    <input
+                      type="checkbox"
+                      checked={selectedCategoryIds.includes(top.id)}
+                      onChange={() => {
+                        const next = selectedCategoryIds.includes(top.id)
+                          ? selectedCategoryIds.filter((id) => id !== top.id)
+                          : [...selectedCategoryIds, top.id];
+                        update("categoryId", next.join(","));
+                      }}
+                    />
+                    {top.name}
+                  </label>
+                  {children.length > 0 && (
+                    <button
+                      type="button"
+                      className={expanded || hasSelectedChild ? "cat-toggle open" : "cat-toggle"}
+                      aria-expanded={expanded || hasSelectedChild}
+                      aria-label={`Show subcategories of ${top.name}`}
+                      onClick={() => toggleExpandedCategory(top.id)}
+                    >
+                      {children.length}
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+                {(expanded || hasSelectedChild) &&
+                  children.map((child) => (
+                    <label className="acc-check cat-child" key={child.id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedCategoryIds.includes(child.id)}
+                        onChange={() => {
+                          const next = selectedCategoryIds.includes(child.id)
+                            ? selectedCategoryIds.filter((id) => id !== child.id)
+                            : [...selectedCategoryIds, child.id];
+                          update("categoryId", next.join(","));
+                        }}
+                      />
+                      {child.name}
+                    </label>
+                  ))}
+              </div>
+            );
+          })}
           {categories.length === 0 && <small className="muted">Loading categories…</small>}
         </div>
       )}
@@ -275,6 +347,7 @@ export default function Products() {
         maxPrice={query.maxPrice}
         onChange={update}
         onPriceRangeChange={updatePrice}
+        mainBrands={mainBrands}
         onClearAll={clearAll}
         activeCount={activeChips.length}
         totalResults={total}

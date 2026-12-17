@@ -445,8 +445,21 @@ footer { background: var(--navy-900); color: var(--on-dark); padding: 48px 0; }
 .category-list { max-height: 320px; }
 .cat-group { display: grid; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--grey-100); }
 .cat-group:last-child { border-bottom: 0; padding-bottom: 0; }
+.cat-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cat-row .cat-top { flex: 1 1 auto; min-width: 0; }
+.cat-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid var(--grey-250); border-radius: var(--radius-full); background: white; color: var(--text-faint); font-size: 11px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.cat-toggle:hover { border-color: var(--primary); color: var(--primary); }
+.cat-toggle svg { transition: transform 0.15s ease; }
+.cat-toggle.open svg { transform: rotate(180deg); }
 .cat-top { font-weight: 700; color: var(--navy-900); }
 .cat-child { padding-left: 24px; }
+/* Quick-filter chips for the main brands */
+.quick-brands { display: grid; gap: 6px; padding-bottom: 4px; }
+.quick-brands-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.quick-brand-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.brand-chip { padding: 4px 10px; border: 1px solid var(--grey-250); border-radius: var(--radius-full); background: white; color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.brand-chip:hover { border-color: var(--primary); color: var(--primary); }
+.brand-chip.active { border-color: var(--primary); background: var(--primary); color: white; }
 .price-box { gap: 12px; }
 .price-inputs { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .price-inputs .currency { font-size: 13px; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }

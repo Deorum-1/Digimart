@@ -162,6 +162,13 @@ export default function Category({ initialCategories, initialData }: { initialCa
   const selectedTags = filters.tag ? filters.tag.split(",").filter(Boolean) : [];
   const inStockOnly = filters.availability === "in_stock";
 
+  // Main brands for the quick-filter chips: most common in current results.
+  const mainBrands = (facets?.brands ?? [])
+    .filter((brand) => brand.count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 8)
+    .map((brand) => brand.name);
+
   const activeChips = [
     ...filterChipLabels({
       selectedBrands,
@@ -289,6 +296,7 @@ export default function Category({ initialCategories, initialData }: { initialCa
           maxPrice={filters.maxPrice}
           onChange={update}
           onPriceRangeChange={updatePrice}
+          mainBrands={mainBrands}
           onClearAll={clearAll}
           activeCount={activeChips.length}
           totalResults={total}

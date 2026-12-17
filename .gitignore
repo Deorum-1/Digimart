@@ -21,6 +21,12 @@ Thumbs.db
 backend/storage/private/
 .neon
 
+# Prisma skills sync output (regenerated on install, not project source)
+backend/.agents/
+backend/.claude/
+backend/.cursor/
+backend/.devin/
+
 # Catalog import artifacts
 backup/
 review/
