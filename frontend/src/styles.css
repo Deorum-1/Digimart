@@ -1140,3 +1140,68 @@ body { font-size: 16px; line-height: 1.5; }
 @media (max-width: 768px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
+
+/* Homepage motion is progressive: content stays visible until observers attach. */
+.home-motion-ready .home-page [data-reveal] {
+  opacity: 0;
+  translate: 0 22px;
+  transition: opacity 620ms cubic-bezier(0.2, 0.7, 0.2, 1), translate 620ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.home-motion-ready .home-page [data-reveal].is-visible {
+  opacity: 1;
+  translate: 0 0;
+}
+.home-motion-ready .home-page [data-reveal-group] > * {
+  opacity: 0;
+  translate: 0 14px;
+  transition: opacity 520ms ease, translate 520ms ease;
+}
+.home-motion-ready .home-page [data-reveal-group].is-visible > * {
+  opacity: 1;
+  translate: 0 0;
+}
+.home-motion-ready .home-page [data-reveal-group].is-visible > :nth-child(2) { transition-delay: 70ms; }
+.home-motion-ready .home-page [data-reveal-group].is-visible > :nth-child(3) { transition-delay: 140ms; }
+.home-motion-ready .home-page [data-reveal-group].is-visible > :nth-child(4) { transition-delay: 210ms; }
+.home-motion-ready .home-page [data-reveal-group].is-visible > :nth-child(5) { transition-delay: 280ms; }
+.home-motion-ready .home-page [data-reveal-group].is-visible > :nth-child(6) { transition-delay: 350ms; }
+.home-motion-ready .home-page [data-reveal-group].is-visible > :nth-child(7) { transition-delay: 420ms; }
+.home-motion-ready .home-page [data-reveal-group].is-visible > :nth-child(8) { transition-delay: 490ms; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-page .procurement-copy > * {
+    animation: home-enter 680ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .home-page .procurement-copy > :nth-child(2) { animation-delay: 90ms; }
+  .home-page .procurement-copy > :nth-child(3) { animation-delay: 170ms; }
+  .home-page .procurement-copy > :nth-child(4) { animation-delay: 250ms; }
+  .home-page .procurement-copy > :nth-child(5) { animation-delay: 330ms; }
+  .home-page .procurement-art .art-switch { animation: home-float 7s ease-in-out infinite; }
+  .home-page .procurement-art .art-server { animation: home-float 8s ease-in-out -2s infinite; }
+  .home-page .procurement-art .art-router { animation: home-float 7.5s ease-in-out -3.5s infinite; }
+
+  @keyframes home-enter {
+    from { opacity: 0; translate: 0 18px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  @keyframes home-float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -10px; }
+  }
+
+  @media (hover: hover) {
+    .home-page .category-tile,
+    .home-page .product-card,
+    .home-page .services-grid article,
+    .home-page .brand-strip-cell {
+      transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+    }
+    .home-page .category-tile:hover,
+    .home-page .product-card:hover,
+    .home-page .services-grid article:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+    .home-page .brand-strip-cell:hover { transform: translateY(-2px); }
+  }
+}

@@ -88,6 +88,38 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
   const [newProducts, setNewProducts] = useState<any[]>(initialNew ?? []);
 
   useEffect(() => {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
+
+    const targets = document.querySelectorAll<HTMLElement>(".home-page [data-reveal]");
+    if (!targets.length) return;
+
+    const root = document.documentElement;
+    root.classList.add("home-motion-ready");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -36px 0px" },
+    );
+
+    targets.forEach((target) => observer.observe(target));
+    return () => {
+      observer.disconnect();
+      root.classList.remove("home-motion-ready");
+    };
+  }, [home]);
+
+  useEffect(() => {
     // Skipped when the data already arrived via getServerSideProps, so the
     // first paint is complete and the page does not shift after hydration.
     if (initialHome) return;
@@ -106,7 +138,7 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
 
   if (!home) {
     return (
-      <main>
+      <main className="home-page">
         <div className="container section"><Spinner /></div>
       </main>
     );
@@ -130,14 +162,14 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
         </div>
       </section>
 
-      <section className="container trust-grid" aria-label="Digimart advantages">
+      <section className="container trust-grid" aria-label="Digimart advantages" data-reveal data-reveal-group>
         <article><strong>Fast sourcing</strong><span>Verified suppliers</span></article>
         <article><strong>B2B pricing</strong><span>Volume and contract options</span></article>
         <article><strong>Technical support</strong><span>Pre-sales assistance</span></article>
         <article><strong>Secure checkout</strong><span>Protected payments</span></article>
       </section>
 
-      <section className="container section" aria-label="Shop by category">
+      <section className="container section" aria-label="Shop by category" data-reveal>
         <div className="section-heading">
           <div>
             <span className="eyebrow">Categories</span>
@@ -145,7 +177,7 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
           </div>
           <Link href="/products">All products</Link>
         </div>
-        <div className="category-tiles">
+        <div className="category-tiles" data-reveal data-reveal-group>
           {categories.slice(0, 10).map((category) => (
             <Link key={category.id} className="category-tile" href={`/categories/${category.slug}`}>
               {(() => {
@@ -164,7 +196,7 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
       </section>
 
       {featuredProducts.length > 0 && (
-        <section className="container section" aria-label="Featured products">
+        <section className="container section" aria-label="Featured products" data-reveal>
           <div className="section-heading">
             <div>
               <span className="eyebrow">Picked for you</span>
@@ -172,14 +204,14 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
             </div>
             <Link href="/products">View all</Link>
           </div>
-          <div className="product-grid">
+          <div className="product-grid" data-reveal data-reveal-group>
             {featuredProducts.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
         </section>
       )}
 
       {newProducts.length > 0 && (
-        <section className="container section" aria-label="New arrivals">
+        <section className="container section" aria-label="New arrivals" data-reveal>
           <div className="section-heading">
             <div>
               <span className="eyebrow">Just landed</span>
@@ -187,14 +219,14 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
             </div>
             <Link href="/products?sort=newest">View all</Link>
           </div>
-          <div className="product-grid">
+          <div className="product-grid" data-reveal data-reveal-group>
             {newProducts.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
         </section>
       )}
 
       {brandStrip.length > 0 && (
-        <section className="container section" aria-label="Shop by brand">
+        <section className="container section" aria-label="Shop by brand" data-reveal>
           <div className="section-heading">
             <div>
               <span className="eyebrow">Global brands</span>
@@ -202,7 +234,7 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
             </div>
             <Link href="/brands">All brands</Link>
           </div>
-          <div className="brand-strip">
+          <div className="brand-strip" data-reveal data-reveal-group>
             {brandStrip.map((brand) => (
               <Link key={brand.name} className="brand-strip-cell" href={`/brands/${brandSlug(brand.name)}`}>
                 <img src={brand.logo} alt={`${brand.name} logo`} loading="lazy" />
@@ -212,14 +244,14 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
         </section>
       )}
 
-      <section className="container section services-band" aria-label="Digimart services">
+      <section className="container section services-band" aria-label="Digimart services" data-reveal>
         <div className="section-heading">
           <div>
             <span className="eyebrow">HubCare services</span>
             <h2>Achieve more with Digimart</h2>
           </div>
         </div>
-        <div className="services-grid">
+        <div className="services-grid" data-reveal data-reveal-group>
           <article>
             <strong>Reliable nationwide supply</strong>
             <p>A stocked supply chain for easy IT hardware and product purchases, delivered across Nigeria.</p>
@@ -238,7 +270,7 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
         </div>
       </section>
 
-      <section className="quote-section" id="quote">
+      <section className="quote-section" id="quote" data-reveal>
         <div className="container quote-grid">
           <div>
             <span className="eyebrow light">Procurement desk</span>
@@ -249,7 +281,7 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
         </div>
       </section>
 
-      <section className="container about-block" id="about">
+      <section className="container about-block" id="about" data-reveal>
         <h2>Digimart: your digital store for enterprise technology</h2>
         <p>
           Digimart helps businesses, schools and public institutions across Nigeria buy
@@ -261,7 +293,7 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
       </section>
 
       {faqs.length > 0 && (
-        <section className="container section" id="faq">
+        <section className="container section" id="faq" data-reveal>
           <div className="section-heading">
             <div>
               <span className="eyebrow">Good to know</span>
