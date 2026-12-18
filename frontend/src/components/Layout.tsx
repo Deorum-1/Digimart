@@ -34,50 +34,104 @@ function PersonIcon() {
   );
 }
 
+function InquiryIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z" />
+    </svg>
+  );
+}
+
 function AccountMenu({ cartCount, onOpenCart }) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
+  const inquiryLink = (
+    <Link className="header-action" href="/quote">
+      <InquiryIcon />
+      <span>Inquiry</span>
+    </Link>
+  );
+
   const cartButton = (
-    <button type="button" className="cart-btn icon-btn" onClick={onOpenCart} aria-label="Cart">
+    <button type="button" className="header-action cart-btn" onClick={onOpenCart} aria-label="Shopping Cart">
       <CartIcon />
-      {cartCount > 0 && <span>{cartCount}</span>}
+      <span>Shopping Cart</span>
+      {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
     </button>
   );
 
   const wishlistLink = (
-    <Link className="cart-btn icon-btn wishlist-btn" href="/account/wishlist" aria-label="Wishlist">
+    <Link className="header-action wishlist-btn" href="/account/wishlist">
       <HeartIcon />
+      <span>Wishlist</span>
     </Link>
   );
 
   if (!user) {
     return (
       <div className="nav-actions nav-account">
-        {wishlistLink}
+        {inquiryLink}
         {cartButton}
-        <Link className="signup-link" href="/register">Create account</Link>
-        <Link className="icon-btn account-icon" href="/login" aria-label="Account">
-          <PersonIcon />
-        </Link>
+        {wishlistLink}
+        <div
+          className="account-dropdown"
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            className="header-action account-icon"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            <PersonIcon />
+            <span>Login</span>
+          </button>
+          {open && (
+            <div className="account-menu guest-account-menu" role="menu">
+              <Link className="account-menu-cta account-menu-primary" href="/login" role="menuitem" onClick={() => setOpen(false)}>
+                Log In
+              </Link>
+              <Link className="account-menu-cta account-menu-secondary" href="/register" role="menuitem" onClick={() => setOpen(false)}>
+                Create Account
+              </Link>
+              <div className="account-menu-links">
+                <Link href="/account" role="menuitem" onClick={() => setOpen(false)}>Account Center</Link>
+                <Link href="/account/orders" role="menuitem" onClick={() => setOpen(false)}>My Orders</Link>
+                <Link href="/track" role="menuitem" onClick={() => setOpen(false)}>Track Order</Link>
+                <Link href="/account/wishlist" role="menuitem" onClick={() => setOpen(false)}>Wishlist</Link>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="nav-actions nav-account">
-      {wishlistLink}
+      {inquiryLink}
       {cartButton}
+      {wishlistLink}
       <button
         type="button"
-        className="icon-btn account-icon"
+        className="header-action account-icon"
         aria-label="Account menu"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         <PersonIcon />
+        <span>Account</span>
       </button>
       {open && (
         <div className="account-menu" role="menu" onMouseLeave={() => setOpen(false)}>
@@ -886,9 +940,7 @@ function StickyHeader({ search, setSearch, submitSearch, cartCount, onOpenCart }
         </form>
         <div className="sticky-actions">
           <Link className="sticky-action" href="/quote">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z" />
-            </svg>
+            <InquiryIcon />
             <span className="sticky-label">Inquiry</span>
           </Link>
           <button type="button" className="sticky-action" onClick={onOpenCart}>
@@ -896,6 +948,10 @@ function StickyHeader({ search, setSearch, submitSearch, cartCount, onOpenCart }
             <span className="sticky-label">Shopping Cart</span>
             {cartCount > 0 && <span className="sticky-badge">{cartCount}</span>}
           </button>
+          <Link className="sticky-action" href="/account/wishlist" aria-label="Wishlist">
+            <HeartIcon />
+            <span className="sticky-label">Wishlist</span>
+          </Link>
           {user ? (
             <Link className="sticky-action" href="/account" aria-label="Account">
               <PersonIcon />
