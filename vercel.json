@@ -1,32 +1,3 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "backend": {
-      "root": "backend",
-      "framework": "express",
-      "entrypoint": "src/server.ts"
-    },
-    "frontend": {
-      "root": "frontend",
-      "framework": "nextjs"
-    },
-    "admin-frontend": {
-      "root": "admin-frontend",
-      "framework": "nextjs"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": { "service": "backend" }
-    },
-    {
-      "source": "/admin/(.*)",
-      "destination": { "service": "admin-frontend" }
-    },
-    {
-      "source": "/(.*)",
-      "destination": { "service": "frontend" }
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json"
 }
