@@ -1,10 +1,19 @@
 import "dotenv/config";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 
+const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+if (!testDatabaseUrl) {
+  throw new Error(
+    "TEST_DATABASE_URL must point to the dedicated local test database",
+  );
+}
+
+process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = "test";
 
 type SearchResponse = {
@@ -24,10 +33,97 @@ type SearchResponse = {
   message?: string;
 };
 
-const qs = (params: Record<string, string>) => new URLSearchParams(params).toString();
+const qs = (params: Record<string, string>) =>
+  new URLSearchParams(params).toString();
 
 test("product search: filters, sorting, pagination and facets", async () => {
+  const { db } = await import("../src/prisma/db.js");
   const { app } = await import("../src/server.js");
+  const suffix = randomUUID().slice(0, 8);
+
+  // Create the fixtures this test relies on in the dedicated test database, so
+  // it does not depend on a developer's imported catalog. They are removed
+  // again in the finally block below.
+  const categoryParent = await db.orm.public.Category.create({
+    name: `Search Test Parent ${suffix}`,
+    slug: `search-test-parent-${suffix}`,
+    isActive: true,
+    sortOrder: 0,
+  });
+  const categoryChild = await db.orm.public.Category.create({
+    name: `Search Test Child ${suffix}`,
+    slug: `search-test-child-${suffix}`,
+    parentId: categoryParent.id,
+    isActive: true,
+    sortOrder: 0,
+  });
+  const brandA = await db.orm.public.Brand.create({
+    name: `Search Test Brand A ${suffix}`,
+    slug: `search-test-brand-a-${suffix}`,
+  });
+  const brandB = await db.orm.public.Brand.create({
+    name: `Search Test Brand B ${suffix}`,
+    slug: `search-test-brand-b-${suffix}`,
+  });
+  const createdProductIds: string[] = [];
+  const createProduct = async (input: {
+    name: string;
+    sku: string;
+    slug: string;
+    brand: string;
+    brandId: string;
+    categoryId: string;
+    price: string;
+    stock: number;
+    condition?: string;
+  }) => {
+    const product = await db.orm.public.Product.create({
+      name: input.name,
+      sku: input.sku,
+      slug: input.slug,
+      brand: input.brand,
+      brandId: input.brandId,
+      categoryId: input.categoryId,
+      price: input.price,
+      stock: input.stock,
+      condition: input.condition ?? "NEW",
+      isActive: true,
+    });
+    createdProductIds.push(product.id);
+    return product;
+  };
+  await createProduct({
+    name: "Search Test Router A1",
+    sku: `ST-${suffix}-A1`,
+    slug: `st-${suffix}-a1`,
+    brand: brandA.name,
+    brandId: brandA.id,
+    categoryId: categoryChild.id,
+    price: "120000.00",
+    stock: 5,
+  });
+  await createProduct({
+    name: "Search Test Router A2",
+    sku: `ST-${suffix}-A2`,
+    slug: `st-${suffix}-a2`,
+    brand: brandA.name,
+    brandId: brandA.id,
+    categoryId: categoryChild.id,
+    price: "240000.00",
+    stock: 0,
+  });
+  await createProduct({
+    name: "Search Test Switch B1",
+    sku: `ST-${suffix}-B1`,
+    slug: `st-${suffix}-b1`,
+    brand: brandB.name,
+    brandId: brandB.id,
+    categoryId: categoryParent.id,
+    price: "480000.00",
+    stock: 3,
+    condition: "REFURBISHED",
+  });
+
   const server = createServer(app);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -36,106 +132,181 @@ test("product search: filters, sorting, pagination and facets", async () => {
   const baseUrl = `http://127.0.0.1:${address.port}`;
   const search = async (query: string): Promise<SearchResponse> => {
     const response = await fetch(`${baseUrl}/api/products/search?${query}`);
-    return { status: response.status, ...(await response.json()) } as SearchResponse & { status: number };
+    return {
+      status: response.status,
+      ...(await response.json()),
+    } as SearchResponse & { status: number };
   };
 
   try {
+    // Scope every assertion to the fixtures' parent category so existing
+    // catalog data in the test database cannot affect counts.
+    const category = categoryParent.slug;
+
     // Baseline: newest sort, active products only.
-    const baseline = await search(qs({ sort: "newest", pageSize: "24" }));
+    const baseline = await search(
+      qs({ category, sort: "newest", pageSize: "24" }),
+    );
     assert.equal(baseline.success, true);
-    assert.ok(baseline.total > 0, "catalogue should not be empty");
+    assert.equal(
+      baseline.total,
+      3,
+      "fixture category should hold exactly the three fixture products",
+    );
     assert.equal(baseline.page, 1);
     assert.equal(baseline.pageSize, 24);
-    assert.ok(baseline.facets.brands.length > 0);
+    assert.equal(baseline.facets.brands.length, 2);
     assert.ok(baseline.facets.priceRange.max >= baseline.facets.priceRange.min);
 
     // Each filter alone.
-    const topBrand = baseline.facets.brands[0].name;
-    const brandOnly = await search(qs({ brand: topBrand, pageSize: "24" }));
-    assert.ok(brandOnly.total > 0);
-    assert.ok(brandOnly.products.every((product) => (product.brand ?? "").toLowerCase() === topBrand.toLowerCase()));
-
-    const stockOnly = await search(qs({ availability: "in_stock", pageSize: "24" }));
-    assert.equal(stockOnly.total, baseline.facets.inStock);
-    assert.ok(stockOnly.total <= baseline.total);
-
-    const newestIds = baseline.products.map((product) => product.id);
-    const priceAsc = await search(qs({ sort: "price_asc", pageSize: "24" }));
-    const prices = priceAsc.products.map((product) => Number(product.price));
-    assert.deepEqual(prices, [...prices].sort((a, b) => a - b), "price_asc must sort ascending");
-
-    // Combined: two brands plus a price range.
-    const [brandA, brandB] = baseline.facets.brands.slice(0, 2).map((brand) => brand.name);
-    const mid = Math.max(1, Math.floor((baseline.facets.priceRange.min + baseline.facets.priceRange.max) / 4));
-    const combined = await search(qs({ brand: `${brandA},${brandB}`, minPrice: "0", maxPrice: String(mid * 10), pageSize: "24" }));
-    assert.ok(combined.total <= baseline.total);
+    const brandOnly = await search(
+      qs({ category, brand: brandA.name, pageSize: "24" }),
+    );
+    assert.equal(brandOnly.total, 2);
     assert.ok(
-      combined.products.every(
-        (product) => Number(product.price) <= mid * 10
-          && [brandA.toLowerCase(), brandB.toLowerCase()].includes((product.brand ?? "").toLowerCase()),
+      brandOnly.products.every(
+        (product) =>
+          (product.brand ?? "").toLowerCase() === brandA.name.toLowerCase(),
       ),
     );
 
-    // Descendant categories: a sub-category with products returns them, and a
-    // parent category must include at least everything its child has.
-    const categoriesResponse = await fetch(`${baseUrl}/api/categories`);
-    const categoriesBody = (await categoriesResponse.json()) as { data: { id: string; name: string; slug: string; parentId: string | null }[] };
-    const children = categoriesBody.data.filter((entry) => entry.parentId && entry.slug);
-    let parentChecked = false;
-    for (const child of children) {
-      const childResult = await search(qs({ category: child.slug, pageSize: "12" }));
-      if (childResult.total === 0) continue;
-      const parent = categoriesBody.data.find((entry) => entry.id === child.parentId);
-      if (!parent?.slug) continue;
-      const parentResult = await search(qs({ category: parent.slug, pageSize: "12" }));
-      assert.ok(
-        parentResult.total >= childResult.total,
-        `parent ${parent.slug} (${parentResult.total}) must include child ${child.slug} (${childResult.total})`,
-      );
-      parentChecked = true;
-      break;
-    }
-    assert.ok(parentChecked, "at least one populated sub-category should exist to verify subtree filtering");
+    const stockOnly = await search(
+      qs({ category, availability: "in_stock", pageSize: "24" }),
+    );
+    assert.equal(stockOnly.total, 2);
+    assert.ok(
+      stockOnly.products.every((product) => product.sku !== `ST-${suffix}-A2`),
+    );
+
+    const priceAsc = await search(
+      qs({ category, sort: "price_asc", pageSize: "24" }),
+    );
+    const prices = priceAsc.products.map((product) => Number(product.price));
+    assert.deepEqual(
+      prices,
+      [...prices].sort((a, b) => a - b),
+      "price_asc must sort ascending",
+    );
+
+    // Combined: two brands plus a price range.
+    const combined = await search(
+      qs({
+        category,
+        brand: `${brandA.name},${brandB.name}`,
+        minPrice: "0",
+        maxPrice: "300000",
+        pageSize: "24",
+      }),
+    );
+    assert.equal(combined.total, 2);
+    assert.ok(
+      combined.products.every(
+        (product) =>
+          Number(product.price) <= 300000 &&
+          [brandA.name.toLowerCase(), brandB.name.toLowerCase()].includes(
+            (product.brand ?? "").toLowerCase(),
+          ),
+      ),
+    );
+
+    // Descendant categories: the parent must include everything its child has.
+    const childResult = await search(
+      qs({ category: categoryChild.slug, pageSize: "12" }),
+    );
+    const parentResult = await search(
+      qs({ category: categoryParent.slug, pageSize: "12" }),
+    );
+    assert.equal(childResult.total, 2);
+    assert.ok(
+      parentResult.total >= childResult.total,
+      `parent ${categoryParent.slug} (${parentResult.total}) must include child ${categoryChild.slug} (${childResult.total})`,
+    );
 
     // Facet counts: brand counts match the total when that brand is the only filter.
-    const facetBrand = baseline.facets.brands.find((brand) => brand.count > 0);
-    if (facetBrand) {
-      const facetCheck = await search(qs({ brand: facetBrand.name, pageSize: "12" }));
-      assert.equal(facetCheck.total, facetBrand.count);
-    }
+    const facetBrand = baseline.facets.brands.find(
+      (brand) => brand.name === brandA.name,
+    );
+    assert.ok(facetBrand, "brand A facet should be present");
+    assert.equal(facetBrand.count, 2);
+    const facetCheck = await search(
+      qs({ category, brand: facetBrand.name, pageSize: "12" }),
+    );
+    assert.equal(facetCheck.total, facetBrand.count);
+
     // The in-stock facet uses every other filter but not availability itself.
-    assert.equal(typeof baseline.facets.inStock, "number");
-    assert.ok(baseline.facets.inStock >= 0);
+    assert.equal(baseline.facets.inStock, 2);
 
     // Zero results.
-    const none = await search(qs({ q: "zzz-no-such-product-zzz", pageSize: "24" }));
+    const none = await search(
+      qs({ q: "zzz-no-such-product-zzz", pageSize: "24" }),
+    );
     assert.equal(none.total, 0);
     assert.equal(none.products.length, 0);
 
     // Invalid parameters: unknown sort and bad pageSize must 400.
     const badSort = await fetch(`${baseUrl}/api/products/search?sort=hack`);
     assert.equal(badSort.status, 400);
-    const badPageSize = await fetch(`${baseUrl}/api/products/search?pageSize=13`);
+    const badPageSize = await fetch(
+      `${baseUrl}/api/products/search?pageSize=13`,
+    );
     assert.equal(badPageSize.status, 400);
     const badPage = await fetch(`${baseUrl}/api/products/search?page=0`);
     assert.equal(badPage.status, 400);
 
     // Sort stability across pages: page 1 and page 2 must not overlap.
     const pageSize = 12;
-    const page1 = await search(qs({ sort: "price_asc", pageSize: String(pageSize), page: "1" }));
-    const page2 = await search(qs({ sort: "price_asc", pageSize: String(pageSize), page: "2" }));
+    const page1 = await search(
+      qs({
+        category,
+        sort: "price_asc",
+        pageSize: String(pageSize),
+        page: "1",
+      }),
+    );
+    const page2 = await search(
+      qs({
+        category,
+        sort: "price_asc",
+        pageSize: String(pageSize),
+        page: "2",
+      }),
+    );
     const page1Ids = new Set(page1.products.map((product) => product.id));
     for (const product of page2.products) {
-      assert.ok(!page1Ids.has(product.id), "pages must not overlap under a stable sort");
+      assert.ok(
+        !page1Ids.has(product.id),
+        "pages must not overlap under a stable sort",
+      );
     }
-    if (page1.products.length === pageSize && page2.products.length > 0) {
-      assert.ok(Number(page1.products[pageSize - 1].price) <= Number(page2.products[0].price));
-    }
+
+    // An out-of-range page returns no rows but still reports the real total.
+    const outOfRange = await search(
+      qs({ category, sort: "price_asc", pageSize: "12", page: "9" }),
+    );
+    assert.equal(outOfRange.products.length, 0);
+    assert.equal(outOfRange.total, 3);
+    assert.equal(outOfRange.pagination.totalPages, 1);
+
+    // Text search still computes facets (not cached, but populated).
+    const textSearch = await search(
+      qs({ category, q: "router", pageSize: "24" }),
+    );
+    assert.equal(textSearch.total, 2);
+    assert.equal(textSearch.facets.brands.length, 1);
+    assert.equal(textSearch.facets.inStock, 1);
 
     // pageSize legacy alias mapping.
     const legacy = await search(qs({ limit: "20" }));
     assert.equal(legacy.pageSize, 24);
   } finally {
     server.close();
+    // Remove the fixtures so the test database is left as it was found.
+    for (const id of createdProductIds) {
+      await db.orm.public.Product.where({ id }).delete();
+    }
+    await db.orm.public.Brand.where({ id: brandA.id }).delete();
+    await db.orm.public.Brand.where({ id: brandB.id }).delete();
+    await db.orm.public.Category.where({ id: categoryChild.id }).delete();
+    await db.orm.public.Category.where({ id: categoryParent.id }).delete();
   }
 });

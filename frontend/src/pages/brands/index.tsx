@@ -8,11 +8,13 @@ import { brandArt } from "../../lib/images";
 export default function Brands() {
   const [brands, setBrands] = useState<any[]>(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     api("/api/brands")
       .then((body: any) => setBrands(body?.data ?? []))
-      .catch((err: any) => setError(err.message));
+      .catch((err: any) => setError(err.message))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -24,9 +26,9 @@ export default function Brands() {
       </nav>
       <h1>Shop by brand</h1>
       <ErrorNote error={error} />
-      {brands === null ? (
+      {loading ? (
         <Spinner />
-      ) : brands.length === 0 ? (
+      ) : brands === null ? null : brands.length === 0 ? (
         <p className="muted">No brands listed yet.</p>
       ) : (
         <div className="subcategory-grid">

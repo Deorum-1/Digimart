@@ -48,39 +48,60 @@ function transceiverBucket(name) {
   return 'SFP Transceivers';
 }
 
-const TRANSCEIVER_EVIDENCE = /transceiver|\bsfp|\bqsfp|\bxfp|\bgbic|\bdac\b|\baoc\b|direct attach|twinax/i;
+// PostgreSQL word boundaries: \m = start of word, \M = end of word. A JS-style
+// \b is interpreted as backspace by PostgreSQL, so it is not used here.
+const TRANSCEIVER_EVIDENCE = /transceiver|\msfp|\mqsfp|\mxfp|\mgbic|\mdac\M|\maoc\M|direct attach|twinax/i;
 
 (async () => {
   const stats = { created: [], moved: {} };
-  const move = (bucket, productIds) => {
-    if (!productIds.length) return;
-    stats.moved[bucket] = (stats.moved[bucket] ?? 0) + productIds.length;
-    return pool.query(
-      `UPDATE "Product" SET "categoryId" = $1, "updatedAt" = now() WHERE id = ANY($2)`,
-      [bucket.id, productIds],
+  const move = async (bucket, entries) => {
+    if (!entries.length) return;
+    // Only move products whose category is still the one they were selected
+    // from; a concurrent reclassification must not be overwritten.
+    const ids = entries.map((entry) => entry.id);
+    const fromIds = [...new Set(entries.map((entry) => entry.categoryId))];
+    const result = await pool.query(
+      `UPDATE "Product" SET "categoryId" = $1, "updatedAt" = now()
+       WHERE id = ANY($2) AND "categoryId" = ANY($3)`,
+      [bucket.id, ids, fromIds],
     );
+    const moved = result.rowCount ?? 0;
+    if (moved > 0) stats.moved[bucket] = (stats.moved[bucket] ?? 0) + moved;
+    return moved;
   };
 
   // ---- Transceivers ----
   const trans = await topId('Transceivers');
   if (trans) {
     const acc = await topId('Accessories');
-    const source = acc
-      ? await pool.query(
-          `SELECT id, name FROM "Product" WHERE "categoryId" = $1 AND "isActive" = true AND name ~* $2`,
-          [acc, TRANSCEIVER_EVIDENCE.source],
-        )
-      : { rows: [] };
+    const children = await pool.query(`SELECT id FROM "Category" WHERE "parentId" = $1`, [trans]);
+    const childIds = children.rows.map((row) => row.id);
+    const params = [TRANSCEIVER_EVIDENCE.source];
+    // Direct members of Transceivers plus matching Accessories rows, excluding
+    // anything already filed under one of Transceivers' children.
+    let selector = `SELECT id, name, "categoryId" FROM "Product" WHERE "isActive" = true AND name ~* $1`;
+    if (acc) {
+      selector += ` AND ("categoryId" = $2 OR "categoryId" = $3)`;
+      params.push(acc, trans);
+    } else {
+      selector += ` AND "categoryId" = $2`;
+      params.push(trans);
+    }
+    if (childIds.length) {
+      selector += ` AND NOT ("categoryId" = ANY($4::uuid[]))`;
+      params.push(childIds);
+    }
+    const source = await pool.query(selector, params);
     const buckets = new Map();
     for (const p of source.rows) {
       const bucketName = transceiverBucket(p.name);
       if (!buckets.has(bucketName)) buckets.set(bucketName, []);
-      buckets.get(bucketName).push(p.id);
+      buckets.get(bucketName).push({ id: p.id, categoryId: p.categoryId });
     }
-    for (const [bucketName, ids] of buckets) {
+    for (const [bucketName, entries] of buckets) {
       const childId = await ensureChild(trans, bucketName);
-      await move({ id: childId }, ids);
-      stats.created.push(`${bucketName} (${ids.length} products)`);
+      const moved = await move({ id: childId }, entries);
+      stats.created.push(`${bucketName} (${moved} products)`);
     }
   }
 
@@ -88,26 +109,38 @@ const TRANSCEIVER_EVIDENCE = /transceiver|\bsfp|\bqsfp|\bxfp|\bgbic|\bdac\b|\bao
   const modules = await topId('Modules & Cards');
   if (modules) {
     const acc = await topId('Accessories');
-    if (acc) {
-      // non-transceiver module/card items left on Accessories
-      const rows = await pool.query(
-        `SELECT id, name FROM "Product"
-         WHERE "categoryId" = $1 AND "isActive" = true
+    const moduleChildren = await pool.query(`SELECT id FROM "Category" WHERE "parentId" = $1`, [modules]);
+    const moduleChildIds = moduleChildren.rows.map((row) => row.id);
+    const moduleParams = [TRANSCEIVER_EVIDENCE.source];
+    // Direct members of Modules & Cards plus matching Accessories rows, but
+    // never products already filed under one of Modules & Cards' children.
+    let moduleSelector = `SELECT id, name, "categoryId" FROM "Product"
+         WHERE "isActive" = true
            AND (name ILIKE '%line card%' OR name ILIKE '%module%')
-           AND NOT (name ~* $2)`,
-        [acc, TRANSCEIVER_EVIDENCE.source],
-      );
-      const lineCards = [], stack = [], netMod = [];
-      for (const p of rows.rows) {
-        const n = p.name.toLowerCase();
-        if (/line card/.test(n)) lineCards.push(p.id);
-        else if (/stack(ing)? module/.test(n)) stack.push(p.id);
-        else netMod.push(p.id);
-      }
-      if (lineCards.length) { const id = await ensureChild(modules, 'Line Cards'); await move({ id }, lineCards); stats.created.push(`Line Cards (${lineCards.length})`); }
-      if (stack.length) { const id = await ensureChild(modules, 'Stacking Modules'); await move({ id }, stack); stats.created.push(`Stacking Modules (${stack.length})`); }
-      if (netMod.length) { const id = await ensureChild(modules, 'Network Modules'); await move({ id }, netMod); stats.created.push(`Network Modules (${netMod.length})`); }
+           AND NOT (name ~* $1)`;
+    if (acc) {
+      moduleSelector += ` AND ("categoryId" = $2 OR "categoryId" = $3)`;
+      moduleParams.push(acc, modules);
+    } else {
+      moduleSelector += ` AND "categoryId" = $2`;
+      moduleParams.push(modules);
     }
+    if (moduleChildIds.length) {
+      moduleSelector += ` AND NOT ("categoryId" = ANY($4::uuid[]))`;
+      moduleParams.push(moduleChildIds);
+    }
+    const rows = await pool.query(moduleSelector, moduleParams);
+    const lineCards = [], stack = [], netMod = [];
+    for (const p of rows.rows) {
+      const entry = { id: p.id, categoryId: p.categoryId };
+      const n = p.name.toLowerCase();
+      if (/line card/.test(n)) lineCards.push(entry);
+      else if (/stack(ing)? module/.test(n)) stack.push(entry);
+      else netMod.push(entry);
+    }
+    if (lineCards.length) { const id = await ensureChild(modules, 'Line Cards'); const moved = await move({ id }, lineCards); stats.created.push(`Line Cards (${moved})`); }
+    if (stack.length) { const id = await ensureChild(modules, 'Stacking Modules'); const moved = await move({ id }, stack); stats.created.push(`Stacking Modules (${moved})`); }
+    if (netMod.length) { const id = await ensureChild(modules, 'Network Modules'); const moved = await move({ id }, netMod); stats.created.push(`Network Modules (${moved})`); }
   }
 
   // ---- Laptops ----
@@ -116,17 +149,25 @@ const TRANSCEIVER_EVIDENCE = /transceiver|\bsfp|\bqsfp|\bxfp|\bgbic|\bdac\b|\bao
     const inspiron = await ensureChild(laptops, 'Dell Inspiron Laptops');
     const vostro = await ensureChild(laptops, 'Dell Vostro Laptops');
     stats.created.push('Dell Inspiron Laptops', 'Dell Vostro Laptops');
+    // Only direct members of Laptops that look like laptop models; accessories
+    // (chargers, docks, covers) are left in their own categories.
     const rows = await pool.query(
-      `SELECT id, name FROM "Product" WHERE "isActive" = true AND name ILIKE '%laptop%'`,
+      `SELECT id, name, "categoryId" FROM "Product"
+       WHERE "isActive" = true
+         AND "categoryId" = $1
+         AND name ILIKE '%laptop%'
+         AND name ~* '(inspiron|vostro|latitude|thinkpad|elitebook|probook|notebook)'`,
+      [laptops],
     );
     const toInspiron = [], toVostro = [];
     for (const p of rows.rows) {
+      const entry = { id: p.id, categoryId: p.categoryId };
       const n = p.name.toLowerCase();
-      if (/inspiron/.test(n)) toInspiron.push(p.id);
-      else if (/vostro/.test(n)) toVostro.push(p.id);
+      if (/inspiron/.test(n)) toInspiron.push(entry);
+      else if (/vostro/.test(n)) toVostro.push(entry);
     }
-    if (toInspiron.length) { await move({ id: inspiron }, toInspiron); stats.created.push(`Inspiron remap (${toInspiron.length})`); }
-    if (toVostro.length) { await move({ id: vostro }, toVostro); stats.created.push(`Vostro remap (${toVostro.length})`); }
+    if (toInspiron.length) { const moved = await move({ id: inspiron }, toInspiron); stats.created.push(`Inspiron remap (${moved})`); }
+    if (toVostro.length) { const moved = await move({ id: vostro }, toVostro); stats.created.push(`Vostro remap (${moved})`); }
   }
 
   // ---- Report ----

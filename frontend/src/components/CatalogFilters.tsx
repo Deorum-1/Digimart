@@ -55,6 +55,11 @@ type CatalogFiltersProps = {
   minPrice: string;
   maxPrice: string;
   onChange: (key: string, value: string) => void;
+  // Commit both price bounds in a single URL update, so the second bound cannot
+  // overwrite the first with a stale snapshot.
+  onPriceRangeChange?: (next: { minPrice: string; maxPrice: string }) => void;
+  // Main brands shown as quick-filter chips above the full brand list.
+  mainBrands?: string[];
   onClearAll: () => void;
   activeCount: number;
   totalResults: number;
@@ -75,6 +80,8 @@ export default function CatalogFilters({
   minPrice,
   maxPrice,
   onChange,
+  onPriceRangeChange,
+  mainBrands = [],
   onClearAll,
   activeCount,
   totalResults,
@@ -90,12 +97,80 @@ export default function CatalogFilters({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [brandQuery, setBrandQuery] = useState("");
   const [showAllBrands, setShowAllBrands] = useState(false);
+  const filterButtonRef = useRef<HTMLButtonElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+
+  // Keyboard focus lifecycle for the mobile filter dialog: move focus in when
+  // opened, keep Tab inside, close on Escape, and restore focus on dismissal.
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    const focusable = () =>
+      Array.from(
+        sheet.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute("disabled") && element.offsetParent !== null);
+    const initial = focusable()[0];
+    initial?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setSheetOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (active === first || !sheet.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      filterButtonRef.current?.focus();
+    };
+  }, [sheetOpen]);
 
   // Price inputs debounce 400ms before they hit the URL.
   const [priceDraft, setPriceDraft] = useState({ min: minPrice, max: maxPrice });
   const priceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Latest values for the debounced callback, so a draft retained across a
+  // re-render applies against the current state rather than a stale closure.
+  const latestPriceDraft = useRef(priceDraft);
+  latestPriceDraft.current = priceDraft;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const onPriceRangeChangeRef = useRef(onPriceRangeChange);
+  onPriceRangeChangeRef.current = onPriceRangeChange;
+
+  const cancelPendingPrice = () => {
+    if (priceTimer.current) {
+      clearTimeout(priceTimer.current);
+      priceTimer.current = null;
+    }
+  };
+
   useEffect(() => {
     setPriceDraft({ min: minPrice, max: maxPrice });
+  }, [minPrice, maxPrice]);
+
+  // Cancel a pending debounce when the filter state is reset externally
+  // (Clear all, navigation) or when the component unmounts.
+  useEffect(() => cancelPendingPrice, []);
+  useEffect(() => {
+    cancelPendingPrice();
   }, [minPrice, maxPrice]);
 
   const applyPriceDraft = (next: { min: string; max: string }) => {
@@ -112,15 +187,28 @@ export default function CatalogFilters({
       max = swap;
       setPriceDraft({ min, max });
     }
-    onChange("minPrice", min);
-    onChange("maxPrice", max);
+    if (onPriceRangeChangeRef.current) {
+      onPriceRangeChangeRef.current({ minPrice: min, maxPrice: max });
+    } else {
+      onChangeRef.current("minPrice", min);
+      onChangeRef.current("maxPrice", max);
+    }
   };
 
   const onPriceChange = (key: "min" | "max", value: string) => {
-    const next = { ...priceDraft, [key]: value };
+    const next = { ...latestPriceDraft.current, [key]: value };
     setPriceDraft(next);
-    if (priceTimer.current) clearTimeout(priceTimer.current);
-    priceTimer.current = setTimeout(() => applyPriceDraft(next), 400);
+    latestPriceDraft.current = next;
+    cancelPendingPrice();
+    priceTimer.current = setTimeout(() => {
+      priceTimer.current = null;
+      applyPriceDraft(latestPriceDraft.current);
+    }, 400);
+  };
+
+  const handleClearAll = () => {
+    cancelPendingPrice();
+    onClearAll();
   };
 
   // Merge facet brands with the selected ones (a selected brand may have a
@@ -285,6 +373,7 @@ export default function CatalogFilters({
         )}
       </section>
 
+      {(mainBrands.length > 0 || brandList.length > 0) && (
       <section className="acc-section">
         <button
           type="button"
@@ -297,6 +386,27 @@ export default function CatalogFilters({
         </button>
         {openSections.brand && (
           <div className="acc-body">
+            {mainBrands.length > 0 && (
+              <div className="quick-brands" aria-label="Main brands">
+                <small className="muted quick-brands-label">Popular brands</small>
+                <div className="quick-brand-chips">
+                  {mainBrands.map((name) => {
+                    const checked = selectedBrands.includes(name);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        className={checked ? "brand-chip active" : "brand-chip"}
+                        aria-pressed={checked}
+                        onClick={() => toggleBrand(name)}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             {manyBrands && (
               <input
                 type="search"
@@ -340,6 +450,7 @@ export default function CatalogFilters({
           </div>
         )}
       </section>
+      )}
 
       {(facets?.tags?.length ?? 0) > 0 && (
         <section className="acc-section">
@@ -386,6 +497,7 @@ export default function CatalogFilters({
 
       <button
         type="button"
+        ref={filterButtonRef}
         className="mobile-filter-btn"
         aria-expanded={sheetOpen}
         aria-haspopup="dialog"
@@ -398,6 +510,7 @@ export default function CatalogFilters({
       {sheetOpen && (
         <div className="bottom-sheet-overlay" onClick={() => setSheetOpen(false)}>
           <div
+            ref={sheetRef}
             className="bottom-sheet"
             role="dialog"
             aria-modal="true"
@@ -420,7 +533,7 @@ export default function CatalogFilters({
             </div>
             <div className="bottom-sheet-body">{groups}</div>
             <div className="bottom-sheet-foot">
-              <button type="button" className="sheet-btn ghost" onClick={onClearAll}>
+              <button type="button" className="sheet-btn ghost" onClick={handleClearAll}>
                 Clear all
               </button>
               <button type="button" className="sheet-btn primary" onClick={() => setSheetOpen(false)}>

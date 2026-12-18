@@ -1,12 +1,12 @@
 import { formatNaira } from "../lib/api.js";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 
 export function ProductCard({ product }) {
   const price = Number(product.salePrice ?? product.price);
   const compareAt = product.salePrice ? Number(product.price) : null;
   return (
     <article className="product-card">
-      <Link to={`/products/${product.id}`} className="product-visual">
+      <Link href={`/products/${product.id}`} className="product-visual">
         <span className="product-tag">{product.brand ?? "Enterprise"}</span>
         {product.imageUrl ? (
           <img src={product.imageUrl} alt={product.name} loading="lazy" />
@@ -17,12 +17,12 @@ export function ProductCard({ product }) {
       </Link>
       <div className="product-info">
         <small>{product.sku}</small>
-        <h3><Link to={`/products/${product.id}`}>{product.name}</Link></h3>
+        <h3><Link href={`/products/${product.id}`}>{product.name}</Link></h3>
         <div className="price">
           {formatNaira(price)}
           {compareAt && compareAt > price && <s>{formatNaira(compareAt)}</s>}
         </div>
-        <Link className="button primary" to={`/products/${product.id}`}>View product</Link>
+        <Link className="button primary" href={`/products/${product.id}`}>View product</Link>
       </div>
     </article>
   );

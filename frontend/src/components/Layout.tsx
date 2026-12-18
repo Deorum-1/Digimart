@@ -54,11 +54,11 @@ function AccountMenu({ cartCount, onOpenCart }) {
 
   if (!user) {
     return (
-      <div className="nav-actions">
+      <div className="nav-actions nav-account">
         {wishlistLink}
         {cartButton}
         <Link className="signup-link" href="/register">Create account</Link>
-        <Link className="icon-btn" href="/login" aria-label="Sign in">
+        <Link className="icon-btn account-icon" href="/login" aria-label="Account">
           <PersonIcon />
         </Link>
       </div>
@@ -69,11 +69,21 @@ function AccountMenu({ cartCount, onOpenCart }) {
     <div className="nav-actions nav-account">
       {wishlistLink}
       {cartButton}
-      <button type="button" className="icon-btn account-icon" aria-label="Account" onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className="icon-btn account-icon"
+        aria-label="Account menu"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <PersonIcon />
       </button>
       {open && (
-        <div className="account-menu" onMouseLeave={() => setOpen(false)}>
+        <div className="account-menu" role="menu" onMouseLeave={() => setOpen(false)}>
+          <Link href="/account" onClick={() => setOpen(false)}>
+            <strong>{user.firstName ? `${user.firstName} ${user.lastName ?? ""}`.trim() : user.email}</strong>
+          </Link>
           <Link href="/account" onClick={() => setOpen(false)}>Dashboard</Link>
           <Link href="/account/orders" onClick={() => setOpen(false)}>Orders</Link>
           <Link href="/account/wishlist" onClick={() => setOpen(false)}>Wishlist</Link>
@@ -116,13 +126,38 @@ export default function Layout({ children }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMobileOpen(false);
     };
+    // CSS hides the mobile menu at >640px; close the drawer too so the
+    // backdrop and body scroll lock are released on rotate/resize.
+    const media = window.matchMedia("(min-width: 641px)");
+    const onBreakpoint = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileOpen(false);
+    };
+    const onChange = (event: MediaQueryListEvent) => onBreakpoint(event);
+    if (media.matches) setMobileOpen(false);
+    media.addEventListener("change", onChange);
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
+      media.removeEventListener("change", onChange);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
   }, [mobileOpen]);
+
+  // Reopen every footer section when the layout becomes desktop-width, so a
+  // section collapsed on mobile is visible again without relying on `open`.
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 769px)");
+    const openAll = () => {
+      if (!media.matches) return;
+      document.querySelectorAll<HTMLDetailsElement>("details.footer-col").forEach((details) => {
+        details.open = true;
+      });
+    };
+    openAll();
+    media.addEventListener("change", openAll);
+    return () => media.removeEventListener("change", openAll);
+  }, []);
 
   useEffect(() => {
     const query = search.trim();
@@ -323,6 +358,11 @@ export default function Layout({ children }) {
                 >
                   Cart{cartCount > 0 ? ` (${cartCount})` : ""}
                 </button>
+                {user ? (
+                  <Link href="/account">My account</Link>
+                ) : (
+                  <Link href="/register" className="mobile-signup">Create account</Link>
+                )}
                 <Link href="/products">Products</Link>
                 <Link href="/products?availability=in_stock">Promotions</Link>
                 <Link href="/account/wishlist">Wishlist</Link>
@@ -426,6 +466,8 @@ export default function Layout({ children }) {
           onOpenCart={() => setCartOpen(true)}
         />
       )}
+
+
 
       {compareCount > 0 && (
         <div className="compare-tray">
@@ -854,10 +896,22 @@ function StickyHeader({ search, setSearch, submitSearch, cartCount, onOpenCart }
             <span className="sticky-label">Shopping Cart</span>
             {cartCount > 0 && <span className="sticky-badge">{cartCount}</span>}
           </button>
-          <Link className="sticky-action" href={user ? "/account" : "/login"}>
-            <PersonIcon />
-            <span className="sticky-label">{user ? "Account" : "Sign In"}</span>
-          </Link>
+          {user ? (
+            <Link className="sticky-action" href="/account" aria-label="Account">
+              <PersonIcon />
+              <span className="sticky-label">Account</span>
+            </Link>
+          ) : (
+            <Link className="sticky-action" href="/register" aria-label="Create account">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="10" cy="8" r="4" />
+                <path d="M3 21c0-4 3.4-6.5 7-6.5" />
+                <line x1="19" y1="8" x2="19" y2="16" />
+                <line x1="15" y1="12" x2="23" y2="12" />
+              </svg>
+              <span className="sticky-label">Sign Up</span>
+            </Link>
+          )}
         </div>
       </div>
     </div>
@@ -890,26 +944,26 @@ function Footer() {
             <span>Lagos, Nigeria</span>
           </p>
         </div>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Categories</h3></summary>
           {categories.map((category) => (
             <Link key={category.id} href={`/categories/${category.slug}`}>{category.name}</Link>
           ))}
         </details>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Shop</h3></summary>
           <Link href="/products">All products</Link>
           <Link href="/products?availability=in_stock">In stock</Link>
           <Link href="/brands">Brands</Link>
           <Link href="/quote">Request a quote</Link>
         </details>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Support</h3></summary>
           <Link href="/support">Contact us</Link>
           <Link href="/faq">FAQ</Link>
           <Link href="/pages/returns">Returns</Link>
         </details>
-        <details className="footer-col" open>
+        <details className="footer-col" data-footer-col open>
           <summary><h3>Newsletter</h3></summary>
           <form className="newsletter" onSubmit={async (event) => {
             event.preventDefault();

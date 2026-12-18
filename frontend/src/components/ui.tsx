@@ -213,15 +213,17 @@ export function SuccessNote({ children }: any) {
   return <p className="success-note">{children}</p>;
 }
 
-export function Field({ label, value, onChange, type = "text", children, ...rest }: any) {
+export function Field({ label, value, onChange, type = "text", error, id, children, ...rest }: any) {
+  const errorId = id ? `${id}-error` : undefined;
   return (
-    <label className="field">
+    <label className={error ? "field has-error" : "field"}>
       <span>{label}</span>
       {onChange || value !== undefined ? (
         <input type={type} value={value ?? ""} onChange={onChange} {...rest} />
       ) : (
         children
       )}
+      {error && <small className="field-error" id={errorId} role="alert">{error}</small>}
     </label>
   );
 }

@@ -1,3 +1,70 @@
+/* Design tokens. This stylesheet is loaded on its own by the admin app, so
+   the tokens it references must be defined here (they are not inherited from
+   the separate storefront stylesheet). */
+:root {
+  --bg: #f7f9fc;
+  --surface: #ffffff;
+  --navy-950: #020617;
+  --navy-900: #071a33;
+  --navy-800: #123a66;
+  --navy-700: #0b315b;
+  --navy-600: #0d4778;
+  --blue-800: #1e3a8a;
+  --steel-800: #1a2635;
+  --steel-700: #4c6073;
+  --steel-500: #71808e;
+  --ink: #14213d;
+  --text-secondary: #25344e;
+  --text-muted: #44536a;
+  --text-faint: #5b6b81;
+  --text-soft: #5b6b80;
+  --text-disabled: #5f6d84;
+  --grey-300: #cdd8e4;
+  --grey-250: #e1e6ed;
+  --grey-150: #eef2f7;
+  --grey-100: #f2f5f9;
+  --border: #e7ecf3;
+  --border-strong: #bfcad8;
+  --primary: #1268d8;
+  --primary-hover: #0d55b8;
+  --primary-active: #0a4ea6;
+  --primary-soft: #b3cdf0;
+  --primary-tint: #f2f7fd;
+  --on-dark: #cad7e8;
+  --on-dark-bright: #dceeff;
+  --on-dark-muted: #9fb4cd;
+  --on-dark-accent: #9fd0ff;
+  --on-primary-strong: #eaf4ff;
+  --danger: #a4271a;
+  --danger-hover: #c0392b;
+  --danger-soft: #fdeceb;
+  --danger-border: #f6c7c3;
+  --price: #e02b20;
+  --success: #2fae3d;
+  --success-hover: #279a35;
+  --success-text: #14683c;
+  --success-soft: #e7f6ee;
+  --success-border: #bfe5d0;
+  --warning: #b45309;
+  --warning-text: #9a6a12;
+  --warning-soft: #fef4e3;
+  --amber: #f5a623;
+  --teal: #3dc6a4;
+  --tint-visual: #dde8f2;
+  --overlay: rgba(7, 26, 51, 0.45);
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-full: 999px;
+  --shadow-sm: 0 2px 10px rgba(7, 26, 51, 0.06);
+  --shadow-md: 0 12px 30px rgba(7, 26, 51, 0.14);
+  --shadow-lg: 0 26px 40px -20px rgba(7, 26, 51, 0.35);
+  --shadow-up: 0 -6px 18px rgba(19, 49, 82, 0.10);
+  --shadow-drawer: -12px 0 40px rgba(7, 26, 51, 0.2);
+  --ring: 0 0 0 3px rgba(19, 119, 223, 0.25);
+  --focus-ring: 0 0 0 3px rgba(19, 119, 223, 0.25);
+  --font-sans: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
 :root {
   font-family: Inter, Segoe UI, Arial, sans-serif;
   color: var(--ink);
@@ -73,7 +140,7 @@ button, input { font: inherit; }
 .trust-grid article:last-child { border-right: 0; }
 .trust-grid span { margin-top: 4px; color: var(--text-soft); font-size: 12px; }
 .section { padding: 48px 0 64px; }
-.section-heading { display: flex; justify-content: space-between; align-items: end; margin-bottom: 16px; }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
 .section-heading h2 { margin: 8px 0 0; font-size: 34px; }
 .section-heading a { color: var(--primary); font-weight: 800; }
 .product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }

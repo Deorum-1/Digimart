@@ -24,6 +24,19 @@ function getSearchPool(): pg.Pool {
   return searchPool;
 }
 
+// Resolve a submitted brand name to a Brand row id (case-insensitive). Returns
+// null when no brand matches, so the caller can clear a stale link instead of
+// keeping the previous brandId.
+async function resolveBrandId(brandName: unknown): Promise<string | null> {
+  if (typeof brandName !== "string" || !brandName.trim()) return null;
+  const name = brandName.trim().toLowerCase();
+  const brands = await db.orm.public.Brand.limit(1000).all();
+  const match = brands.find(
+    (brand) => brand.name.trim().toLowerCase() === name || brand.slug.toLowerCase() === name,
+  );
+  return match?.id ?? null;
+}
+
 const router = Router();
 
 const adminHandler = (
@@ -352,6 +365,7 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
     }
 
     const initialStock = stock ?? 0;
+    const resolvedBrandId = await resolveBrandId(brand);
 
     const product = await db.transaction(async (tx) => {
       const createdProduct = await tx.orm.public.Product.create({
@@ -362,6 +376,7 @@ router.post("/", authenticate, authorize("ADMIN"), adminHandler(async (req, res)
         sku,
         ...(manufacturerPartNumber !== undefined && { manufacturerPartNumber }),
         brand,
+        brandId: resolvedBrandId,
         description: description ?? null,
         ...(warranty !== undefined && { warranty }),
         ...(condition !== undefined && { condition }),
@@ -506,6 +521,7 @@ router.put("/:id", authenticate, authorize("ADMIN"), async (req, res) => {
       ...(sku !== undefined && { sku }),
       ...(manufacturerPartNumber !== undefined && { manufacturerPartNumber }),
       ...(brand !== undefined && { brand }),
+      ...(brand !== undefined ? { brandId: await resolveBrandId(brand) } : {}),
       ...(description !== undefined && { description }),
       ...(warranty !== undefined && { warranty }),
       ...(condition !== undefined && { condition }),
@@ -726,9 +742,26 @@ const TAG_SQL: Record<string, string> = {
 };
 
 // Facet cache: in-memory, keyed by the filter signature (no q, sort, page or
-// pageSize) plus a catalog version so an import or reprice invalidates it.
+// pageSize), the catalog version and the current USD rate so an import, reprice
+// or rate change invalidates it. Bounded so unauthenticated requests cannot
+// grow process memory without limit: expired entries are pruned on every set
+// and the size is capped at FACET_CACHE_MAX.
 const FACET_CACHE_TTL_MS = 5 * 60 * 1000;
+const FACET_CACHE_MAX = 200;
 const facetCache = new Map<string, { at: number; version: string; facets: unknown }>();
+
+function setFacetCache(key: string, entry: { at: number; version: string; facets: unknown }) {
+  const now = Date.now();
+  for (const [existingKey, existing] of facetCache) {
+    if (now - existing.at >= FACET_CACHE_TTL_MS) facetCache.delete(existingKey);
+  }
+  if (!facetCache.has(key) && facetCache.size >= FACET_CACHE_MAX) {
+    // Evict the oldest entry so the cache stays bounded.
+    const oldest = [...facetCache.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+    if (oldest) facetCache.delete(oldest[0]);
+  }
+  facetCache.set(key, entry);
+}
 
 function slugify(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -869,7 +902,14 @@ router.get("/search", async (req, res) => {
           `(LOWER(p.name) LIKE ${like} OR LOWER(p.sku) LIKE ${like} OR LOWER(COALESCE(p."manufacturerPartNumber", '')) LIKE ${like})`,
         );
       }
-      if (brandList.length > 0 && !opts.skipBrand) clauses.push(`LOWER(p.brand) = ANY(${push(brandList)}::text[])`);
+      // Same brand identity the facets group by: the linked Brand row's name
+      // when present, otherwise the raw brand text. A correlated subquery keeps
+      // this usable in queries that do not join "Brand".
+      if (brandList.length > 0 && !opts.skipBrand) {
+        clauses.push(
+          `LOWER(COALESCE((SELECT b.name FROM "Brand" b WHERE b.id = p."brandId"), p.brand)) = ANY(${push(brandList)}::text[])`,
+        );
+      }
       if (categoryIds.length > 0) clauses.push(`p."categoryId" = ANY(${push(categoryIds)}::uuid[])`);
       if (conditions.length > 0 && !opts.skipCondition) clauses.push(`UPPER(p.condition) = ANY(${push(conditions)}::text[])`);
       if (!opts.skipPrice) {
@@ -893,15 +933,17 @@ router.get("/search", async (req, res) => {
       tags: { value: string; count: number }[];
     } = { brands: [], conditions: [], inStock: 0, priceRange: { min: 0, max: 0 }, tags: [] };
 
+    // Text searches skip cache reuse (q is not part of the key) but still
+    // compute facets, so filters stay populated while a search is active. The
+    // USD rate is included because the result query uses it for price bounds.
     const facetKey = !q
-      ? JSON.stringify([categoryIds.sort(), brandList.sort(), conditions, price, availability, tags, showDrafts()])
+      ? JSON.stringify([categoryIds.sort(), brandList.sort(), conditions, price, availability, tags, showDrafts(), usdRate])
       : null;
-    if (facetKey) {
-      const version = await catalogVersion();
-      const cached = facetCache.get(facetKey);
-      if (cached && cached.version === version && Date.now() - cached.at < FACET_CACHE_TTL_MS) {
-        Object.assign(facets, cached.facets);
-      } else {
+    const cached = facetKey ? facetCache.get(facetKey) : undefined;
+    const version = facetKey ? await catalogVersion() : null;
+    if (cached && cached.version === version && Date.now() - cached.at < FACET_CACHE_TTL_MS) {
+      Object.assign(facets, cached.facets);
+    } else {
         const bindBrands = [usdRate];
         const bindConditions = [usdRate];
         const bindStock = [usdRate];
@@ -960,8 +1002,7 @@ router.get("/search", async (req, res) => {
           min: Math.floor(Number(priceFacet.rows[0]?.min ?? 0)),
           max: Math.ceil(Number(priceFacet.rows[0]?.max ?? 0)),
         };
-        facetCache.set(facetKey, { at: Date.now(), version, facets });
-      }
+        if (facetKey) setFacetCache(facetKey, { at: Date.now(), version: version ?? '', facets });
     }
 
     // ---------- results ----------
@@ -991,7 +1032,16 @@ router.get("/search", async (req, res) => {
 
     const resultsBinding = bindFor(sql, bindResults);
     const result = await getSearchPool().query(resultsBinding.sql, resultsBinding.values);
-    const total = Number(result.rows[0]?.total_count ?? 0);
+    let total = Number(result.rows[0]?.total_count ?? 0);
+    // COUNT(*) OVER() disappears when the requested page is empty (out-of-range
+    // page), so run an independent count in that case to keep total/totalPages.
+    if (result.rows.length === 0 && offset > 0) {
+      const countBind = [usdRate];
+      const whereCount = buildWhere(countBind);
+      const countBinding = bindFor(`SELECT COUNT(*)::int AS total_count FROM "Product" p ${whereCount}`, countBind);
+      const countResult = await getSearchPool().query(countBinding.sql, countBinding.values);
+      total = Number(countResult.rows[0]?.total_count ?? 0);
+    }
     const data = result.rows.map((row: Record<string, unknown>) => {
       const { effective_price, total_count, ...product } = row;
       return { ...product, price: Number(effective_price).toFixed(2) };

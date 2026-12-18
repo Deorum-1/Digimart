@@ -29,7 +29,9 @@ export default function Category({ initialCategories, initialData }: { initialCa
 
   const page = Number(router.query.page ?? 1);
   const sort = (router.query.sort as string) || "newest";
-  const rawShow = (router.query.show as string) ?? (router.query.pageSize as string) ?? "24";
+  // An explicit pageSize wins over the legacy ?show= value so the Show control
+  // can always change the page size on a URL that arrived with ?show=.
+  const rawShow = (router.query.pageSize as string) ?? (router.query.show as string) ?? "24";
   const pageSize = LEGACY_PAGE_SIZES[rawShow] ?? (PAGE_SIZES.includes(rawShow) ? rawShow : "24");
   const filters = {
     brand: (router.query.brand as string) ?? "",
@@ -56,7 +58,12 @@ export default function Category({ initialCategories, initialData }: { initialCa
 
   useEffect(() => {
     if (!router.isReady || !slug) return;
-    if (fetchedKey === `ssr:${queryKey}` || fetchedKey === queryKey) return;
+    if (fetchedKey === `ssr:${queryKey}` || fetchedKey === queryKey) {
+      // Reusing already-displayed data for this query: a cancelled in-flight
+      // request cannot clear loading, so clear it here.
+      setLoading(false);
+      return;
+    }
     // Ignore the response if the filters changed while it was in flight.
     let cancelled = false;
     setLoading(true);
@@ -110,9 +117,22 @@ export default function Category({ initialCategories, initialData }: { initialCa
     const next = new URLSearchParams(router.query as any);
     if (value) next.set(key, value);
     else next.delete(key);
+    if (key === "pageSize") next.delete("show");
     if (key !== "page") next.delete("page");
     // slug stays in the query: pathname is the route pattern, so Next needs
     // it to interpolate the href.
+    router.push({ pathname: router.pathname, query: Object.fromEntries(next) }, undefined, { shallow: true });
+  };
+
+  // Commit both price bounds in one navigation so neither bound overwrites the
+  // other's stale snapshot; unrelated filters stay and page is cleared.
+  const updatePrice = (bounds: { minPrice: string; maxPrice: string }) => {
+    const next = new URLSearchParams(router.query as any);
+    if (bounds.minPrice) next.set("minPrice", bounds.minPrice);
+    else next.delete("minPrice");
+    if (bounds.maxPrice) next.set("maxPrice", bounds.maxPrice);
+    else next.delete("maxPrice");
+    next.delete("page");
     router.push({ pathname: router.pathname, query: Object.fromEntries(next) }, undefined, { shallow: true });
   };
 
@@ -141,6 +161,13 @@ export default function Category({ initialCategories, initialData }: { initialCa
   const selectedConditions = filters.condition ? filters.condition.split(",").filter(Boolean) : [];
   const selectedTags = filters.tag ? filters.tag.split(",").filter(Boolean) : [];
   const inStockOnly = filters.availability === "in_stock";
+
+  // Main brands for the quick-filter chips: most common in current results.
+  const mainBrands = (facets?.brands ?? [])
+    .filter((brand) => brand.count > 0)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 8)
+    .map((brand) => brand.name);
 
   const activeChips = [
     ...filterChipLabels({
@@ -268,6 +295,8 @@ export default function Category({ initialCategories, initialData }: { initialCa
           minPrice={filters.minPrice}
           maxPrice={filters.maxPrice}
           onChange={update}
+          onPriceRangeChange={updatePrice}
+          mainBrands={mainBrands}
           onClearAll={clearAll}
           activeCount={activeChips.length}
           totalResults={total}
@@ -419,11 +448,11 @@ export async function getServerSideProps({ query }: any) {
   const slug = typeof query.slug === "string" ? query.slug : "";
   if (!slug) return { props: {} };
   const sort = (query.sort as string) || "newest";
-  const rawShow = (query.show as string) ?? (query.pageSize as string) ?? "24";
+  const rawShow = (query.pageSize as string) ?? (query.show as string) ?? "24";
   const pageSize = LEGACY_PAGE_SIZES[rawShow] ?? (PAGE_SIZES.includes(rawShow) ? rawShow : "24");
   const search = new URLSearchParams();
   search.set("categorySlug", slug);
-  for (const key of ["brand", "condition", "minPrice", "maxPrice", "availability"] as const) {
+  for (const key of ["brand", "condition", "minPrice", "maxPrice", "availability", "tag"] as const) {
     const value = (query[key] as string) ?? "";
     if (value) search.set(key, value);
   }

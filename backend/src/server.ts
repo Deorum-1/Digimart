@@ -23,6 +23,7 @@ import { db } from './prisma/db.js';
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
 import { environment } from "./config/environment.js";
 import { startExchangeRateScheduler } from "./services/exchange-rate.service.js";
 import { requestContext } from "./middleware/request.middleware.js";
@@ -76,6 +77,12 @@ app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/completion", completionRoutes);
+
+// Local-dev uploads fallback (used by upload.routes.ts when BLOB_READ_WRITE_TOKEN
+// is not set). In production images are served from Vercel Blob.
+if (!process.env.BLOB_READ_WRITE_TOKEN && environment.nodeEnv !== "production") {
+  app.use("/uploads", express.static(path.join(process.cwd(), "storage", "uploads")));
+}
 
 // Welcome route
 app.get('/', (_req, res) => {
