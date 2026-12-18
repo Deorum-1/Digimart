@@ -1,4 +1,6 @@
 node_modules/
+.next/
+out/
 dist/
 .vite/
 coverage/
@@ -12,3 +14,4 @@ coverage/
 *.log
 *.local
 .DS_Store
+next-env.d.ts

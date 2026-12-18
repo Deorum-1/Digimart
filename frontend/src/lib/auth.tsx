@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, clearTokens, getToken, setTokens } from "./api";
+import { api, clearTokens, getRefreshToken, getToken, setTokens } from "./api";
 
 const AuthContext = createContext(null);
 
@@ -8,7 +8,7 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!getToken() && !getRefreshToken()) {
       setReady(true);
       return;
     }

@@ -19,6 +19,8 @@ Thumbs.db
 
 # Private uploads
 backend/storage/private/
+# Local-dev public uploads fallback (see upload.routes.ts)
+backend/storage/uploads/
 .neon
 
 # Prisma skills sync output (regenerated on install, not project source)

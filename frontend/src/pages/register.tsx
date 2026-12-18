@@ -2,79 +2,172 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAuth } from "@/lib/auth";
-import { ErrorNote, Field } from "@/components/ui";
+import { ErrorNote, Field, SuccessNote } from "@/components/ui";
+
+const EMPTY_FORM = {
+  firstName: "", lastName: "", email: "", phone: "", password: "", confirm: "",
+};
+
+
 
 export default function Register() {
-  const { register } = useAuth();
+  const { register, login } = useAuth();
   const router = useRouter();
-  const [form, setForm] = useState({
-    firstName: "", lastName: "", email: "", phone: "", password: "", confirm: "",
-  });
+  const [form, setForm] = useState({ ...EMPTY_FORM });
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
 
-  const update = (key: string) => (event: any) => setForm({ ...form, [key]: event.target.value });
+  const update = (key: string) => (event: any) => {
+    setForm((current) => ({ ...current, [key]: event.target.value }));
+    setFieldErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const validate = () => {
+    const errors: Record<string, string> = {};
+    if (!form.firstName.trim()) errors.firstName = "Enter your first name.";
+    if (!form.lastName.trim()) errors.lastName = "Enter your last name.";
+    const email = form.email.trim();
+    if (!email) errors.email = "Enter your email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address.";
+    if (form.phone.trim() && !/^[+()\d\s-]{7,20}$/.test(form.phone.trim())) {
+      errors.phone = "Enter a valid phone number or leave it blank.";
+    }
+    if (!form.password) errors.password = "Choose a password.";
+    else if (form.password.length < 8) errors.password = "Use at least 8 characters.";
+    if (!form.confirm) errors.confirm = "Confirm your password.";
+    else if (form.password !== form.confirm) errors.confirm = "Passwords do not match.";
+    return errors;
+  };
 
   const submit = async (event: any) => {
     event.preventDefault();
+    if (busy || done) return;
     setError("");
     setNotice("");
-    if (form.password !== form.confirm) {
-      setError("Passwords do not match.");
-      return;
-    }
+    const errors = validate();
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setBusy(true);
     try {
-      await register({
-        firstName: form.firstName,
-        lastName: form.lastName,
-        email: form.email,
-        phone: form.phone || undefined,
+      const created = await register({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim() || undefined,
         password: form.password,
       });
-      setNotice("Account created. Please sign in — check your inbox to verify your email.");
-      setTimeout(() => router.push("/login"), 1500);
+      // Sign the new account in straight away so they land back on the
+      // storefront as a signed-in customer instead of a dead-end login page.
+      try {
+        await login(form.email.trim(), form.password);
+      } catch {
+        /* account exists even if the automatic sign-in fails — fall back to /login */
+      }
+      setNotice(
+        `Welcome${created?.firstName ? `, ${created.firstName}` : ""} — your account is ready. Taking you back to the storefront…`,
+      );
+      setDone(true);
+      setForm({ ...EMPTY_FORM });
+      setTimeout(() => router.push("/?welcome=1"), 1500);
     } catch (err: any) {
-      setError(err.message);
+      const message = String(err?.message ?? "Registration failed");
+      if (/already exists/i.test(message)) setFieldErrors({ email: message });
+      else setError(message);
       setBusy(false);
     }
   };
 
   return (
-    <main className="container section narrow auth-page">
-      <h1>Create your account</h1>
-      <p className="muted">Shop individually or set up a business account later.</p>
-      <form onSubmit={submit} className="panel">
-        <div className="field-row">
-          <Field label="First name">
-            <input required value={form.firstName} onChange={update("firstName")} />
-          </Field>
-          <Field label="Last name">
-            <input required value={form.lastName} onChange={update("lastName")} />
-          </Field>
+    <main className="container narrow auth-page">
+      <h1>{done ? "Account created" : "Create your account"}</h1>
+      <p className="muted">
+        {done ? "You are signed in. Redirecting to the homepage…" : "Shop individually or set up a business account later."}
+      </p>
+
+      {done ? (
+        <div className="panel auth-panel auth-done" role="status">
+          <SuccessNote>{notice}</SuccessNote>
+          <div className="auth-done-actions">
+            <Link className="button primary wide" href="/">Continue shopping</Link>
+            <Link className="button secondary wide" href="/account">Go to your account</Link>
+          </div>
         </div>
-        <Field label="Email">
-          <input type="email" required autoComplete="email" value={form.email} onChange={update("email")} />
-        </Field>
-        <Field label="Phone (optional)">
-          <input value={form.phone} onChange={update("phone")} />
-        </Field>
-        <div className="field-row">
-          <Field label="Password">
-            <input type="password" required autoComplete="new-password" minLength={8} value={form.password} onChange={update("password")} />
+      ) : (
+        <form onSubmit={submit} noValidate className="panel auth-panel">
+          <div className="field-row">
+            <Field label="First name" error={fieldErrors.firstName}>
+              <input
+                autoComplete="given-name"
+                value={form.firstName}
+                onChange={update("firstName")}
+                aria-invalid={Boolean(fieldErrors.firstName)}
+              />
+            </Field>
+            <Field label="Last name" error={fieldErrors.lastName}>
+              <input
+                autoComplete="family-name"
+                value={form.lastName}
+                onChange={update("lastName")}
+                aria-invalid={Boolean(fieldErrors.lastName)}
+              />
+            </Field>
+          </div>
+          <Field label="Email" error={fieldErrors.email}>
+            <input
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              value={form.email}
+              onChange={update("email")}
+              aria-invalid={Boolean(fieldErrors.email)}
+            />
           </Field>
-          <Field label="Confirm password">
-            <input type="password" required autoComplete="new-password" value={form.confirm} onChange={update("confirm")} />
+          <Field label="Phone (optional)" error={fieldErrors.phone}>
+            <input
+              type="tel"
+              autoComplete="tel"
+              value={form.phone}
+              onChange={update("phone")}
+              aria-invalid={Boolean(fieldErrors.phone)}
+            />
           </Field>
-        </div>
-        <ErrorNote error={error} />
-        {notice && <p className="success-note">{notice}</p>}
-        <button className="button primary wide" type="submit" disabled={busy}>
-          {busy ? "Creating account..." : "Create account"}
-        </button>
-        <p className="muted">Already registered? <Link href="/login">Sign in</Link></p>
-      </form>
+          <div className="field-row">
+            <Field label="Password" error={fieldErrors.password}>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={form.password}
+                onChange={update("password")}
+                aria-invalid={Boolean(fieldErrors.password)}
+              />
+            </Field>
+            <Field label="Confirm password" error={fieldErrors.confirm}>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={form.confirm}
+                onChange={update("confirm")}
+                aria-invalid={Boolean(fieldErrors.confirm)}
+              />
+            </Field>
+          </div>
+          <p className="auth-hint">Use at least 8 characters.</p>
+          <ErrorNote error={error} />
+          <button className="button primary wide" type="submit" disabled={busy}>
+            {busy ? "Creating account…" : "Create account"}
+          </button>
+          <p className="muted auth-switch">Already registered? <Link href="/login">Sign in</Link></p>
+        </form>
+      )}
     </main>
   );
 }

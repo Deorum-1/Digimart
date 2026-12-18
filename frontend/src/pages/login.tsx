@@ -7,7 +7,6 @@ import { ErrorNote, Field } from "@/components/ui";
 export default function Login() {
   const { login } = useAuth();
   const router = useRouter();
-  const from = typeof router.query.from === "string" ? router.query.from : "/account";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,7 +18,8 @@ export default function Login() {
     setBusy(true);
     try {
       await login(email, password);
-      router.push(from);
+      // Sign-in always lands on the storefront landing page.
+      router.push("/");
     } catch (err: any) {
       setError(err.message);
       setBusy(false);

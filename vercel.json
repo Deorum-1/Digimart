@@ -12,7 +12,7 @@
     },
     "admin-frontend": {
       "root": "admin-frontend",
-      "framework": "vite"
+      "framework": "nextjs"
     }
   },
   "rewrites": [

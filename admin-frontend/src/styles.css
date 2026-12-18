@@ -140,7 +140,7 @@ button, input { font: inherit; }
 .trust-grid article:last-child { border-right: 0; }
 .trust-grid span { margin-top: 4px; color: var(--text-soft); font-size: 12px; }
 .section { padding: 48px 0 64px; }
-.section-heading { display: flex; justify-content: space-between; align-items: end; margin-bottom: 16px; }
+.section-heading { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
 .section-heading h2 { margin: 8px 0 0; font-size: 34px; }
 .section-heading a { color: var(--primary); font-weight: 800; }
 .product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
