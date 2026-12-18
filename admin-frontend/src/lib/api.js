@@ -1,10 +1,8 @@
-// Single source for the backend address. NEXT_PUBLIC_API_URL wins when set; in
-// dev builds it falls back to the local backend, in production builds to the
-// app's own basePath so same-origin calls hit the /admin/api rewrite (which
-// Next.js serves in both `next dev` and `next start`). Trailing slashes are
-// stripped so paths like `${API_URL}/api/...` never double up.
+// Single source for the backend address. NEXT_PUBLIC_API_URL wins when set;
+// development falls back to the local backend and production uses the root
+// /api service rewrite. Trailing slashes are stripped so paths never double up.
 const DEV_FALLBACK = process.env.NODE_ENV !== "production" ? "http://localhost:5000" : "";
-const PROD_FALLBACK = process.env.NEXT_PUBLIC_BASE_PATH ?? "/admin";
+const PROD_FALLBACK = "";
 export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ||
   DEV_FALLBACK ||
