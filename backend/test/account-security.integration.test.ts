@@ -6,6 +6,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
+import cookieParser from "cookie-parser";
 import jwt from "jsonwebtoken";
 import { test } from "node:test";
 import { privateFileStorage } from "../src/services/file-storage.js";
@@ -19,12 +20,20 @@ process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = "test";
 
 test("account refresh, logout, verification and password reset lifecycle", async () => {
-  const [{ db }, { default: authRoutes }, { default: supportRoutes }, { default: procurementRoutes }, { default: operationsRoutes }] = await Promise.all([
+  const [
+    { db },
+    { default: authRoutes },
+    { default: supportRoutes },
+    { default: procurementRoutes },
+    { default: operationsRoutes },
+    { csrfProtection },
+  ] = await Promise.all([
     import("../src/prisma/db.js"),
     import("../src/routes/auth.routes.js"),
     import("../src/routes/support.routes.js"),
     import("../src/routes/procurement.routes.js"),
     import("../src/routes/operations.routes.js"),
+    import("../src/middleware/csrf.middleware.js"),
   ]);
 
   const suffix = randomUUID();
@@ -42,7 +51,9 @@ test("account refresh, logout, verification and password reset lifecycle", async
   let operationsAdminId: string | undefined;
   try {
     const app = express();
+    app.use(cookieParser());
     app.use(express.json());
+    app.use(csrfProtection);
     app.use("/api/auth", authRoutes);
     app.use("/api/support", supportRoutes);
     app.use("/api/procurement", procurementRoutes);
@@ -65,6 +76,66 @@ test("account refresh, logout, verification and password reset lifecycle", async
     };
     assert.ok(loginBody.data.token);
     assert.ok(loginBody.data.refreshToken);
+
+    const cookieLogin = await fetch(`${baseUrl}/login`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-auth-mode": "cookie",
+        origin: "http://localhost:3000",
+      },
+      body: JSON.stringify({ email, password }),
+    });
+    assert.equal(cookieLogin.status, 200);
+    const cookieLoginBody = await cookieLogin.json() as {
+      data: { token?: string; refreshToken?: string; user: { id: string } };
+    };
+    assert.equal(cookieLoginBody.data.token, undefined);
+    assert.equal(cookieLoginBody.data.refreshToken, undefined);
+    const setCookies = cookieLogin.headers.getSetCookie();
+    assert.ok(setCookies.some((value) =>
+      value.startsWith("digimart_access=") && value.includes("HttpOnly"),
+    ));
+    assert.ok(setCookies.some((value) =>
+      value.startsWith("digimart_refresh=") && value.includes("HttpOnly"),
+    ));
+    const cookieHeader = setCookies
+      .map((value) => value.split(";")[0])
+      .join("; ");
+    const csrfToken = setCookies
+      .find((value) => value.startsWith("digimart_csrf="))
+      ?.split(";")[0]
+      .slice("digimart_csrf=".length);
+    assert.ok(csrfToken);
+
+    const cookieMe = await fetch(`${baseUrl}/me`, {
+      headers: {
+        cookie: cookieHeader,
+        "x-auth-mode": "cookie",
+      },
+    });
+    assert.equal(cookieMe.status, 200);
+
+    const csrfRejectedLogout = await fetch(`${baseUrl}/logout`, {
+      method: "POST",
+      headers: {
+        cookie: cookieHeader,
+        "x-auth-mode": "cookie",
+        origin: "http://localhost:3000",
+      },
+    });
+    assert.equal(csrfRejectedLogout.status, 403);
+
+    const cookieLogout = await fetch(`${baseUrl}/logout`, {
+      method: "POST",
+      headers: {
+        cookie: cookieHeader,
+        "x-auth-mode": "cookie",
+        "x-csrf-token": csrfToken,
+        origin: "http://localhost:3000",
+      },
+    });
+    assert.equal(cookieLogout.status, 200);
 
     const businessCreate = await fetch(
       `http://127.0.0.1:${address.port}/api/procurement/businesses`,

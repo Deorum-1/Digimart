@@ -57,6 +57,20 @@ test("foundation health, request context and 404 responses", async () => {
     });
     assert.equal(unsubscribe.status, 200);
 
+    const csrfRejected = await fetch(
+      `${baseUrl}/api/storefront/newsletter/subscribe`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+          cookie: "digimart_access=invalid; digimart_csrf=expected",
+        },
+        body: JSON.stringify({ email: "csrf-test@example.test" }),
+      },
+    );
+    assert.equal(csrfRejected.status, 403);
+
     const missing = await fetch(`${baseUrl}/api/not-a-real-route`);
     assert.equal(missing.status, 404);
     const missingBody = await missing.json() as {

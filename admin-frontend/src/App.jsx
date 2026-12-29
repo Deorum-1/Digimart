@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { api, getToken, setTokens, clearTokens } from "./lib/api.js";
+import {
+  api,
+  setSessionAuthenticated,
+  clearTokens,
+} from "./lib/api.js";
 import Admin from "./pages/Admin.jsx";
 import { Field, Spinner } from "./components/ui.jsx";
 
@@ -18,6 +22,7 @@ const readStoredUser = () => {
 export default function App() {
   const [user, setUser] = useState(readStoredUser);
   const [checking, setChecking] = useState(Boolean(readStoredUser()));
+  const [authError, setAuthError] = useState("");
 
   // Re-validate the stored session against an admin-only endpoint on load.
   useEffect(() => {
@@ -26,7 +31,10 @@ export default function App() {
       return;
     }
     api("/api/admin/dashboard")
-      .then(() => setChecking(false))
+      .then(() => {
+        setSessionAuthenticated(true);
+        setChecking(false);
+      })
       .catch(() => {
         clearTokens();
         localStorage.removeItem(USER_KEY);
@@ -48,6 +56,19 @@ export default function App() {
     return <LoginForm onSignedIn={setUser} />;
   }
 
+  const signOut = async () => {
+    setAuthError("");
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+      setAuthError(error.message);
+      return;
+    }
+    clearTokens();
+    localStorage.removeItem(USER_KEY);
+    setUser(null);
+  };
+
   return (
     <>
       <a className="skip-link" href="#admin-main">Skip to content</a>
@@ -58,14 +79,11 @@ export default function App() {
             Admin console
           </span>
           <nav>
+            {authError && <span role="alert" className="error-note">{authError}</span>}
             <button
               type="button"
               className="linklike"
-              onClick={() => {
-                clearTokens();
-                localStorage.removeItem(USER_KEY);
-                setUser(null);
-              }}
+              onClick={signOut}
             >
               Sign out ({user.email})
             </button>
@@ -93,10 +111,12 @@ function LoginForm({ onSignedIn }) {
         body: { email, password },
       });
       if (body.data?.user?.role !== "ADMIN") {
+        await api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+        clearTokens();
         setError("This account does not have admin access.");
         return;
       }
-      setTokens(body.data.token, body.data.refreshToken);
+      setSessionAuthenticated(true);
       localStorage.setItem(USER_KEY, JSON.stringify(body.data.user));
       onSignedIn(body.data.user);
     } catch (err) {

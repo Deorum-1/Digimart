@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAuth } from "../lib/auth";
-import { api, getToken } from "../lib/api";
+import { api, hasSession } from "../lib/api";
 import { TOP_BRANDS, brandSlug } from "../lib/brands";
 import { CART_EVENT, COMPARE_EVENT, clearCompare, getCompareIds } from "../lib/compare";
 import CartDrawer from "./CartDrawer";
@@ -46,6 +46,10 @@ function AccountMenu({ cartCount, onOpenCart }) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const accountName = user
+    ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim().toUpperCase() ||
+      user.email.toUpperCase()
+    : "";
 
   const inquiryLink = (
     <Link className="header-action" href="/quote">
@@ -125,19 +129,16 @@ function AccountMenu({ cartCount, onOpenCart }) {
       <button
         type="button"
         className="header-action account-icon"
-        aria-label="Account menu"
+        aria-label={`Account menu for ${accountName}`}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         <PersonIcon />
-        <span>Account</span>
+        <span>{accountName}</span>
       </button>
       {open && (
         <div className="account-menu" role="menu" onMouseLeave={() => setOpen(false)}>
-          <Link href="/account" onClick={() => setOpen(false)}>
-            <strong>{user.firstName ? `${user.firstName} ${user.lastName ?? ""}`.trim() : user.email}</strong>
-          </Link>
           <Link href="/account" onClick={() => setOpen(false)}>Dashboard</Link>
           <Link href="/account/orders" onClick={() => setOpen(false)}>Orders</Link>
           <Link href="/account/wishlist" onClick={() => setOpen(false)}>Wishlist</Link>
@@ -215,20 +216,28 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     const query = search.trim();
+    setSuggestions([]);
     if (query.length < 2) {
-      setSuggestions([]);
       return;
     }
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      api(`/api/products/suggestions?q=${encodeURIComponent(query)}`)
+      api(`/api/products/suggestions?q=${encodeURIComponent(query)}`, {
+        signal: controller.signal,
+      })
         .then((body) => setSuggestions(body?.data ?? []))
-        .catch(() => setSuggestions([]));
+        .catch(() => {
+          if (!controller.signal.aborted) setSuggestions([]);
+        });
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [search]);
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!hasSession()) {
       setCartCount(0);
       return;
     }
@@ -242,7 +251,7 @@ export default function Layout({ children }) {
 
   useEffect(() => {
     const refreshCart = () => {
-      if (!getToken()) {
+      if (!hasSession()) {
         setCartCount(0);
         return;
       }

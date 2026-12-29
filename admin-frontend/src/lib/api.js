@@ -1,28 +1,42 @@
-// Single source for the backend address. NEXT_PUBLIC_API_URL wins when set;
-// development falls back to the local backend and production uses the root
-// /api service rewrite. Trailing slashes are stripped so paths never double up.
-const DEV_FALLBACK = process.env.NODE_ENV !== "production" ? "http://localhost:5000" : "";
-const PROD_FALLBACK = "";
-export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ||
-  DEV_FALLBACK ||
-  PROD_FALLBACK
-).replace(/\/+$/, "");
+export const API_URL = "";
 
 const TOKEN_KEY = "digimart.token";
 const REFRESH_KEY = "digimart.refreshToken";
+const CSRF_COOKIE = "digimart_csrf";
+let sessionActive = false;
+let refreshing = null;
 
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const getRefreshToken = () => localStorage.getItem(REFRESH_KEY);
+export const hasSession = () => sessionActive;
 
-export const setTokens = (token, refreshToken) => {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
+export const setSessionAuthenticated = (authenticated) => {
+  sessionActive = authenticated;
 };
 
 export const clearTokens = () => {
+  sessionActive = false;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REFRESH_KEY);
+};
+
+if (typeof window !== "undefined") clearTokens();
+
+const readCsrfToken = () => {
+  const prefix = `${CSRF_COOKIE}=`;
+  const cookie = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : "";
+};
+
+const requestHeaders = (method, hasBody) => {
+  const headers = { "x-auth-mode": "cookie" };
+  if (hasBody) headers["content-type"] = "application/json";
+  if (!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
+    const csrfToken = readCsrfToken();
+    if (csrfToken) headers["x-csrf-token"] = csrfToken;
+  }
+  return headers;
 };
 
 export class ApiError extends Error {
@@ -32,22 +46,16 @@ export class ApiError extends Error {
   }
 }
 
-let refreshing = null;
-
 const refreshSession = async () => {
   if (!refreshing) {
     refreshing = (async () => {
-      const refreshToken = getRefreshToken();
-      if (!refreshToken) throw new ApiError(401, "Not authenticated");
       const response = await fetch(`${API_URL}/api/auth/refresh`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
+        headers: requestHeaders("POST", false),
+        credentials: "include",
       });
       if (!response.ok) throw new ApiError(401, "Session expired");
-      const body = await response.json();
-      setTokens(body.data.token, body.data.refreshToken);
-      return body.data.token;
+      setSessionAuthenticated(true);
     })().finally(() => {
       refreshing = null;
     });
@@ -56,18 +64,19 @@ const refreshSession = async () => {
 };
 
 export const api = async (path, { method = "GET", body, retry = true } = {}) => {
-  const headers = {};
-  const token = getToken();
-  if (token) headers.authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["content-type"] = "application/json";
-
   const response = await fetch(`${API_URL}${path}`, {
     method,
-    headers,
+    headers: requestHeaders(method, body !== undefined),
+    credentials: "include",
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-  if (response.status === 401 && retry && getRefreshToken()) {
+  if (
+    response.status === 401 &&
+    retry &&
+    path !== "/api/auth/login" &&
+    path !== "/api/auth/refresh"
+  ) {
     try {
       await refreshSession();
       return api(path, { method, body, retry: false });
@@ -89,23 +98,18 @@ export const api = async (path, { method = "GET", body, retry = true } = {}) => 
   return payload;
 };
 
-// Uploads an image file to POST /api/uploads (multipart) and returns the
-// hosted URL to store in an imageUrl field. Follows the same refresh-on-401
-// behaviour as api().
 export const uploadImage = async (file, retry = true) => {
   const form = new FormData();
   form.append("file", file);
-  const headers = {};
-  const token = getToken();
-  if (token) headers.authorization = `Bearer ${token}`;
 
   const response = await fetch(`${API_URL}/api/uploads`, {
     method: "POST",
-    headers,
+    headers: requestHeaders("POST", false),
+    credentials: "include",
     body: form,
   });
 
-  if (response.status === 401 && retry && getRefreshToken()) {
+  if (response.status === 401 && retry) {
     try {
       await refreshSession();
       return uploadImage(file, false);

@@ -1,20 +1,31 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, clearTokens, getRefreshToken, getToken, setTokens } from "./api";
+import { api, clearTokens, setSessionAuthenticated } from "./api";
+import { invalidateCompare } from "./compare";
+import { invalidateWishlist } from "./wishlist";
 
 const AuthContext = createContext(null);
+
+const invalidateUserCaches = () => {
+  invalidateCompare();
+  invalidateWishlist();
+};
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!getToken() && !getRefreshToken()) {
-      setReady(true);
-      return;
-    }
     api("/api/auth/me")
-      .then((body) => setUser(body?.data ?? null))
-      .catch(() => clearTokens())
+      .then((body) => {
+        setSessionAuthenticated(true);
+        invalidateUserCaches();
+        setUser(body?.data ?? null);
+      })
+      .catch(() => {
+        clearTokens();
+        invalidateUserCaches();
+        setUser(null);
+      })
       .finally(() => setReady(true));
   }, []);
 
@@ -23,7 +34,8 @@ export function AuthProvider({ children }) {
       method: "POST",
       body: { email, password },
     });
-    setTokens(body.data.token, body.data.refreshToken);
+    setSessionAuthenticated(true);
+    invalidateUserCaches();
     const profile = await api("/api/auth/me").catch(() => null);
     setUser(profile?.data ?? null);
     return body.data;
@@ -44,6 +56,7 @@ export function AuthProvider({ children }) {
       /* session may already be gone */
     }
     clearTokens();
+    invalidateUserCaches();
     setUser(null);
   }, []);
 

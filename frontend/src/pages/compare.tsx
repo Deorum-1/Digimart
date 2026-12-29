@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { api, formatNaira, getToken } from "../lib/api";
+import { api, formatNaira, hasSession } from "../lib/api";
 import { clearCompare, getCompareIds, removeCompare } from "../lib/compare";
 import { EmptyState, ErrorNote, Spinner } from "../components/ui";
 import SmartImage from "../components/SmartImage";
+import { useAuth } from "../lib/auth";
 
 export default function Compare() {
   const router = useRouter();
+  const { ready, user } = useAuth();
   const [products, setProducts] = useState<any[] | null>(null);
   const [error, setError] = useState("");
   const [ids, setIds] = useState<string[]>([]);
 
   useEffect(() => {
-    getCompareIds().then((ids) => setIds(ids));
-  }, []);
+    if (ready) getCompareIds(true).then((nextIds) => setIds(nextIds));
+  }, [ready, user]);
 
   useEffect(() => {
     if (ids.length === 0) {
@@ -32,7 +34,7 @@ export default function Compare() {
   }, [ids]);
 
   const requireAuth = () => {
-    if (getToken()) return true;
+    if (hasSession()) return true;
     router.push({ pathname: "/login", query: { from: "/compare" } });
     return false;
   };

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { api, formatNaira, getToken } from "@/lib/api";
+import { api, formatNaira, hasSession } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { ErrorNote, Spinner, StatusPill, SuccessNote, Field, ProductListRow } from "@/components/ui";
 import Seo from "@/components/Seo";
@@ -10,7 +10,7 @@ import SmartImage from "@/components/SmartImage";
 export default function ProductDetail() {
   const router = useRouter();
   const id = typeof router.query.id === "string" ? router.query.id : "";
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const [product, setProduct] = useState(null);
   const [media, setMedia] = useState([]);
   const [specs, setSpecs] = useState([]);
@@ -46,17 +46,13 @@ export default function ProductDetail() {
       api(`/api/products/${id}/specifications`).catch(() => null),
       api(`/api/products/${id}/variants`).catch(() => null),
       api(`/api/reviews/product/${id}`).catch(() => null),
-      getToken() ? api("/api/completion/wishlist").catch(() => null) : Promise.resolve(null),
     ])
-      .then(([detail, mediaBody, specBody, variantBody, reviewBody, wishlistBody]: any[]) => {
+      .then(([detail, mediaBody, specBody, variantBody, reviewBody]: any[]) => {
         setProduct(detail?.data ?? null);
         setMedia(mediaBody?.data ?? []);
         setSpecs(specBody?.data ?? []);
         setVariants(variantBody?.data ?? []);
         setReviews(reviewBody?.data?.reviews ?? []);
-        if (wishlistBody?.data) {
-          setInWishlist(wishlistBody.data.some((item: any) => item.productId === id));
-        }
         const detailData = detail?.data;
         if (detailData?.categoryId) {
           api(`/api/products/search?categoryId=${detailData.categoryId}&pageSize=12&sort=newest`)
@@ -69,16 +65,41 @@ export default function ProductDetail() {
       })
       .catch((err: any) => setError(err.message))
       .finally(() => setLoading(false));
-
-    if (getToken()) {
-      api("/api/completion/recently-viewed", { method: "POST", body: { productId: id } }).catch(() => null);
-    }
   }, [id]);
+
+  useEffect(() => {
+    if (!ready || !id) return;
+    if (!user) {
+      setInWishlist(false);
+      return;
+    }
+
+    let cancelled = false;
+    api("/api/completion/wishlist")
+      .then((body: any) => {
+        if (!cancelled) {
+          setInWishlist(
+            (body?.data ?? []).some((item: any) => item.productId === id),
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setInWishlist(false);
+      });
+    api("/api/completion/recently-viewed", {
+      method: "POST",
+      body: { productId: id },
+    }).catch(() => null);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, ready, user]);
 
   const addToCart = async () => {
     setError("");
     setNotice("");
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push({ pathname: "/login", query: { from: `/products/${id}` } });
       return;
     }
@@ -92,7 +113,7 @@ export default function ProductDetail() {
 
   const toggleWishlist = async () => {
     setError(""); setNotice("");
-    if (!getToken()) {
+    if (!hasSession()) {
       router.push({ pathname: "/login", query: { from: `/products/${id}` } });
       return;
     }

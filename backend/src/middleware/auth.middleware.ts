@@ -3,6 +3,7 @@ import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { db } from "../prisma/db.js";
 import { environment } from "../config/environment.js";
+import { getCookieAccessToken } from "../utils/auth-cookies.js";
 
 export interface AuthRequest extends Request {
   user?: {
@@ -17,10 +18,13 @@ export const authenticate = async (
   next: NextFunction
 ) => {
   try {
-    // Get token from Authorization header
+    // Accept legacy Bearer clients and browser sessions stored in HttpOnly cookies.
     const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice("Bearer ".length)
+      : getCookieAccessToken(req);
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token) {
       res.status(401).json({
         success: false,
         message: "Authentication required. Please log in.",
@@ -28,18 +32,6 @@ export const authenticate = async (
       return;
     }
 
-    const token = authHeader.split(" ")[1];
-
-    if (!token) {
-      res.status(401).json({
-        success: false,
-        message: "Invalid authorization token",
-      });
-      return;
-    }
-
-    // Get JWT secret
-    // Verify token
     const decoded = jwt.verify(token, environment.jwtSecret, {
       issuer: environment.jwtIssuer,
       audience: environment.jwtAudience,

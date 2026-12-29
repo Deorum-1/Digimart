@@ -1,30 +1,44 @@
-// Backend address from NEXT_PUBLIC_API_URL (e.g. "https://digimart-api.onrender.com").
-// Calls look like fetch(`${API}/api/products`) — the /api prefix is part of
-// the backend's mounted routes, so NEXT_PUBLIC_API_URL should not include it.
-// Unset in development, calls go through the Next.js rewrite to the local backend.
-const API = process.env.NEXT_PUBLIC_API_URL ?? "";
-export const API_URL = API.replace(/\/+$/, "");
+// Browser requests stay on the frontend origin and pass through its /api rewrite.
+export const API_URL = "";
 
 const TOKEN_KEY = "digimart.token";
 const REFRESH_KEY = "digimart.refreshToken";
+const CSRF_COOKIE = "digimart_csrf";
+let sessionActive = false;
 
-// Guarded so pages can be prerendered on the server, where localStorage
-// does not exist — reads return null and writes are skipped.
-export const getToken = () =>
-  typeof window === "undefined" ? null : window.localStorage.getItem(TOKEN_KEY);
-export const getRefreshToken = () =>
-  typeof window === "undefined" ? null : window.localStorage.getItem(REFRESH_KEY);
+export const hasSession = () => sessionActive;
 
-export const setTokens = (token: string, refreshToken: string) => {
-  if (typeof window === "undefined") return;
-  if (token) window.localStorage.setItem(TOKEN_KEY, token);
-  if (refreshToken) window.localStorage.setItem(REFRESH_KEY, refreshToken);
+export const setSessionAuthenticated = (authenticated: boolean) => {
+  sessionActive = authenticated;
 };
 
 export const clearTokens = () => {
+  sessionActive = false;
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(TOKEN_KEY);
   window.localStorage.removeItem(REFRESH_KEY);
+};
+
+if (typeof window !== "undefined") clearTokens();
+
+const readCsrfToken = () => {
+  if (typeof document === "undefined") return "";
+  const prefix = `${CSRF_COOKIE}=`;
+  const cookie = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : "";
+};
+
+const requestHeaders = (method: string, hasBody: boolean) => {
+  const headers: Record<string, string> = { "x-auth-mode": "cookie" };
+  if (hasBody) headers["content-type"] = "application/json";
+  if (!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
+    const csrfToken = readCsrfToken();
+    if (csrfToken) headers["x-csrf-token"] = csrfToken;
+  }
+  return headers;
 };
 
 export class ApiError extends Error {
@@ -35,22 +49,18 @@ export class ApiError extends Error {
   }
 }
 
-let refreshing: Promise<string> | null = null;
+let refreshing: Promise<void> | null = null;
 
 const refreshSession = async () => {
   if (!refreshing) {
     refreshing = (async () => {
-      const refreshToken = getRefreshToken();
-      if (!refreshToken) throw new ApiError(401, "Not authenticated");
       const response = await fetch(`${API_URL}/api/auth/refresh`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
+        headers: requestHeaders("POST", false),
+        credentials: "include",
       });
       if (!response.ok) throw new ApiError(401, "Session expired");
-      const body = await response.json();
-      setTokens(body.data.token, body.data.refreshToken);
-      return body.data.token;
+      setSessionAuthenticated(true);
     })().finally(() => {
       refreshing = null;
     });
@@ -58,23 +68,26 @@ const refreshSession = async () => {
   return refreshing;
 };
 
-export const api = async (path: string, { method = "GET", body, retry = true }: { method?: string; body?: unknown; retry?: boolean } = {}) => {
-  const headers: Record<string, string> = {};
-  const token = getToken();
-  if (token) headers.authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["content-type"] = "application/json";
-
+export const api = async (path: string, { method = "GET", body, retry = true, signal }: { method?: string; body?: unknown; retry?: boolean; signal?: AbortSignal } = {}) => {
   const response = await fetch(`${API_URL}${path}`, {
     method,
-    headers,
+    headers: requestHeaders(method, body !== undefined),
+    credentials: "include",
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(signal ? { signal } : {}),
   });
 
-  if (response.status === 401 && retry && getRefreshToken()) {
+  if (
+    response.status === 401 &&
+    retry &&
+    path !== "/api/auth/login" &&
+    path !== "/api/auth/refresh"
+  ) {
     try {
       await refreshSession();
-      return api(path, { method, body, retry: false });
-    } catch {
+      return api(path, { method, body, retry: false, signal });
+    } catch (error) {
+      if (signal?.aborted) throw error;
       clearTokens();
     }
   }
@@ -100,7 +113,11 @@ export const formatNaira = (value: unknown) =>
 // response already contains the page data. Returns null when unreachable —
 // pages then fall back to their client-side fetch.
 export const serverGet = async (path: string): Promise<any | null> => {
-  const base = (process.env.BACKEND_URL ?? "http://localhost:5000").replace(/\/+$/, "");
+  const base = (
+    process.env.BACKEND_URL ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    "http://localhost:5000"
+  ).replace(/\/+$/, "");
   // A stalled backend must not hang SSR: bound the whole call (including
   // reading the body) and fall back to the client fetch when the deadline hits.
   const controller = new AbortController();

@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { api, formatNaira, getToken } from "../lib/api";
+import { api, formatNaira, hasSession } from "../lib/api";
 import Link from "next/link";
 import { CART_EVENT, COMPARE_EVENT, addCompare, getCompareIds, isCompared, removeCompare } from "../lib/compare";
 import { WISHLIST_EVENT, isWishlisted, loadWishlist, toggleWishlist } from "../lib/wishlist";
 import SmartImage from "./SmartImage";
+import { useAuth } from "../lib/auth";
 
 export function ProductCard({ product }: any) {
   const price = Number(product.salePrice ?? product.price);
@@ -35,6 +36,7 @@ export function ProductCard({ product }: any) {
 
 export function ProductListRow({ product, onRemoveWishlist }: any) {
   const router = useRouter();
+  const { user, ready } = useAuth();
   const price = Number(product.salePrice ?? product.price);
   const compareAt = product.salePrice ? Number(product.price) : null;
   const discount = compareAt && compareAt > price
@@ -46,6 +48,7 @@ export function ProductListRow({ product, onRemoveWishlist }: any) {
   const [compared, setCompared] = useState(false);
 
   useEffect(() => {
+    if (!ready) return;
     const syncCompare = () => setCompared(isCompared(product.id));
     const syncWishlist = () => setWishlisted(isWishlisted(product.id));
     getCompareIds().then(() => setCompared(isCompared(product.id)));
@@ -56,10 +59,10 @@ export function ProductListRow({ product, onRemoveWishlist }: any) {
       window.removeEventListener(COMPARE_EVENT, syncCompare);
       window.removeEventListener(WISHLIST_EVENT, syncWishlist);
     };
-  }, [product.id]);
+  }, [product.id, ready, user]);
 
   const requireAuth = () => {
-    if (getToken()) return true;
+    if (hasSession()) return true;
     router.push({ pathname: "/login", query: { from: `/products/${product.id}` } });
     return false;
   };

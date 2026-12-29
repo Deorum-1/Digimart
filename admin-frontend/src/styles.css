@@ -567,3 +567,172 @@ body { font-size: 16px; line-height: 1.5; }
 
 /* Scrollbars on overflow tables */
 .data-table, .cart-table { scrollbar-width: thin; }
+
+/* Keep admin content usable from phones through compact laptop widths. */
+html,
+body,
+#__next,
+.container,
+.wide,
+.catalog,
+.detail-grid,
+.account-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+img,
+video,
+iframe {
+  max-width: 100%;
+}
+
+.table-wrap,
+.data-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+@media (max-width: 900px) {
+  .container,
+  .wide {
+    width: calc(100% - 32px);
+  }
+
+  .catalog,
+  .detail-grid,
+  .account-wrap,
+  .hero-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-row,
+  .field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .section-heading,
+  .toolbar,
+  .row-between {
+    flex-wrap: wrap;
+  }
+
+  .panel,
+  .stat-card {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .container,
+  .wide {
+    width: calc(100% - 24px);
+  }
+
+  .topbar-inner {
+    height: auto;
+    min-height: 34px;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+
+  .topbar nav {
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .catalog-grid,
+  .category-grid,
+  .category-tile-grid,
+  .brand-grid,
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .product-info,
+  .panel {
+    padding: 12px;
+  }
+
+  .product-info h3 {
+    font-size: 14px;
+  }
+
+  .price,
+  .stat-card strong {
+    font-size: 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .form-row,
+  .field-row,
+  .detail-grid,
+  .account-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .section-heading h2 {
+    font-size: clamp(22px, 7vw, 28px);
+  }
+
+  .quote-grid {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 24px;
+  }
+
+  .data-table,
+  .cart-table {
+    display: block;
+    overflow-x: auto;
+    min-width: 100%;
+  }
+
+  .button,
+  button {
+    max-width: 100%;
+  }
+
+  .modal,
+  .modal-content,
+  .dialog {
+    width: min(100% - 24px, 640px);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .catalog-grid,
+  .category-grid,
+  .category-tile-grid,
+  .brand-grid,
+  .stat-grid,
+  .product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-inner {
+    gap: 8px;
+  }
+}

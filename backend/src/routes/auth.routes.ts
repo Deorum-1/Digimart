@@ -7,11 +7,17 @@ import {
   type AuthRequest,
 } from "../middleware/auth.middleware.js";
 import { environment } from "../config/environment.js";
-import { createInMemoryRateLimit } from "../middleware/rate-limit.middleware.js";
+import { createRateLimit } from "../middleware/rate-limit.middleware.js";
 import { createHash, randomBytes } from "node:crypto";
+import {
+  clearAuthCookies,
+  getCookieRefreshToken,
+  isCookieAuthRequest,
+  setAuthCookies,
+} from "../utils/auth-cookies.js";
 
 const router = Router();
-const authRateLimit = createInMemoryRateLimit(15 * 60 * 1000, 20);
+const authRateLimit = createRateLimit(15 * 60 * 1000, 20);
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 const createOpaqueToken = () => randomBytes(48).toString("hex");
@@ -174,12 +180,13 @@ router.post("/login", async (req, res) => {
       expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
     });
 
+    const cookieAuth = isCookieAuthRequest(req);
+    if (cookieAuth) setAuthCookies(res, token, refreshToken);
     res.json({
       success: true,
       message: "Login successful",
       data: {
-        token,
-        refreshToken,
+        ...(cookieAuth ? {} : { token, refreshToken }),
         user: {
           id: user.id,
           email: user.email,
@@ -202,11 +209,13 @@ router.post("/login", async (req, res) => {
 // POST /api/auth/refresh
 router.post("/refresh", async (req, res) => {
   try {
-    const refreshToken =
-      typeof req.body?.refreshToken === "string"
+    const refreshToken = isCookieAuthRequest(req)
+      ? getCookieRefreshToken(req) ?? ""
+      : typeof req.body?.refreshToken === "string"
         ? req.body.refreshToken.trim()
         : "";
     if (!refreshToken) {
+      if (isCookieAuthRequest(req)) clearAuthCookies(res);
       res.status(400).json({
         success: false,
         code: "REFRESH_TOKEN_REQUIRED",
@@ -223,6 +232,7 @@ router.post("/refresh", async (req, res) => {
       session.revokedAt ||
       session.expiresAt.getTime() <= Date.now()
     ) {
+      if (isCookieAuthRequest(req)) clearAuthCookies(res);
       res.status(401).json({
         success: false,
         code: "INVALID_REFRESH_TOKEN",
@@ -235,6 +245,7 @@ router.post("/refresh", async (req, res) => {
       .where({ id: session.userId })
       .first();
     if (!user || !user.isActive || user.isDeleted) {
+      if (isCookieAuthRequest(req)) clearAuthCookies(res);
       res.status(403).json({
         success: false,
         code: "ACCOUNT_UNAVAILABLE",
@@ -263,10 +274,14 @@ router.post("/refresh", async (req, res) => {
       },
     );
 
+    const cookieAuth = isCookieAuthRequest(req);
+    if (cookieAuth) setAuthCookies(res, accessToken, newRefreshToken);
     res.json({
       success: true,
       message: "Session refreshed successfully",
-      data: { token: accessToken, refreshToken: newRefreshToken },
+      data: cookieAuth
+        ? {}
+        : { token: accessToken, refreshToken: newRefreshToken },
     });
   } catch (error) {
     console.error("Refresh token error:", error);
@@ -282,8 +297,9 @@ router.post("/refresh", async (req, res) => {
 router.post("/logout", authenticate, async (req, res) => {
   try {
     const authReq = req as AuthRequest;
-    const refreshToken =
-      typeof req.body?.refreshToken === "string"
+    const refreshToken = isCookieAuthRequest(req)
+      ? getCookieRefreshToken(req) ?? ""
+      : typeof req.body?.refreshToken === "string"
         ? req.body.refreshToken.trim()
         : "";
 
@@ -304,6 +320,7 @@ router.post("/logout", authenticate, async (req, res) => {
       }
     }
 
+    clearAuthCookies(res);
     res.json({
       success: true,
       message: "Logout successful",

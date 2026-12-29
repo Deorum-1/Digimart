@@ -1,23 +1,23 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, formatNaira, getToken } from "../lib/api";
+import { api, formatNaira, hasSession } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 export default function CartDrawer({ open, onClose, onCountChange }: any) {
-  const { user } = useAuth();
+  const { user, ready } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  // Starts false so the first client render matches the server (no token
-  // access during render); synced after hydration and on auth changes.
+  // Starts false so the first client render matches the server; synced after
+  // hydration and when the cookie-backed session is checked.
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
-    setSignedIn(Boolean(getToken()));
-  }, [user]);
+    setSignedIn(ready && hasSession());
+  }, [ready, user]);
 
   const loadCart = () => {
-    if (!getToken()) {
+    if (!hasSession()) {
       setItems([]);
       onCountChange?.(0);
       return;
@@ -35,8 +35,8 @@ export default function CartDrawer({ open, onClose, onCountChange }: any) {
   };
 
   useEffect(() => {
-    if (open) loadCart();
-  }, [open]);
+    if (open && ready) loadCart();
+  }, [open, ready, user]);
 
   useEffect(() => {
     if (!open) return undefined;
