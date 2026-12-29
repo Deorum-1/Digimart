@@ -47,8 +47,7 @@ function AccountMenu({ cartCount, onOpenCart }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const accountName = user
-    ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim().toUpperCase() ||
-      user.email.toUpperCase()
+    ? user.firstName?.trim().toUpperCase() || user.email.toUpperCase()
     : "";
 
   const inquiryLink = (
