@@ -26,6 +26,6 @@ services:
       - key: CLAMAV_PORT
         value: "3310"
       - key: FRONTEND_URL
-        sync: false
+        value: https://digimart-steel.vercel.app
       - key: ADMIN_URL
-        sync: false
+        value: https://digimart-steel.vercel.app
