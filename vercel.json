@@ -1,11 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
-    "backend": {
-      "root": "backend",
-      "framework": "express",
-      "entrypoint": "src/server.ts"
-    },
     "frontend": {
       "root": "frontend",
       "framework": "nextjs"
@@ -17,8 +12,8 @@
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": { "service": "backend" }
+      "source": "/api/:path*",
+      "destination": "https://digimart-vn76.onrender.com/api/:path*"
     },
     {
       "source": "/admin",
