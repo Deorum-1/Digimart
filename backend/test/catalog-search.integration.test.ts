@@ -6,14 +6,23 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-if (!testDatabaseUrl) {
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
   throw new Error(
-    "TEST_DATABASE_URL must point to the dedicated local test database",
+    "DATABASE_URL must point to the dedicated local test database",
   );
 }
 
-process.env.DATABASE_URL = testDatabaseUrl;
+const testDatabase = new URL(databaseUrl);
+if (
+  !["localhost", "127.0.0.1", "::1"].includes(testDatabase.hostname) ||
+  testDatabase.pathname !== "/digimart_phase1_test"
+) {
+  throw new Error(
+    "Catalog search integration tests only run against localhost/digimart_phase1_test",
+  );
+}
+
 process.env.NODE_ENV = "test";
 
 type SearchResponse = {

@@ -8,13 +8,13 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import { test } from "node:test";
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL;
 
-if (!testDatabaseUrl) {
-  throw new Error("TEST_DATABASE_URL must point to the dedicated local test database");
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL must point to the dedicated local test database");
 }
 
-const testDatabase = new URL(testDatabaseUrl);
+const testDatabase = new URL(databaseUrl);
 
 if (
   !["localhost", "127.0.0.1", "::1"].includes(testDatabase.hostname) ||
@@ -25,7 +25,7 @@ if (
   );
 }
 
-process.env.DATABASE_URL = testDatabaseUrl;
+
 process.env.PAYSTACK_SECRET_KEY = "integration-test-paystack-secret";
 process.env.PAYSTACK_WEBHOOK_SECRET = "integration-test-webhook-secret";
 

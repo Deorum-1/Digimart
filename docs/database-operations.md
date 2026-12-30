@@ -17,12 +17,12 @@ Use only an isolated local database:
 postgresql://postgres:password@localhost:5432/digimart_phase1_test
 ```
 
-Set `TEST_DATABASE_URL` for the integration test process. Tests must not run against a production database.
+Before running integration tests, point `DATABASE_URL` at this isolated local database. The test suites verify the loopback host and database name and refuse to run against any other database.
 
 Apply the migration graph to the test database:
 
 ```powershell
-npx prisma db migrate --db "$env:TEST_DATABASE_URL" --no-advance-ref --no-interactive
+npx prisma db migrate --db "$env:DATABASE_URL" --no-advance-ref --no-interactive
 ```
 
 ## Backup and restore

@@ -8,13 +8,13 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import { test } from "node:test";
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL;
 
-if (!testDatabaseUrl) {
-  throw new Error("TEST_DATABASE_URL must point to the dedicated local test database");
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL must point to the dedicated local test database");
 }
 
-const testDatabase = new URL(testDatabaseUrl);
+const testDatabase = new URL(databaseUrl);
 
 if (
   !["localhost", "127.0.0.1", "::1"].includes(testDatabase.hostname) ||
@@ -24,8 +24,6 @@ if (
     "Order integration tests only run against localhost/digimart_phase1_test",
   );
 }
-
-process.env.DATABASE_URL = testDatabaseUrl;
 
 let db: (typeof import("../src/prisma/db.js"))["db"];
 
@@ -37,6 +35,8 @@ type OrderResponse = {
       id: string;
       orderNumber: string;
       status: string;
+      shippingCost: string;
+      taxAmount: string;
     };
   };
 };
@@ -160,6 +160,29 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
       };
     };
 
+    const feeTamperingToken = jwt.sign(
+      { userId: users[0].id, role: "CUSTOMER" },
+      process.env.JWT_SECRET!,
+      {
+        expiresIn: "5m",
+        issuer: "digimart-api",
+        audience: "digimart-client",
+      },
+    );
+    const feeTamperingResponse = await fetch(baseUrl, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${feeTamperingToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        addressId: addresses[0].id,
+        shippingCost: 0,
+        taxAmount: 0,
+      }),
+    });
+    assert.equal(feeTamperingResponse.status, 400);
+
     const checkoutIdempotencyKeys = [
       `checkout-${suffix}-1`,
       `checkout-${suffix}-2`,
@@ -179,6 +202,8 @@ test("concurrent checkout cannot oversell and duplicate cancellation restores st
     assert.ok(successfulCheckout?.body.data?.order);
     const order = successfulCheckout.body.data.order;
     orderIds.push(order.id);
+    assert.equal(Number(order.shippingCost), 0);
+    assert.equal(Number(order.taxAmount), 0);
 
     const fulfilmentUrl =
       baseUrl.replace("/api/orders", "/api/fulfilment");

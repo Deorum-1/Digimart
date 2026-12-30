@@ -17,9 +17,48 @@ export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
 
   useEffect(() => {
-    const handleComplete = () => window.scrollTo(0, 0);
-    router.events.on("routeChangeComplete", handleComplete);
-    return () => router.events.off("routeChangeComplete", handleComplete);
+    const scrollPositions = new Map<string, { x: number; y: number }>();
+    let restoringHistory = false;
+
+    const savePosition = () => {
+      scrollPositions.set(router.asPath, {
+        x: window.scrollX,
+        y: window.scrollY,
+      });
+    };
+    const handleRouteStart = () => {
+      if (!restoringHistory) savePosition();
+    };
+    const handleRouteComplete = (url: string) => {
+      if (restoringHistory) {
+        const position = scrollPositions.get(url);
+        restoringHistory = false;
+        window.scrollTo({
+          left: position?.x ?? 0,
+          top: position?.y ?? 0,
+          behavior: "instant",
+        });
+        return;
+      }
+      window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    };
+    const handleRouteError = () => {
+      restoringHistory = false;
+    };
+
+    router.beforePopState(() => {
+      restoringHistory = true;
+      return true;
+    });
+    router.events.on("routeChangeStart", handleRouteStart);
+    router.events.on("routeChangeComplete", handleRouteComplete);
+    router.events.on("routeChangeError", handleRouteError);
+    return () => {
+      router.beforePopState(() => true);
+      router.events.off("routeChangeStart", handleRouteStart);
+      router.events.off("routeChangeComplete", handleRouteComplete);
+      router.events.off("routeChangeError", handleRouteError);
+    };
   }, [router]);
 
   return (

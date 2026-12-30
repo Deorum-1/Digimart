@@ -8,12 +8,12 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import { test } from "node:test";
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-if (!testDatabaseUrl) {
-  throw new Error("TEST_DATABASE_URL must point to the dedicated local test database");
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL must point to the dedicated local test database");
 }
 
-const testDatabase = new URL(testDatabaseUrl);
+const testDatabase = new URL(databaseUrl);
 if (
   !["localhost", "127.0.0.1", "::1"].includes(testDatabase.hostname) ||
   testDatabase.pathname !== "/digimart_phase1_test"
@@ -23,7 +23,6 @@ if (
   );
 }
 
-process.env.DATABASE_URL = testDatabaseUrl;
 process.env.NODE_ENV = "test";
 
 type JsonResponse = {

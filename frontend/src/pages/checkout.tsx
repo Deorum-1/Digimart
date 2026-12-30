@@ -19,8 +19,6 @@ function CheckoutContent() {
   const [addresses, setAddresses] = useState([]);
   const [addressId, setAddressId] = useState("");
   const [promotionCode, setPromotionCode] = useState("");
-  const [shippingCost, setShippingCost] = useState("0");
-  const [taxAmount, setTaxAmount] = useState("0");
   const [error, setError] = useState("");
   const [placing, setPlacing] = useState(false);
   const [promoResult, setPromoResult] = useState(null);
@@ -61,7 +59,7 @@ function CheckoutContent() {
   const promoDiscount = promoResult
     ? Math.min(Number(promoResult.discount), subtotal)
     : 0;
-  const total = Math.max(subtotal - promoDiscount + Number(shippingCost || 0) + Number(taxAmount || 0), 0);
+  const total = Math.max(subtotal - promoDiscount, 0);
 
   const applyPromo = async () => {
     setPromoError(""); setPromoResult(null);
@@ -92,8 +90,6 @@ function CheckoutContent() {
         body: {
           addressId,
           promotionCode: promotionCode || undefined,
-          shippingCost: Number(shippingCost || 0),
-          taxAmount: Number(taxAmount || 0),
         },
       });
       const orderId = orderBody?.data?.order?.id ?? orderBody?.data?.id;
@@ -169,12 +165,6 @@ function CheckoutContent() {
             <span>&nbsp;</span>
             <button type="button" className="button secondary" onClick={applyPromo}>Apply code</button>
           </div>
-          <Field label="Shipping cost (₦)">
-            <input type="number" min="0" step="0.01" value={shippingCost} onChange={(event) => setShippingCost(event.target.value)} />
-          </Field>
-          <Field label="Tax (₦)">
-            <input type="number" min="0" step="0.01" value={taxAmount} onChange={(event) => setTaxAmount(event.target.value)} />
-          </Field>
         </div>
 
         {promoError && <p className="error-note">{promoError}</p>}

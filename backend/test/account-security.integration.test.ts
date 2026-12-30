@@ -11,12 +11,21 @@ import jwt from "jsonwebtoken";
 import { test } from "node:test";
 import { privateFileStorage } from "../src/services/file-storage.js";
 
-const testDatabaseUrl = process.env.TEST_DATABASE_URL;
-if (!testDatabaseUrl) {
-  throw new Error("TEST_DATABASE_URL must point to the dedicated local test database");
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL must point to the dedicated local test database");
 }
 
-process.env.DATABASE_URL = testDatabaseUrl;
+const testDatabase = new URL(databaseUrl);
+if (
+  !["localhost", "127.0.0.1", "::1"].includes(testDatabase.hostname) ||
+  testDatabase.pathname !== "/digimart_phase1_test"
+) {
+  throw new Error(
+    "Account security integration tests only run against localhost/digimart_phase1_test",
+  );
+}
+
 process.env.NODE_ENV = "test";
 
 test("account refresh, logout, verification and password reset lifecycle", async () => {
@@ -382,6 +391,44 @@ test("account refresh, logout, verification and password reset lifecycle", async
     );
     assert.equal(analytics.status, 200);
 
+    const internalMessage = await fetch(
+      `http://127.0.0.1:${address.port}/api/support/${supportBody.data.id}/messages`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${adminToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          message: "Internal staff note",
+          isInternal: true,
+        }),
+      },
+    );
+    assert.equal(internalMessage.status, 201);
+
+    const customerMessages = await fetch(
+      `http://127.0.0.1:${address.port}/api/support/${supportBody.data.id}/messages`,
+      { headers: { authorization: `Bearer ${loginBody.data.token}` } },
+    );
+    assert.equal(customerMessages.status, 200);
+    const customerMessagesBody = await customerMessages.json() as {
+      data: Array<{ message: string; isInternal: boolean }>;
+    };
+    assert.ok(customerMessagesBody.data.every((message) => !message.isInternal));
+
+    const adminMessages = await fetch(
+      `http://127.0.0.1:${address.port}/api/support/${supportBody.data.id}/messages`,
+      { headers: { authorization: `Bearer ${adminToken}` } },
+    );
+    assert.equal(adminMessages.status, 200);
+    const adminMessagesBody = await adminMessages.json() as {
+      data: Array<{ message: string; isInternal: boolean }>;
+    };
+    assert.ok(adminMessagesBody.data.some((message) =>
+      message.message === "Internal staff note" && message.isInternal,
+    ));
+
     const verificationReview = await fetch(
       `http://127.0.0.1:${address.port}/api/procurement/businesses/${businessBody.data.id}/verification/review`,
       {
@@ -475,8 +522,28 @@ test("account refresh, logout, verification and password reset lifecycle", async
     });
     assert.equal(resetLogin.status, 200);
     const resetLoginBody = await resetLogin.json() as {
-      data: { token: string };
+      data: { token: string; refreshToken: string };
     };
+
+    const changePassword = await fetch(`${baseUrl}/change-password`, {
+      method: "PUT",
+      headers: {
+        authorization: `Bearer ${resetLoginBody.data.token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        currentPassword: "Another-strong-test-password",
+        newPassword: "Yet-another-strong-test-password",
+      }),
+    });
+    assert.equal(changePassword.status, 200);
+
+    const revokedRefresh = await fetch(`${baseUrl}/refresh`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refreshToken: resetLoginBody.data.refreshToken }),
+    });
+    assert.equal(revokedRefresh.status, 401);
 
     const deletionRequest = await fetch(`${baseUrl}/deletion-request`, {
       method: "POST",

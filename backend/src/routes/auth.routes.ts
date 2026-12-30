@@ -1044,6 +1044,17 @@ router.put("/change-password", authenticate, async (req, res) => {
       .where({ id: userId })
       .update({ passwordHash: newPasswordHash });
 
+    const sessions = await db.orm.public.RefreshSession
+      .where({ userId })
+      .all();
+    for (const session of sessions) {
+      if (!session.revokedAt) {
+        await db.orm.public.RefreshSession
+          .where({ id: session.id })
+          .update({ revokedAt: new Date() });
+      }
+    }
+
     res.json({
       success: true,
       message: "Password changed successfully. Please log in again.",

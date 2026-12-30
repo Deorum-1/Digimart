@@ -590,8 +590,19 @@ router.post("/", authenticate, async (req, res) => {
   try {
     const authReq = req as AuthRequest;
     const userId = authReq.user!.userId;
-    const { addressId, promotionCode, shippingCost, taxAmount } = req.body;
+    const { addressId, promotionCode } = req.body;
     const idempotencyKey = req.get("Idempotency-Key")?.trim();
+
+    if (
+      Object.prototype.hasOwnProperty.call(req.body ?? {}, "shippingCost") ||
+      Object.prototype.hasOwnProperty.call(req.body ?? {}, "taxAmount")
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Shipping and tax amounts are calculated by the server",
+      });
+      return;
+    }
 
     if (
       idempotencyKey &&
@@ -748,18 +759,8 @@ router.post("/", authenticate, async (req, res) => {
           .update({ usedCount: promotion.usedCount + 1 });
       }
 
-      const deliveryCost =
-        shippingCost === undefined
-          ? 0
-          : Number(shippingCost);
-      if (!Number.isFinite(deliveryCost) || deliveryCost < 0) {
-        throw new CheckoutError("Delivery cost must be valid", 400);
-      }
-      const tax =
-        taxAmount === undefined ? 0 : Number(taxAmount);
-      if (!Number.isFinite(tax) || tax < 0) {
-        throw new CheckoutError("Tax amount must be valid", 400);
-      }
+      const deliveryCost = 0;
+      const tax = 0;
       const totalAmount =
         subtotalAmount - discountAmount + deliveryCost + tax;
 

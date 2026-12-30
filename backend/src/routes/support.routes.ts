@@ -268,9 +268,12 @@ router.get("/:id/messages", authenticate, async (req, res) => {
       return;
     }
 
-    const messages = await db.orm.public.SupportTicketMessage
+    const ticketMessages = await db.orm.public.SupportTicketMessage
       .where({ ticketId: ticket.id })
       .all();
+    const messages = authReq.user!.role === "ADMIN"
+      ? ticketMessages
+      : ticketMessages.filter((message) => !message.isInternal);
     messages.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     res.json({
       success: true,
