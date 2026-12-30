@@ -265,7 +265,7 @@ test("account refresh, logout, verification and password reset lifecycle", async
         },
         body: JSON.stringify({
           type: "PHONE_CHANGE",
-          value: "+2348000000000",
+          value: "+2347048797073",
         }),
       },
     );

@@ -178,7 +178,7 @@ export default function Brand() {
           <Link className="button primary" href="/quote">Project Inquiry</Link>
           <p>
             <strong>Get Advice:</strong>{" "}
-            <Link href="/support">Live Chat</Link> | <a href="tel:+2348000000000">Phone</a> | <Link href="/contact">Email</Link>
+            <Link href="/support">Live Chat</Link> | <a href="tel:+2347048797073">Phone</a> | <Link href="/contact">Email</Link>
           </p>
         </aside>
       </header>

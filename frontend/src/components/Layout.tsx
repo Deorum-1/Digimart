@@ -310,8 +310,8 @@ export default function Layout({ children }) {
           <nav>
             <Link href="/track">Track order</Link>
             <Link href="/support">Contact us</Link>
-            <a href="https://wa.me/2348000000000" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-            <a href="tel:+2348000000000">+234 800 000 0000</a>
+            <a href="https://wa.me/2347048797073" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <a href="tel:+2347048797073">+234 704 879 7073</a>
             <Link href="/quote">Request a quote</Link>
           </nav>
         </div>
@@ -1003,7 +1003,7 @@ function Footer() {
           <p className="footer-contact">
             <a href="mailto:support@digimart.ng">support@digimart.ng</a>
             <br />
-            <a href="tel:+2348000000000">+234 800 000 0000</a>
+            <a href="tel:+2347048797073">+234 704 879 7073</a>
             <br />
             <span>Lagos, Nigeria</span>
           </p>
@@ -1062,7 +1062,7 @@ function Footer() {
           <span className="pay-badge">Bank transfer</span>
         </div>
         <div className="footer-social" aria-label="Social links">
-          <a href="https://wa.me/2348000000000" aria-label="WhatsApp">WhatsApp</a>
+          <a href="https://wa.me/2347048797073" aria-label="WhatsApp">WhatsApp</a>
           <a href="https://facebook.com" aria-label="Facebook">Facebook</a>
           <a href="https://instagram.com" aria-label="Instagram">Instagram</a>
           <a href="https://x.com" aria-label="X">X</a>
