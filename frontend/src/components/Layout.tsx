@@ -121,7 +121,15 @@ function AccountMenu({ cartCount, onOpenCart }) {
   }
 
   return (
-    <div className="nav-actions nav-account">
+    <div
+      className="nav-actions nav-account"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
       {inquiryLink}
       {cartButton}
       {wishlistLink}

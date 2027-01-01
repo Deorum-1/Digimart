@@ -914,8 +914,7 @@ footer .footer-logo { height: 46px; mix-blend-mode: screen; }
 .mega-menu .mega-foot { width: 100%; }
 .mega-menu .mega-foot a { font-weight: 700; }
 @media (min-width: 641px) {
-  .cat-drawer.mega-menu { max-height: min(620px, calc(100vh - 150px)); overflow-y: auto; row-gap: 24px; scrollbar-width: thin; }
-  .mega-menu .expert-col { max-height: min(620px, calc(100vh - 150px)); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding-right: 12px; }
+  .cat-drawer.mega-menu { max-height: min(620px, calc(100vh - 150px)); overflow-y: auto; overscroll-behavior: contain; row-gap: 24px; scrollbar-width: thin; }
 }
 .mega-menu .expert-col { overflow-x: hidden; }
 .cat-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px 8px; margin: 0 -8px; width: calc(100% + 20px); border: 0; background: none; font-family: inherit; font-size: 14px; font-weight: 500; color: var(--text-secondary); cursor: pointer; text-align: left; border-radius: var(--radius); }
@@ -1452,5 +1451,37 @@ iframe {
     grid-row: 1;
     justify-self: end;
     gap: clamp(8px, 1.4vw, 16px);
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .nav-menu {
+    gap: clamp(12px, 2.4vw, 22px);
+  }
+
+  .cat-drawer.mega-menu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mega-menu .mega-col:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .mega-menu .mega-col:nth-child(even) {
+    border-left: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 640px) {
+  .account-menu,
+  .account-menu.guest-account-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: auto;
+    width: min(280px, calc(100vw - 24px));
+    min-width: 0;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
   }
 }
