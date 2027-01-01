@@ -5,6 +5,8 @@ export interface Environment {
   jwtSecret: string;
   jwtIssuer: string;
   jwtAudience: string;
+  googleClientId?: string;
+  redisUrl?: string;
   port: number;
   corsOrigins: string[];
   nodeEnv: "development" | "test" | "production";
@@ -52,6 +54,7 @@ export const environment: Environment = (() => {
     jwtSecret,
     jwtIssuer: process.env.JWT_ISSUER ?? "digimart-api",
     jwtAudience: process.env.JWT_AUDIENCE ?? "digimart-client",
+    googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || undefined,
     port,
     corsOrigins: [
       ...corsOrigins,

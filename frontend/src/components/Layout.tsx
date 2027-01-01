@@ -94,7 +94,7 @@ function AccountMenu({ cartCount, onOpenCart }) {
             className="header-action account-icon"
             aria-haspopup="menu"
             aria-expanded={open}
-            onClick={() => setOpen(true)}
+            onClick={() => setOpen(!open)}
           >
             <PersonIcon />
             <span>Login</span>

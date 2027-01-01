@@ -2557,3 +2557,21 @@ breaking Phase 1 functionality.
 
 **Phase 2 should be considered complete only after the implementation
 checklist and automated tests have been verified.**
+
+# Google sign-in
+
+Google sign-in is optional. Configure the same Google OAuth 2.0 **Web
+application** client ID in both environments:
+
+- Backend: `GOOGLE_CLIENT_ID`
+- Storefront: `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
+
+Create the client in Google Cloud Console and add each storefront origin to
+**Authorized JavaScript origins** (for example `http://localhost:3000` and the
+production storefront origin). No client secret is needed: the storefront uses
+Google Identity Services to obtain an ID token, and the backend verifies the
+token signature, issuer, expiration, and audience against `GOOGLE_CLIENT_ID`.
+Set both variables in local `.env` files or deployment environment settings,
+then restart/redeploy both apps. The sign-in endpoint returns `503` until the
+backend variable is configured; the storefront shows the same unavailable
+state until its public client ID is configured.

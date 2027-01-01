@@ -15,6 +15,8 @@ import {
   isCookieAuthRequest,
   setAuthCookies,
 } from "../utils/auth-cookies.js";
+import { verifyGoogleIdentityToken } from "../services/google-identity.js";
+import { resolveGoogleCustomer } from "../services/google-customer.js";
 
 const router = Router();
 const authRateLimit = createRateLimit(15 * 60 * 1000, 20);
@@ -202,6 +204,94 @@ router.post("/login", async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Login failed",
+    });
+  }
+});
+
+// POST /api/auth/google
+router.post("/google", async (req, res) => {
+  if (!environment.googleClientId) {
+    res.status(503).json({
+      success: false,
+      message: "Google sign-in is not configured",
+    });
+    return;
+  }
+
+  const idToken =
+    typeof req.body?.credential === "string" ? req.body.credential.trim() : "";
+  if (!idToken || idToken.length > 10_000) {
+    res.status(400).json({
+      success: false,
+      message: "A valid Google credential is required",
+    });
+    return;
+  }
+
+  let identity;
+  try {
+    identity = await verifyGoogleIdentityToken(idToken, environment.googleClientId);
+  } catch {
+    res.status(401).json({
+      success: false,
+      message: "Google sign-in could not verify your account",
+    });
+    return;
+  }
+
+  try {
+    const user = await resolveGoogleCustomer(identity, {
+      findByEmail: async (email) => (
+        await db.orm.public.User.where({ email }).limit(1).all()
+      )[0],
+      create: (account) => db.orm.public.User.create(account),
+    });
+
+    if (!user.isActive || user.isDeleted) {
+      res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated",
+      });
+      return;
+    }
+
+    const token = jwt.sign(
+      { userId: user.id, role: user.role },
+      environment.jwtSecret,
+      {
+        expiresIn: "1h",
+        issuer: environment.jwtIssuer,
+        audience: environment.jwtAudience,
+      },
+    );
+    const refreshToken = createOpaqueToken();
+    await db.orm.public.RefreshSession.create({
+      userId: user.id,
+      tokenHash: hashToken(refreshToken),
+      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    });
+
+    const cookieAuth = isCookieAuthRequest(req);
+    if (cookieAuth) setAuthCookies(res, token, refreshToken);
+    res.json({
+      success: true,
+      message: "Google sign-in successful",
+      data: {
+        ...(cookieAuth ? {} : { token, refreshToken }),
+        user: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          role: user.role,
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Google sign-in error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Google sign-in failed",
     });
   }
 });

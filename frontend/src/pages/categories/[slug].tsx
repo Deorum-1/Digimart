@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { api, serverGet } from "@/lib/api";
+import { api, serverGet, setPublicPageCache } from "@/lib/api";
 import { ProductListRow, ProductCard, ErrorNote, EmptyState, SkeletonCard, SkeletonRow } from "@/components/ui";
 import CatalogFilters, { filterChipLabels, type Facets } from "@/components/CatalogFilters";
 import Seo from "@/components/Seo";
@@ -444,7 +444,7 @@ function Spinner() {
   return <p className="muted state-note">Loading…</p>;
 }
 
-export async function getServerSideProps({ query }: any) {
+export async function getServerSideProps({ query, res }: any) {
   const slug = typeof query.slug === "string" ? query.slug : "";
   if (!slug) return { props: {} };
   const sort = (query.sort as string) || "newest";
@@ -463,6 +463,9 @@ export async function getServerSideProps({ query }: any) {
     serverGet("/api/categories"),
     serverGet(`/api/products/search?${search.toString()}`),
   ]);
+  if (categories?.data != null && listing != null) {
+    setPublicPageCache(res);
+  }
   return {
     props: {
       initialCategories: categories?.data ?? null,

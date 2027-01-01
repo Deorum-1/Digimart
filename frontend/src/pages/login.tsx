@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAuth } from "@/lib/auth";
 import { ErrorNote, Field } from "@/components/ui";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,6 +20,19 @@ export default function Login() {
     try {
       await login(email, password);
       // Sign-in always lands on the storefront landing page.
+      router.push("/");
+    } catch (err: any) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  const googleSignIn = async (credential: string) => {
+    if (busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      await loginWithGoogle(credential);
       router.push("/");
     } catch (err: any) {
       setError(err.message);
@@ -41,6 +55,8 @@ export default function Login() {
         <button className="button primary wide" type="submit" disabled={busy}>
           {busy ? "Signing in..." : "Sign in"}
         </button>
+        <div className="auth-divider"><span>or</span></div>
+        <GoogleSignInButton onCredential={googleSignIn} />
         <div className="row-between">
           <Link href="/forgot-password" className="linklike">Forgot password?</Link>
           <Link href="/register" className="linklike">Create an account</Link>

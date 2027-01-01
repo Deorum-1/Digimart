@@ -124,5 +124,6 @@ export default function AccountPage() {
     <RequireAuth>
       <Account />
     </RequireAuth>
+
   );
 }

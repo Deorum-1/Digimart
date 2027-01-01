@@ -1,6 +1,6 @@
 
 import { Router } from "express";
-import { Pool } from "pg";
+import { databasePool as pool } from "../prisma/pg.js";
 import {
   authenticate,
   authorize,
@@ -10,11 +10,6 @@ import { db } from "../prisma/db.js";
 import { logAdminActivity } from "../utils/admin-activity-log.js";
 
 const router = Router();
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 5,
-});
 
 const getRequestDetails = (req: AuthRequest) => ({
   adminId: req.user!.userId,
@@ -27,14 +22,13 @@ router.get("/", async (_req, res) => {
   try {
     const result = await pool.query(`
       SELECT c.*,
-             COALESCE(p."productCount", 0)::int AS "productCount"
+             (
+               SELECT COUNT(*)::int
+               FROM "Product" p
+               WHERE p."categoryId" = c.id
+                 AND p."isActive" = true
+             ) AS "productCount"
       FROM "Category" c
-      LEFT JOIN (
-        SELECT "categoryId", COUNT(*)::int AS "productCount"
-        FROM "Product"
-        WHERE "isActive" = true
-        GROUP BY "categoryId"
-      ) p ON p."categoryId" = c.id
       WHERE c."isActive" = true
       ORDER BY c."sortOrder" ASC, c.name ASC
     `);

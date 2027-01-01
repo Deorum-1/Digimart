@@ -1,9 +1,5 @@
 
-import { Pool } from "pg";
-
-const pool = new Pool({
-  connectionString: process.env["DATABASE_URL"],
-});
+import { databasePool as pool } from "../prisma/pg.js";
 
 interface AdminActivityLogInput {
   adminId: string | null;

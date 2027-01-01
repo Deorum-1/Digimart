@@ -1,13 +1,8 @@
 import { Router } from "express";
-import { Pool } from "pg";
+import { databasePool as pool } from "../prisma/pg.js";
 import { db } from "../prisma/db.js";
 
 const router = Router();
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 5,
-});
 
 const slugify = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -46,15 +41,14 @@ router.get("/", async (req, res) => {
     } else {
       result = await pool.query(`
         SELECT b.*,
-               COALESCE(p."productCount", 0)::int AS "productCount"
+               (
+                 SELECT COUNT(*)::int
+                 FROM "Product" p
+                 WHERE p."brandId" = b.id
+                   AND p."isActive" = true
+               ) AS "productCount"
         FROM "Brand" b
-        LEFT JOIN (
-          SELECT "brandId", COUNT(*)::int AS "productCount"
-          FROM "Product"
-          WHERE "isActive" = true AND "brandId" IS NOT NULL
-          GROUP BY "brandId"
-        ) p ON p."brandId" = b.id
-        ORDER BY COALESCE(p."productCount", 0) DESC, b.name ASC
+        ORDER BY "productCount" DESC, b.name ASC
       `);
     }
     const data = result.rows.map((row) => ({

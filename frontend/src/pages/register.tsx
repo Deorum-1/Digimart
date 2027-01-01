@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAuth } from "@/lib/auth";
 import { ErrorNote, Field, SuccessNote } from "@/components/ui";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 const EMPTY_FORM = {
   firstName: "", lastName: "", email: "", phone: "", password: "", confirm: "",
@@ -11,7 +12,7 @@ const EMPTY_FORM = {
 
 
 export default function Register() {
-  const { register, login } = useAuth();
+  const { register, login, loginWithGoogle } = useAuth();
   const router = useRouter();
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -82,6 +83,21 @@ export default function Register() {
       const message = String(err?.message ?? "Registration failed");
       if (/already exists/i.test(message)) setFieldErrors({ email: message });
       else setError(message);
+      setBusy(false);
+    }
+  };
+
+  const googleSignIn = async (credential: string) => {
+    if (busy || done) return;
+    setError("");
+    setBusy(true);
+    try {
+      await loginWithGoogle(credential);
+      setNotice("You’re signed in with Google. Taking you back to the storefront…");
+      setDone(true);
+      setTimeout(() => router.push("/?welcome=1"), 1500);
+    } catch (err: any) {
+      setError(err.message);
       setBusy(false);
     }
   };
@@ -165,6 +181,8 @@ export default function Register() {
           <button className="button primary wide" type="submit" disabled={busy}>
             {busy ? "Creating account…" : "Create account"}
           </button>
+          <div className="auth-divider"><span>or</span></div>
+          <GoogleSignInButton onCredential={googleSignIn} />
           <p className="muted auth-switch">Already registered? <Link href="/login">Sign in</Link></p>
         </form>
       )}

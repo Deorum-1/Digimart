@@ -1,27 +1,18 @@
-import { db } from "../prisma/db.js";
+import { databasePool } from "../prisma/pg.js";
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
 // Latest active USD to NGN exchange rate, or null when none has been set.
 export async function getLatestUsdNgnRate(): Promise<number | null> {
-  const rates = await db.orm.public.ExchangeRate
-    .where({
-      sourceCurrency: "USD",
-      targetCurrency: "NGN",
-      isActive: true,
-    })
-    .all();
-
-  if (rates.length === 0) return null;
-
-  const latest = rates.reduce((current, rate) =>
-    new Date(rate.effectiveAt).getTime() >
-    new Date(current.effectiveAt).getTime()
-      ? rate
-      : current,
+  const result = await databasePool.query(
+    `SELECT rate FROM "ExchangeRate"
+     WHERE "sourceCurrency" = 'USD'
+       AND "targetCurrency" = 'NGN'
+       AND "isActive" = true
+     ORDER BY "effectiveAt" DESC
+     LIMIT 1`,
   );
-
-  const value = Number(latest.rate);
+  const value = Number(result.rows[0]?.rate);
   return Number.isFinite(value) && value > 0 ? value : null;
 }
 

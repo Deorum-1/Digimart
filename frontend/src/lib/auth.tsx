@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, clearTokens, setSessionAuthenticated } from "./api";
 import { invalidateCompare } from "./compare";
 import { invalidateWishlist } from "./wishlist";
@@ -13,15 +13,19 @@ const invalidateUserCaches = () => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const authAttempt = useRef(0);
 
   useEffect(() => {
+    const attempt = authAttempt.current;
     api("/api/auth/me")
       .then((body) => {
+        if (attempt !== authAttempt.current) return;
         setSessionAuthenticated(true);
         invalidateUserCaches();
         setUser(body?.data ?? null);
       })
       .catch(() => {
+        if (attempt !== authAttempt.current) return;
         clearTokens();
         invalidateUserCaches();
         setUser(null);
@@ -34,10 +38,22 @@ export function AuthProvider({ children }) {
       method: "POST",
       body: { email, password },
     });
+    authAttempt.current += 1;
     setSessionAuthenticated(true);
     invalidateUserCaches();
-    const profile = await api("/api/auth/me").catch(() => null);
-    setUser(profile?.data ?? null);
+    setUser(body?.data?.user ?? null);
+    return body.data;
+  }, []);
+
+  const loginWithGoogle = useCallback(async (credential) => {
+    const body = await api("/api/auth/google", {
+      method: "POST",
+      body: { credential },
+    });
+    authAttempt.current += 1;
+    setSessionAuthenticated(true);
+    invalidateUserCaches();
+    setUser(body?.data?.user ?? null);
     return body.data;
   }, []);
 
@@ -50,6 +66,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
+    authAttempt.current += 1;
     try {
       await api("/api/auth/logout", { method: "POST" });
     } catch {
@@ -61,8 +78,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, ready, login, register, logout, setUser }),
-    [user, ready, login, register, logout],
+    () => ({ user, ready, login, loginWithGoogle, register, logout, setUser }),
+    [user, ready, login, loginWithGoogle, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

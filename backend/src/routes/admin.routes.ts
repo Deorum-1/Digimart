@@ -2,17 +2,13 @@ import { logAdminActivity } from "../utils/admin-activity-log.js";
 import { db } from "../prisma/db.js";
 import bcrypt from "bcryptjs";
 import { Router } from "express";
-import { Pool } from "pg";
+import { databasePool as pool } from "../prisma/pg.js";
 import {
   authenticate,
   authorize,
 } from "../middleware/auth.middleware.js";
 
 const router = Router();
-
-const pool = new Pool({
-  connectionString: process.env["DATABASE_URL"],
-});
 
 // GET /api/admin/dashboard
 router.get(

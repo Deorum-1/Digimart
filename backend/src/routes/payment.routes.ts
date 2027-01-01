@@ -1,7 +1,7 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
-import { Pool } from "pg";
+import { databasePool as pool } from "../prisma/pg.js";
 import { db } from "../prisma/db.js";
 import {
   authenticate,
@@ -11,10 +11,6 @@ import {
 import { logAdminActivity } from "../utils/admin-activity-log.js";
 
 const router = Router();
-const pool = new Pool({
-  connectionString: process.env["DATABASE_URL"],
-});
-
 type PaystackInitializeResponse = {
   status: boolean;
   message: string;

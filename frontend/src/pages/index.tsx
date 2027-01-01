@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { api, serverGet } from "../lib/api";
+import { api, serverGet, setPublicPageCache } from "../lib/api";
 import { Spinner, ProductCard } from "../components/ui";
 import { TOP_BRANDS, brandSlug } from "../lib/brands";
 import Seo from "../components/Seo";
@@ -83,7 +83,7 @@ function ProcurementHero({ categories }: { categories: any[] }) {
   );
 }
 
-export default function Home({ initialHome, initialNew }: { initialHome?: any; initialNew?: any[] }) {
+export default function Home({ initialHome, initialNew }: { initialHome?: any; initialNew?: any[] | null }) {
   const [home, setHome] = useState(initialHome ?? null);
   const [newProducts, setNewProducts] = useState<any[]>(initialNew ?? []);
 
@@ -120,19 +120,22 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
   }, [home]);
 
   useEffect(() => {
-    // Skipped when the data already arrived via getServerSideProps, so the
-    // first paint is complete and the page does not shift after hydration.
-    if (initialHome) return;
-    api("/api/storefront/home")
-      .then((body) => setHome(body?.data ?? null))
-      // Render the landing page with fallback content even when the API is
-      // unreachable, so visitors are never stuck on a spinner.
-      .catch(() =>
-        setHome({ banners: [], categories: [], featuredProducts: [], manufacturers: [], faqs: [] })
-      );
-    api("/api/products/search?pageSize=12&sort=newest")
-      .then((body) => setNewProducts((body?.data ?? []).slice(0, 4)))
-      .catch(() => undefined);
+    // Retry only the requests that SSR could not complete. This avoids
+    // repeating a successful request when just one of them failed.
+    if (!initialHome) {
+      api("/api/storefront/home")
+        .then((body) => setHome(body?.data ?? null))
+        // Render the landing page with fallback content even when the API is
+        // unreachable, so visitors are never stuck on a spinner.
+        .catch(() =>
+          setHome({ banners: [], categories: [], featuredProducts: [], manufacturers: [], faqs: [] })
+        );
+    }
+    if (initialNew == null) {
+      api("/api/products/search?pageSize=12&sort=newest")
+        .then((body) => setNewProducts((body?.data ?? []).slice(0, 4)))
+        .catch(() => undefined);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -315,15 +318,18 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
   );
 }
 
-export async function getServerSideProps() {
+export async function getServerSideProps({ res }: { res: { setHeader: (name: string, value: string) => void } }) {
   const [home, newest] = await Promise.all([
     serverGet("/api/storefront/home"),
     serverGet("/api/products/search?pageSize=12&sort=newest"),
   ]);
+  if (home?.data != null && newest?.data != null) {
+    setPublicPageCache(res);
+  }
   return {
     props: {
       initialHome: home?.data ?? null,
-      initialNew: (newest?.data ?? []).slice(0, 4),
+      initialNew: newest?.data == null ? null : newest.data.slice(0, 4),
     },
   };
 }

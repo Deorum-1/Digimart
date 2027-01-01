@@ -12,6 +12,12 @@ export const setSessionAuthenticated = (authenticated: boolean) => {
   sessionActive = authenticated;
 };
 
+export const setPublicPageCache = (response: {
+  setHeader: (name: string, value: string) => void;
+}) => {
+  response.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+};
+
 export const clearTokens = () => {
   sessionActive = false;
   if (typeof window === "undefined") return;
@@ -116,7 +122,7 @@ export const serverGet = async (path: string): Promise<any | null> => {
   const base = (
     process.env.BACKEND_URL ??
     process.env.NEXT_PUBLIC_API_URL ??
-    "http://localhost:5000"
+    "http://127.0.0.1:5000"
   ).replace(/\/+$/, "");
   // A stalled backend must not hang SSR: bound the whole call (including
   // reading the body) and fall back to the client fetch when the deadline hits.

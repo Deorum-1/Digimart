@@ -548,6 +548,9 @@ footer { background: var(--navy-900); color: var(--on-dark); padding: 48px 0; }
 .auth-page .button.primary { background: var(--primary); }
 .auth-page .button.primary:hover:not(:disabled) { background: var(--primary-hover); }
 .auth-page .button.primary:disabled { opacity: 0.7; cursor: progress; }
+.auth-page .auth-divider { display: flex; align-items: center; gap: 12px; color: var(--text-soft); font-size: 13px; }
+.auth-page .auth-divider::before, .auth-page .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--grey-250); }
+.auth-page .google-signin-button { display: flex; justify-content: center; min-height: 40px; }
 .auth-page .auth-hint { margin: -6px 0 0; color: var(--text-soft); font-size: 12.5px; }
 .auth-page .auth-switch { text-align: center; font-size: 14px; }
 .auth-page .auth-switch a { color: var(--primary); font-weight: 700; }

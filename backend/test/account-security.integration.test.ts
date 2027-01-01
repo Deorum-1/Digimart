@@ -101,6 +101,13 @@ test("account refresh, logout, verification and password reset lifecycle", async
     };
     assert.equal(cookieLoginBody.data.token, undefined);
     assert.equal(cookieLoginBody.data.refreshToken, undefined);
+    assert.deepEqual(cookieLoginBody.data.user, {
+      id: user.id,
+      email,
+      firstName: "Account",
+      lastName: "Security",
+      role: user.role,
+    });
     const setCookies = cookieLogin.headers.getSetCookie();
     assert.ok(setCookies.some((value) =>
       value.startsWith("digimart_access=") && value.includes("HttpOnly"),

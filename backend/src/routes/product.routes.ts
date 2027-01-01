@@ -11,18 +11,7 @@ import {
   effectiveNgnPrice,
   getLatestUsdNgnRate,
 } from "../utils/pricing.js";
-import pg from "pg";
-
-// Dedicated pool for catalog search: filtering, sorting, counting and paging
-// run in SQL so listings stay fast at catalog scale instead of hydrating
-// every product row through the ORM.
-let searchPool: pg.Pool | null = null;
-function getSearchPool(): pg.Pool {
-  if (!searchPool) {
-    searchPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 4 });
-  }
-  return searchPool;
-}
+import { databasePool } from "../prisma/pg.js";
 
 // Resolve a submitted brand name to a Brand row id (case-insensitive). Returns
 // null when no brand matches, so the caller can clear a stale link instead of
@@ -30,11 +19,13 @@ function getSearchPool(): pg.Pool {
 async function resolveBrandId(brandName: unknown): Promise<string | null> {
   if (typeof brandName !== "string" || !brandName.trim()) return null;
   const name = brandName.trim().toLowerCase();
-  const brands = await db.orm.public.Brand.limit(1000).all();
-  const match = brands.find(
-    (brand) => brand.name.trim().toLowerCase() === name || brand.slug.toLowerCase() === name,
+  const result = await databasePool.query(
+    `SELECT id FROM "Brand"
+     WHERE LOWER(name) = $1 OR LOWER(slug) = $1
+     LIMIT 1`,
+    [name],
   );
-  return match?.id ?? null;
+  return result.rows[0]?.id ?? null;
 }
 
 const router = Router();
@@ -58,19 +49,18 @@ const publicVisibility = () => (showDrafts() ? {} : { isActive: true });
 
 // Collect a category and all descendant ids so listings cover subcategories.
 async function categorySubtreeIds(rootId: string): Promise<string[]> {
-  const categories = await db.orm.public.Category.limit(1000).all();
-  const ids = [rootId];
-  const stack = [rootId];
-  while (stack.length > 0) {
-    const current = stack.pop()!;
-    for (const category of categories) {
-      if (category.parentId === current && !ids.includes(category.id)) {
-        ids.push(category.id);
-        stack.push(category.id);
-      }
-    }
-  }
-  return ids;
+  const result = await databasePool.query(
+    `WITH RECURSIVE subtree AS (
+       SELECT id FROM "Category" WHERE id = $1::uuid
+       UNION
+       SELECT c.id
+       FROM "Category" c
+       JOIN subtree s ON c."parentId" = s.id
+     )
+     SELECT id FROM subtree`,
+    [rootId],
+  );
+  return result.rows.map((row) => row.id);
 }
 
 const getRequestDetails = (req: AuthRequest) => ({
@@ -709,7 +699,7 @@ router.get("/suggestions", async (req, res) => {
       return;
     }
     const like = `%${query}%`;
-    const result = await getSearchPool().query(
+    const result = await databasePool.query(
       `SELECT id, name, sku, "manufacturerPartNumber"
        FROM "Product"
        WHERE ${showDrafts() ? "true" : `"isActive" = true`}
@@ -768,7 +758,7 @@ function slugify(value: string): string {
 }
 
 async function catalogVersion(): Promise<string> {
-  const result = await getSearchPool().query(
+  const result = await databasePool.query(
     `SELECT COUNT(*)::int AS n, MAX("updatedAt")::text AS v FROM "Product"`,
   );
   return `${result.rows[0]?.n ?? 0}:${result.rows[0]?.v ?? ""}`;
@@ -845,12 +835,13 @@ router.get("/search", async (req, res) => {
       for (const subtreeId of await categorySubtreeIds(id)) categoryIds.push(subtreeId);
     }
     if (requestedCategoryIds.length === 0 && categorySlug) {
-      const categories = await db.orm.public.Category.limit(1000).all();
-      const root = categories.find(
-        (category) =>
-          (category.slug ?? "").toLowerCase() === categorySlug ||
-          category.name.toLowerCase() === categorySlug,
+      const result = await databasePool.query(
+        `SELECT id FROM "Category"
+         WHERE LOWER(slug) = $1 OR LOWER(name) = $1
+         LIMIT 1`,
+        [categorySlug],
       );
+      const root = result.rows[0];
       if (root) categoryIds.push(...(await categorySubtreeIds(root.id)));
     }
 
@@ -973,7 +964,7 @@ router.get("/search", async (req, res) => {
         const [brandFacets, conditionFacets, stockFacet, priceFacet, tagsFacet] = await Promise.all([
           ...[brandsSql, conditionsSql, stockSql, priceSql, tagsSql].map((facetSql, index) => {
             const binding = bindFor(facetSql, [bindBrands, bindConditions, bindStock, bindPrice, bindTags][index]);
-            return getSearchPool().query(binding.sql, binding.values);
+            return databasePool.query(binding.sql, binding.values);
           }),
         ]);
         // The SQL groups by the linked brand row and the raw brand text, so a
@@ -1031,7 +1022,7 @@ router.get("/search", async (req, res) => {
       LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`;
 
     const resultsBinding = bindFor(sql, bindResults);
-    const result = await getSearchPool().query(resultsBinding.sql, resultsBinding.values);
+    const result = await databasePool.query(resultsBinding.sql, resultsBinding.values);
     let total = Number(result.rows[0]?.total_count ?? 0);
     // COUNT(*) OVER() disappears when the requested page is empty (out-of-range
     // page), so run an independent count in that case to keep total/totalPages.
@@ -1039,7 +1030,7 @@ router.get("/search", async (req, res) => {
       const countBind = [usdRate];
       const whereCount = buildWhere(countBind);
       const countBinding = bindFor(`SELECT COUNT(*)::int AS total_count FROM "Product" p ${whereCount}`, countBind);
-      const countResult = await getSearchPool().query(countBinding.sql, countBinding.values);
+      const countResult = await databasePool.query(countBinding.sql, countBinding.values);
       total = Number(countResult.rows[0]?.total_count ?? 0);
     }
     const data = result.rows.map((row: Record<string, unknown>) => {

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { authenticate, authorize } from "../middleware/auth.middleware.js";
 import { db } from "../prisma/db.js";
+import { databasePool } from "../prisma/pg.js";
 
 const router = Router();
 
@@ -8,26 +9,21 @@ router.get("/home", async (_req, res) => {
   try {
     const [categories, manufacturers, products, banners, faqs] =
       await Promise.all([
-        db.orm.public.Category
-          .where({ isActive: true })
-          .limit(20)
-          .all(),
-        db.orm.public.Manufacturer
-          .where({ isActive: true })
-          .limit(20)
-          .all(),
-        db.orm.public.Product
-          .where({ isActive: true })
-          .limit(20)
-          .all(),
-        db.orm.public.PromotionalBanner
-          .where({ isActive: true })
-          .limit(20)
-          .all(),
-        db.orm.public.Faq
-          .where({ isPublished: true })
-          .limit(10)
-          .all(),
+        databasePool
+          .query(`SELECT * FROM "Category" WHERE "isActive" = true LIMIT 20`)
+          .then((result) => result.rows),
+        databasePool
+          .query(`SELECT * FROM "Manufacturer" WHERE "isActive" = true LIMIT 20`)
+          .then((result) => result.rows),
+        databasePool
+          .query(`SELECT * FROM "Product" WHERE "isActive" = true LIMIT 20`)
+          .then((result) => result.rows),
+        databasePool
+          .query(`SELECT * FROM "PromotionalBanner" WHERE "isActive" = true LIMIT 20`)
+          .then((result) => result.rows),
+        databasePool
+          .query(`SELECT * FROM "Faq" WHERE "isPublished" = true LIMIT 10`)
+          .then((result) => result.rows),
       ]);
 
     res.json({
