@@ -20,6 +20,14 @@ const FALLBACK_HERO_CATEGORIES = [
   { name: "Storage", slug: "storage" },
 ];
 
+const EMPTY_HOME = {
+  banners: [],
+  categories: [],
+  featuredProducts: [],
+  manufacturers: [],
+  faqs: [],
+};
+
 function heroCategoryLinks(categories: any[]) {
   const topLevel = categories.filter((category) => !category.parentId);
   const matched: any[] = [];
@@ -84,7 +92,7 @@ function ProcurementHero({ categories }: { categories: any[] }) {
 }
 
 export default function Home({ initialHome, initialNew }: { initialHome?: any; initialNew?: any[] | null }) {
-  const [home, setHome] = useState(initialHome ?? null);
+  const [home, setHome] = useState(initialHome ?? EMPTY_HOME);
   const [newProducts, setNewProducts] = useState<any[]>(initialNew ?? []);
 
   useEffect(() => {
@@ -124,12 +132,10 @@ export default function Home({ initialHome, initialNew }: { initialHome?: any; i
     // repeating a successful request when just one of them failed.
     if (!initialHome) {
       api("/api/storefront/home")
-        .then((body) => setHome(body?.data ?? null))
+        .then((body) => setHome(body?.data ?? EMPTY_HOME))
         // Render the landing page with fallback content even when the API is
         // unreachable, so visitors are never stuck on a spinner.
-        .catch(() =>
-          setHome({ banners: [], categories: [], featuredProducts: [], manufacturers: [], faqs: [] })
-        );
+        .catch(() => setHome(EMPTY_HOME));
     }
     if (initialNew == null) {
       api("/api/products/search?pageSize=12&sort=newest")
